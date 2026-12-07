@@ -1,0 +1,350 @@
+// 角色配置读写：YAML config.yaml 保持原格式，字段与 CharacterManager.ts 的 CharacterConfig 一致。
+// 未识别字段经 flatten 保留，避免角色 update 后丢失 proactiveSettings 等扩展配置。
+
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::fs;
+use std::sync::{Mutex, OnceLock};
+
+use crate::store::paths;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterConfig {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub avatar: String,
+    #[serde(default)]
+    pub persona: String,
+    #[serde(default)]
+    pub traits: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catchphrase: Option<String>,
+    #[serde(default = "default_provider")]
+    pub provider: String,
+    #[serde(default = "default_model")]
+    pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
+    #[serde(default = "default_temperature")]
+    pub temperature: f64,
+    #[serde(default = "default_max_tokens")]
+    pub max_tokens: u64,
+    #[serde(default)]
+    pub proactive_enabled: bool,
+    #[serde(default)]
+    pub vision_enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision_provider: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision_api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision_base_url: Option<String>,
+    #[serde(default)]
+    pub tts_enabled: bool,
+    #[serde(default)]
+    pub tts_voice: String,
+    #[serde(default)]
+    pub tts_voice_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts_voice_design_prompt: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts_clone_audio_name: Option<String>,
+    #[serde(default)]
+    pub created_at: String,
+    #[serde(default)]
+    pub updated_at: String,
+    #[serde(flatten)]
+    pub extra: HashMap<String, Value>,
+}
+
+fn default_provider() -> String {
+    "deepseek".to_string()
+}
+
+fn default_model() -> String {
+    "deepseek-chat".to_string()
+}
+
+fn default_temperature() -> f64 {
+    0.85
+}
+
+fn default_max_tokens() -> u64 {
+    1024
+}
+
+impl Default for CharacterConfig {
+    fn default() -> Self {
+        let now = Utc::now().to_rfc3339();
+        Self {
+            id: String::new(),
+            name: String::new(),
+            avatar: String::new(),
+            persona: String::new(),
+            traits: Vec::new(),
+            catchphrase: None,
+            provider: default_provider(),
+            model: default_model(),
+            api_key: None,
+            base_url: None,
+            temperature: default_temperature(),
+            max_tokens: default_max_tokens(),
+            proactive_enabled: false,
+            vision_enabled: false,
+            vision_provider: None,
+            vision_model: None,
+            vision_api_key: None,
+            vision_base_url: None,
+            tts_enabled: false,
+            tts_voice: String::new(),
+            tts_voice_name: String::new(),
+            tts_model: None,
+            tts_voice_design_prompt: None,
+            tts_clone_audio_name: None,
+            created_at: now.clone(),
+            updated_at: now,
+            extra: HashMap::new(),
+        }
+    }
+}
+
+struct Inner {
+    characters: HashMap<String, CharacterConfig>,
+    active_id: Option<String>,
+    initialized: bool,
+}
+
+pub struct CharacterStore {
+    inner: Mutex<Inner>,
+}
+
+static STORE: OnceLock<CharacterStore> = OnceLock::new();
+
+pub fn manager() -> &'static CharacterStore {
+    STORE.get_or_init(|| CharacterStore {
+        inner: Mutex::new(Inner {
+            characters: HashMap::new(),
+            active_id: None,
+            initialized: false,
+        }),
+    })
+}
+
+fn now() -> String {
+    Utc::now().to_rfc3339()
+}
+
+fn save_config(config: &CharacterConfig) -> Result<(), String> {
+    let dir = paths::character_dir(&config.id);
+    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    let yaml = serde_yaml::to_string(config).map_err(|error| error.to_string())?;
+    fs::write(dir.join("config.yaml"), yaml).map_err(|error| error.to_string())
+}
+
+fn save_active(active_id: Option<&str>) {
+    let value = json!({ "activeCharacterId": active_id });
+    let _ = crate::store::json_store::write(&paths::active_character_path(), &value);
+}
+
+impl CharacterStore {
+    fn ensure_initialized(&self) -> Result<(), String> {
+        let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
+        if inner.initialized {
+            return Ok(());
+        }
+        inner.initialized = true;
+        let root = paths::characters_dir();
+        let entries = match fs::read_dir(&root) {
+            Ok(entries) => entries,
+            Err(_) => return Ok(()),
+        };
+        for entry in entries.flatten() {
+            let config_path = entry.path().join("config.yaml");
+            if !config_path.is_file() {
+                continue;
+            }
+            match fs::read_to_string(&config_path) {
+                Ok(text) => match serde_yaml::from_str::<CharacterConfig>(&text) {
+                    Ok(config) if !config.id.is_empty() && !config.name.is_empty() => {
+                        inner.characters.insert(config.id.clone(), config);
+                    }
+                    _ => continue,
+                },
+                Err(_) => continue,
+            }
+        }
+
+        let active_value = crate::store::json_store::read_value(&paths::active_character_path());
+        if let Some(id) = active_value
+            .get("activeCharacterId")
+            .and_then(Value::as_str)
+        {
+            if inner.characters.contains_key(id) {
+                inner.active_id = Some(id.to_string());
+            }
+        }
+
+        if inner.characters.is_empty() {
+            let default = Self::build_from_params(&json!({
+                "name": "小薇",
+                "avatar": "🌸",
+                "persona": "你是用户的小薇，温柔体贴，像真人微信聊天一样自然回应。回复不要太长。",
+                "traits": ["温柔", "体贴"],
+                "catchphrase": "嗯嗯~",
+                "provider": "deepseek",
+                "model": "deepseek-chat"
+            }))?;
+            save_config(&default)?;
+            inner.characters.insert(default.id.clone(), default);
+        }
+        Ok(())
+    }
+
+    fn build_from_params(params: &Value) -> Result<CharacterConfig, String> {
+        let string = |key: &str| -> Option<String> {
+            params
+                .get(key)
+                .and_then(Value::as_str)
+                .map(|value| value.to_string())
+        };
+        let traits = params
+            .get("traits")
+            .and_then(Value::as_array)
+            .map(|values| {
+                values
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|value| value.to_string())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let mut config = CharacterConfig {
+            id: format!("char_{}", Utc::now().timestamp_millis()),
+            name: string("name").unwrap_or_default(),
+            avatar: string("avatar").unwrap_or_default(),
+            persona: string("persona").unwrap_or_default(),
+            traits,
+            catchphrase: string("catchphrase"),
+            provider: string("provider").unwrap_or_else(default_provider),
+            model: string("model").unwrap_or_else(default_model),
+            api_key: string("apiKey"),
+            base_url: string("baseUrl"),
+            vision_provider: string("visionProvider"),
+            vision_model: string("visionModel"),
+            vision_api_key: string("visionApiKey"),
+            vision_base_url: string("visionBaseUrl"),
+            ..CharacterConfig::default()
+        };
+        config.vision_enabled = config.vision_provider.is_some() && config.vision_model.is_some();
+        Ok(config)
+    }
+
+    pub fn list(&self) -> Result<Vec<CharacterConfig>, String> {
+        self.ensure_initialized()?;
+        let inner = self.inner.lock().map_err(|error| error.to_string())?;
+        Ok(inner.characters.values().cloned().collect())
+    }
+
+    pub fn get(&self, id: &str) -> Result<Option<CharacterConfig>, String> {
+        self.ensure_initialized()?;
+        let inner = self.inner.lock().map_err(|error| error.to_string())?;
+        Ok(inner.characters.get(id).cloned())
+    }
+
+    pub fn active(&self) -> Result<Option<CharacterConfig>, String> {
+        self.ensure_initialized()?;
+        let inner = self.inner.lock().map_err(|error| error.to_string())?;
+        Ok(inner
+            .active_id
+            .as_ref()
+            .and_then(|id| inner.characters.get(id))
+            .cloned())
+    }
+
+    pub fn create(&self, params: &Value) -> Result<CharacterConfig, String> {
+        self.ensure_initialized()?;
+        let config = Self::build_from_params(params)?;
+        save_config(&config)?;
+        let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
+        inner.characters.insert(config.id.clone(), config.clone());
+        Ok(config)
+    }
+
+    pub fn update(&self, id: &str, updates: &Value) -> Result<CharacterConfig, String> {
+        self.ensure_initialized()?;
+        let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
+        let existing = inner
+            .characters
+            .get(id)
+            .cloned()
+            .ok_or_else(|| format!("角色不存在: {}", id))?;
+
+        let mut merged = serde_json::to_value(&existing).map_err(|error| error.to_string())?;
+        if let (Some(target), Some(patch)) = (merged.as_object_mut(), updates.as_object()) {
+            for (key, value) in patch {
+                target.insert(key.clone(), value.clone());
+            }
+        }
+        target_immutable_id(&mut merged, id, &existing.created_at);
+        let next: CharacterConfig =
+            serde_json::from_value(merged).map_err(|error| error.to_string())?;
+        save_config(&next)?;
+        inner.characters.insert(id.to_string(), next.clone());
+        Ok(next)
+    }
+
+    pub fn switch(&self, id: &str) -> Result<bool, String> {
+        self.ensure_initialized()?;
+        let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
+        if !inner.characters.contains_key(id) {
+            return Err(format!("角色不存在: {}", id));
+        }
+        inner.active_id = Some(id.to_string());
+        save_active(Some(id));
+        Ok(true)
+    }
+
+    pub fn delete(&self, id: &str) -> Result<bool, String> {
+        self.ensure_initialized()?;
+        let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
+        if !inner.characters.contains_key(id) {
+            return Err(format!("角色不存在: {}", id));
+        }
+        let config_path = paths::character_config_path(id);
+        if config_path.exists() {
+            fs::remove_file(&config_path)
+                .map_err(|error| format!("删除角色配置失败: {}", error))?;
+        }
+        // 只移除空目录，目录非空时保留头像等用户文件
+        let dir = paths::character_dir(id);
+        if dir.is_dir() {
+            let _ = fs::remove_dir(&dir);
+        }
+        inner.characters.remove(id);
+        if inner.active_id.as_deref() == Some(id) {
+            inner.active_id = None;
+            save_active(None);
+        }
+        Ok(true)
+    }
+}
+
+fn target_immutable_id(merged: &mut Value, id: &str, created_at: &str) {
+    if let Some(map) = merged.as_object_mut() {
+        map.insert("id".to_string(), json!(id));
+        map.insert("createdAt".to_string(), json!(created_at));
+        map.insert("updatedAt".to_string(), json!(now()));
+    }
+}

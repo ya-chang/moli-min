@@ -1,0 +1,11 @@
+# 工具链随项目走：llvm-mingw ucrt 放在本文件同级的 toolchain/ 下。
+# 路径相对 CWD（src-tauri/）解析；清理 tmp/ 不影响构建。
+# 注意：windows-sys 等 crate 的 build script 会调用 dlltool.exe（按 PATH 查找，
+# 不读 target.*.linker）。首次使用请先运行项目根的 setup-toolchain.bat，
+# 把 .cargo/toolchain/bin 加入用户 PATH；或用 npm run tauri 走同一脚本。
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[target.x86_64-pc-windows-gnu]
+linker = ".cargo/toolchain/bin/x86_64-w64-mingw32-gcc.exe"
+ar = ".cargo/toolchain/bin/llvm-ar.exe"

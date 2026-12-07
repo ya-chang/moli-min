@@ -1,0 +1,6 @@
+// Moli Tauri 2 入口。所有主进程逻辑位于 lib.rs / commands / engine / store。
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+fn main() {
+    moli_min_tauri_lib::run()
+}

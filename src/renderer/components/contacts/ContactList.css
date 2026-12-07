@@ -1,0 +1,814 @@
+/* src/renderer/components/contacts/ContactList.css */
+/* 通讯录 + 详情样式 */
+
+/* ====== 左侧列表 ====== */
+
+.contact-list {
+  width: 260px;
+  height: 100vh;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.contact-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  -webkit-app-region: drag;
+}
+
+.contact-list__title {
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.contact-list__window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.contact-list__win-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: background-color 0.15s ease;
+}
+
+.contact-list__win-btn:hover {
+  background: #E8E8E8;
+}
+
+.contact-list__win-btn--close:hover {
+  background: var(--unread-badge);
+  color: white;
+}
+
+.contact-list__search {
+  padding: 0 12px 12px;
+}
+
+.contact-list__search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.contact-list__search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.contact-list__search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px 0 34px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.contact-list__search-input:focus {
+  border-color: var(--primary-color);
+}
+
+.contact-list__section {
+  margin-bottom: 8px;
+}
+
+.contact-list__section-title {
+  padding: 8px 12px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.contact-list__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  border-left: 3px solid transparent;
+}
+
+.contact-list__item:hover {
+  background: #E9E9E9;
+}
+
+.contact-list__item--selected {
+  background: var(--bg-primary);
+  border-left-color: var(--primary-color);
+}
+
+.contact-list__item-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: #E8E8E8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.contact-list__item-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.contact-list__item-emoji {
+  font-size: 20px;
+}
+
+.contact-list__item-online-dot {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--online-color);
+  border: 2px solid var(--bg-secondary);
+  border-radius: 50%;
+}
+
+.contact-list__item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contact-list__item-name {
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contact-list__item-detail {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.contact-list__empty {
+  padding: 20px 12px;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ============================================================
+   右侧详情面板（中间区域）
+   ============================================================ */
+
+.contact-detail {
+  flex: 1;
+  height: 100vh;
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 标题栏 */
+.contact-detail__titlebar {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-color);
+  -webkit-app-region: drag;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.contact-detail__back {
+  background: none;
+  border: none;
+  color: var(--primary-color);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  padding: 4px 8px;
+  -webkit-app-region: no-drag;
+  border-radius: 4px;
+}
+
+.contact-detail__back:hover {
+  background: #f0f0f0;
+}
+
+.contact-detail__title {
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-left: 12px;
+}
+
+.contact-detail__window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  -webkit-app-region: no-drag;
+}
+
+.contact-detail__win-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: background-color 0.15s ease;
+}
+
+.contact-detail__win-btn:hover {
+  background: #E8E8E8;
+}
+
+.contact-detail__win-btn--close:hover {
+  background: var(--unread-badge);
+  color: white;
+}
+
+/* 内容区 */
+.contact-detail__body {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 头像和名字 */
+.contact-detail__profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.contact-detail__avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #E8E8E8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.contact-detail__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contact-detail__avatar-emoji {
+  font-size: 40px;
+}
+
+/* 可编辑头像 */
+.contact-detail__avatar--editable {
+  cursor: pointer;
+  position: relative;
+}
+
+.contact-detail__avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  border-radius: 50%;
+}
+
+.contact-detail__avatar--editable:hover .contact-detail__avatar-overlay {
+  opacity: 1;
+}
+
+.contact-detail__name {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* 信息区块 */
+.contact-detail__section {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.contact-detail__section-title {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-weight: 500;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.contact-detail__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 0;
+}
+
+.contact-detail__label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  min-width: 70px;
+}
+
+.contact-detail__value {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-all;
+}
+
+/* 口头禅颜色加深 */
+.contact-detail__value--catchphrase {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* API Key */
+.contact-detail__api-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.contact-detail__toggle-btn {
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 2px 10px;
+  font-size: 11px;
+  color: var(--primary-color);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.contact-detail__toggle-btn:hover {
+  background: #f0f0f0;
+}
+
+/* 性格标签 */
+.contact-detail__traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.contact-detail__trait-tag {
+  padding: 4px 12px;
+  background: rgba(7, 193, 96, 0.1);
+  color: var(--primary-color);
+  border-radius: 12px;
+  font-size: var(--font-size-xs);
+}
+
+/* 人设描述 */
+.contact-detail__persona {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 输入框 */
+.contact-detail__input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: var(--font-size-sm);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.contact-detail__input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+select.contact-detail__input {
+  cursor: pointer;
+}
+
+/* 开关 */
+.contact-detail__toggle {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+}
+
+.contact-detail__toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.contact-detail__toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.3s;
+  border-radius: 22px;
+}
+
+.contact-detail__toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+
+.contact-detail__toggle input:checked + .contact-detail__toggle-slider {
+  background-color: var(--primary-color);
+}
+
+.contact-detail__toggle input:checked + .contact-detail__toggle-slider:before {
+  transform: translateX(18px);
+}
+
+/* 提示文字 */
+.contact-detail__hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 0;
+}
+
+/* 保存按钮 */
+.contact-detail__save-btn {
+  width: 100%;
+  padding: 8px 16px;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.contact-detail__save-btn:hover {
+  background: var(--primary-hover);
+}
+
+/* 主动消息设置 - 时间输入 */
+.contact-detail__time-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.contact-detail__time-input__number {
+  width: 50px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  background: var(--input-bg, #f5f5f5);
+  color: var(--text-primary);
+}
+
+.contact-detail__time-input__number:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+/* 主动消息设置 - 复选框组 */
+.contact-detail__checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.contact-detail__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.contact-detail__checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary-color);
+  cursor: pointer;
+}
+
+/* 主动消息设置 - 延迟输入 */
+.contact-detail__delay-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.contact-detail__delay-input span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* 主动消息设置 - 测试按钮 */
+.contact-detail__test-btn {
+  padding: 6px 12px;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.contact-detail__test-btn:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.contact-detail__test-btn:active {
+  transform: translateY(0);
+}
+
+/* 通知弹窗设置面板 */
+.notification-settings-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.notification-settings-panel {
+  background: var(--bg-primary, #fff);
+  border-radius: 12px;
+  width: 420px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.notification-settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color, #eee);
+}
+
+.notification-settings-header h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.notification-settings-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+  border-radius: 4px;
+  color: var(--text-secondary, #999);
+}
+
+.notification-settings-close:hover {
+  background: var(--bg-secondary, #f5f5f5);
+}
+
+/* Tab 切换 */
+.notification-settings-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-color, #eee);
+}
+
+.notification-settings-tab {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--text-secondary, #666);
+  transition: all 0.2s;
+}
+
+.notification-settings-tab:hover {
+  background: var(--bg-secondary, #f5f5f5);
+}
+
+.notification-settings-tab.active {
+  color: var(--primary-color, #07c160);
+  border-bottom: 2px solid var(--primary-color, #07c160);
+}
+
+/* 内容区 */
+.notification-settings-content {
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.notification-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notification-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.notification-settings-label {
+  min-width: 80px;
+  font-size: 14px;
+  color: var(--text-primary, #333);
+}
+
+.notification-settings-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notification-settings-time span {
+  font-size: 14px;
+  color: var(--text-secondary, #999);
+}
+
+.notification-settings-input-sm {
+  width: 70px;
+  padding: 8px;
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: center;
+  background: var(--bg-secondary, #f5f5f5);
+  color: var(--text-primary, #333);
+  outline: none;
+}
+
+.notification-settings-input-sm:focus {
+  border-color: var(--primary-color, #07c160);
+}
+
+.notification-settings-unit {
+  font-size: 12px;
+  color: var(--text-secondary, #999);
+}
+
+.notification-settings-color {
+  width: 40px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--bg-secondary, #f5f5f5);
+}
+
+.notification-settings-color:focus {
+  border-color: var(--primary-color, #07c160);
+}
+
+/* Toggle 开关 */
+.notification-settings-toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.notification-settings-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.notification-settings-toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border-color, #ddd);
+  border-radius: 24px;
+  transition: 0.3s;
+}
+
+.notification-settings-toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 2px;
+  bottom: 2px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  background: var(--primary-color, #07c160);
+}
+
+.notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
+  transform: translateX(20px);
+}
+
+/* 底部测试按钮 */
+.notification-settings-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-color, #eee);
+}
+
+.notification-settings-test-btn {
+  width: 100%;
+  padding: 10px;
+  background: var(--primary-color, #07c160);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.notification-settings-test-btn:hover {
+  background: var(--primary-hover, #06a550);
+}

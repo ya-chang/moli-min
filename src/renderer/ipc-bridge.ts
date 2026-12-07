@@ -1,0 +1,165 @@
+// src/renderer/ipc-bridge.ts
+// Tauri 桥接层：与 Electron window.electronAPI 完全同签名，组件/store/service 零改动。
+// 通道映射：':' 与 '-' 均替换为 '_'；事件通道保留原名（Rust emit 使用原始通道名）。
+
+import { invoke as tauriInvoke } from '@tauri-apps/api/core'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+
+type Callback = (...args: unknown[]) => void
+
+interface ListenerEntry {
+  callback: Callback
+  unlisten?: UnlistenFn
+  disposed: boolean
+}
+
+// 每个通道的实参名，必须与 Rust #[tauri::command] 的形参名一致。
+const ARG_NAMES: Record<string, string[]> = {
+  'chat:send': ['params'],
+  'chat:history': ['params'],
+  'chat:export': ['params'],
+  'character:list': [],
+  'character:active': [],
+  'character:create': ['params'],
+  'character:switch': ['params'],
+  'character:update': ['params'],
+  'character:delete': ['params'],
+  'settings:get': [],
+  'settings:update': ['updates'],
+  'user:loadProfile': [],
+  'user:saveProfile': ['params'],
+  'avatar:load': ['params'],
+  'avatar:save': ['params'],
+  'kv:get': ['key'],
+  'kv:set': ['key', 'value'],
+  'emoji:get-config': ['id'],
+  'emoji:update-config': ['id', 'config'],
+  'notification:settings-updated': ['settings'],
+  'notification:clicked': ['payload'],
+  'notification:hidden': ['payload'],
+  'notification:hide': [],
+  'notification:show': [],
+  'test-notification': ['params'],
+  ping: []
+}
+
+// 这三个通道的 Electron 返回体为 { success, data/path }；Rust command 保持纯净返回，
+// 由桥接层负责包壳，前端调用点一行不改。
+const WRAPPED_CHANNELS = new Set(['chat:send', 'chat:history', 'chat:export'])
+
+// user:loadProfile / user:saveProfile 的 Rust command 为完整 snake_case。
+const COMMAND_OVERRIDES: Record<string, string> = {
+  'user:loadProfile': 'user_load_profile',
+  'user:saveProfile': 'user_save_profile'
+}
+
+const toCommand = (channel: string): string =>
+  COMMAND_OVERRIDES[channel] ?? channel.replace(/[:-]/g, '_')
+
+const buildArgs = (channel: string, args: unknown[]): Record<string, unknown> => {
+  const names = ARG_NAMES[channel] ?? args.map((_, index) => `arg${index + 1}`)
+  // Rust 侧的 `params: Value` 形参要直接收到调用方的对象；
+  // 再包一层 { params: object } 会让 content/id/updates 等字段全部读不到。
+  if (names.length === 1 && names[0] === 'params' && args.length === 1) {
+    const value = args[0]
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      return value as Record<string, unknown>
+    }
+  }
+  const payload: Record<string, unknown> = {}
+  names.forEach((name, index) => {
+    payload[name] = args[index]
+  })
+  return payload
+}
+
+const wrapResult = (channel: string, result: unknown): unknown => {
+  if (!WRAPPED_CHANNELS.has(channel)) return result
+  if (result !== null && typeof result === 'object' && 'success' in (result as Record<string, unknown>)) {
+    return result
+  }
+  if (channel === 'chat:export') return { success: true, path: result }
+  return { success: true, data: result }
+}
+
+const failure = (channel: string, error: unknown): unknown => {
+  const message = error instanceof Error ? error.message : String(error)
+  if (WRAPPED_CHANNELS.has(channel)) return { success: false, error: message }
+  throw error
+}
+
+// 事件监听表：on 返回 Promise 是异步的，off 可能在 unlisten 注册前调用，
+// 因此用 disposed 标记保证先 off 后 on 也能正确释放。
+const listeners = new Map<string, ListenerEntry[]>()
+
+const electronAPI: ElectronAPI = {
+  invoke: async (channel: string, ...args: unknown[]): Promise<unknown> => {
+    try {
+      const result = await tauriInvoke(toCommand(channel), buildArgs(channel, args))
+      return wrapResult(channel, result)
+    } catch (error) {
+      return failure(channel, error)
+    }
+  },
+
+  send: (channel: string, ...args: unknown[]): void => {
+    void tauriInvoke(toCommand(channel), buildArgs(channel, args)).catch(() => {
+      // send 语义为 fire-and-forget，与 Electron ipcRenderer.send 一致
+    })
+  },
+
+  on: (channel: string, callback: Callback): void => {
+    const entry: ListenerEntry = { callback, disposed: false }
+    const bucket = listeners.get(channel) ?? []
+    bucket.push(entry)
+    listeners.set(channel, bucket)
+    void listen(channel, (event) => {
+      if (!entry.disposed) callback(event.payload)
+    }).then((unlisten) => {
+      if (entry.disposed) void unlisten()
+      else entry.unlisten = unlisten
+    }).catch(() => {
+      // 事件尚未注册时静默忽略，保持与 Electron 一致
+    })
+  },
+
+  off: (channel: string, callback: Callback): void => {
+    const bucket = listeners.get(channel) ?? []
+    const kept: ListenerEntry[] = []
+    for (const entry of bucket) {
+      if (entry.callback === callback) {
+        entry.disposed = true
+        if (entry.unlisten) void entry.unlisten()
+      } else {
+        kept.push(entry)
+      }
+    }
+    if (kept.length > 0) listeners.set(channel, kept)
+    else listeners.delete(channel)
+  },
+
+  // 窗口控制：能力层缺 core:window:allow-* 时会在这里抛错。
+  // 旧版用空 catch 吞掉，表现为「按钮点了没反应且无任何日志」，改为显式告警。
+  minimize: (): void => {
+    void getCurrentWindow().minimize().catch((error) => {
+      console.warn('[ipc-bridge] minimize 失败：', error)
+    })
+  },
+
+  maximize: (): void => {
+    void getCurrentWindow().toggleMaximize().catch((error) => {
+      console.warn('[ipc-bridge] maximize 失败：', error)
+    })
+  },
+
+  close: (): void => {
+    void getCurrentWindow().close().catch((error) => {
+      console.warn('[ipc-bridge] close 失败：', error)
+    })
+  }
+}
+
+window.electronAPI = electronAPI
+
+export { electronAPI }

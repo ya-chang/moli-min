@@ -1,0 +1,54 @@
+pub mod commands;
+pub mod engine;
+pub mod store;
+
+use tauri::Manager;
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            // 统一数据根目录：tauri::Manager::app_data_dir()
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
+            store::paths::init(&data_dir);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            // 阶段 1：ping
+            commands::chat::ping,
+            // 阶段 2：18 个白名单通道
+            commands::chat::chat_send,
+            commands::chat::chat_history,
+            commands::chat::chat_export,
+            commands::character::character_list,
+            commands::character::character_active,
+            commands::character::character_create,
+            commands::character::character_switch,
+            commands::character::character_update,
+            commands::character::character_delete,
+            commands::settings::settings_get,
+            commands::settings::settings_update,
+            commands::settings::user_load_profile,
+            commands::settings::user_save_profile,
+            commands::avatar::avatar_load,
+            commands::avatar::avatar_save,
+            commands::settings::kv_get,
+            commands::settings::kv_set,
+            // 阶段 3：5 个硬编码通道
+            commands::extra::emoji_get_config,
+            commands::extra::emoji_update_config,
+            commands::extra::notification_settings_updated,
+            commands::extra::notification_clicked,
+            commands::extra::notification_hidden,
+            commands::extra::test_notification
+        ])
+        .run(tauri::generate_context!())
+        .expect("Moli Tauri 应用启动失败");
+}

@@ -1,0 +1,162 @@
+# data/global/models.yaml
+# 最小移植版默认模型配置。
+# apiKey 支持 ${ENV_VAR} 形式，由 src/main/utils/config.ts 解析环境变量。
+# 全部为 OpenAI /v1/chat/completions 兼容协议，角色可覆盖 baseUrl + apiKey 走自定义中转站。
+providers:
+  deepseek:
+    name: DeepSeek
+    baseUrl: https://api.deepseek.com/v1
+    apiKey: ${DEEPSEEK_API_KEY}
+    models:
+      - deepseek-chat
+      - deepseek-reasoner
+    supportsCache: true
+  openai:
+    name: OpenAI
+    baseUrl: https://api.openai.com/v1
+    apiKey: ${OPENAI_API_KEY}
+    models:
+      - gpt-4o
+      - gpt-4o-mini
+      - gpt-4-turbo
+    supportsCache: false
+  mimo:
+    name: MiMo
+    baseUrl: https://api.xiaomimimo.com/v1
+    apiKey: ${MIMO_API_KEY}
+    models:
+      - mimo-v2.5
+      - mimo-v2.5-pro
+    supportsCache: false
+  siliconflow:
+    name: SiliconFlow
+    baseUrl: https://api.siliconflow.cn/v1
+    apiKey: ${SILICONFLOW_API_KEY}
+    models:
+      - deepseek-ai/DeepSeek-V3.2
+      - Qwen/Qwen3-8B
+    supportsCache: false
+  zhipu:
+    name: 智谱 GLM
+    baseUrl: https://open.bigmodel.cn/api/paas/v4
+    apiKey: ${ZHIPU_API_KEY}
+    models:
+      - glm-4.7
+      - glm-4.6
+    supportsCache: false
+  qwen:
+    name: 通义千问
+    baseUrl: https://dashscope.aliyuncs.com/compatible-mode/v1
+    apiKey: ${DASHSCOPE_API_KEY}
+    models:
+      - qwen-plus
+      - qwen-max
+      - qwen-turbo
+    supportsCache: false
+  kimi:
+    name: Moonshot Kimi
+    baseUrl: https://api.moonshot.cn/v1
+    apiKey: ${MOONSHOT_API_KEY}
+    models:
+      - moonshot-v1-8k
+      - moonshot-v1-32k
+    supportsCache: false
+  minimax:
+    name: MiniMax
+    baseUrl: https://api.minimax.cn/v1
+    apiKey: ${MINIMAX_API_KEY}
+    models:
+      - MiniMax-Text-01
+      - MiniMax-M1
+    supportsCache: false
+  doubao:
+    name: 豆包 / 火山方舟
+    baseUrl: https://ark.cn-beijing.volces.com/api/v3
+    apiKey: ${ARK_API_KEY}
+    models:
+      - doubao-pro-32k
+    supportsCache: false
+  baidu:
+    name: 百度千帆
+    baseUrl: https://qianfan.baidubce.com/v2
+    apiKey: ${QIANFAN_API_KEY}
+    models:
+      - ernie-4.5-turbo-128k
+    supportsCache: false
+  hunyuan:
+    name: 腾讯混元
+    baseUrl: https://api.hunyuan.cloud.tencent.com/v1
+    apiKey: ${HUNYUAN_API_KEY}
+    models:
+      - hunyuan-turbo
+    supportsCache: false
+  stepfun:
+    name: 阶跃星辰
+    baseUrl: https://api.stepfun.com/v1
+    apiKey: ${STEPFUN_API_KEY}
+    models:
+      - step-3-mini
+    supportsCache: false
+  llama:
+    name: 零一万物 Yi
+    baseUrl: https://api.lingyiwanwu.com/v1
+    apiKey: ${YI_API_KEY}
+    models:
+      - yi-lightning
+    supportsCache: false
+  openrouter:
+    name: OpenRouter
+    baseUrl: https://openrouter.ai/api/v1
+    apiKey: ${OPENROUTER_API_KEY}
+    models:
+      - deepseek/deepseek-chat
+    supportsCache: false
+  gemini:
+    name: Google Gemini
+    baseUrl: https://generativelanguage.googleapis.com/v1beta/openai
+    apiKey: ${GEMINI_API_KEY}
+    models:
+      - gemini-2.0-flash
+    supportsCache: false
+  xai:
+    name: xAI Grok
+    baseUrl: https://api.x.ai/v1
+    apiKey: ${XAI_API_KEY}
+    models:
+      - grok-3-mini
+    supportsCache: false
+  groq:
+    name: Groq
+    baseUrl: https://api.groq.com/openai/v1
+    apiKey: ${GROQ_API_KEY}
+    models:
+      - llama-3.3-70b-versatile
+    supportsCache: false
+  mistral:
+    name: Mistral AI
+    baseUrl: https://api.mistral.ai/v1
+    apiKey: ${MISTRAL_API_KEY}
+    models:
+      - mistral-large-latest
+    supportsCache: false
+  ollama:
+    name: Ollama（本地部署）
+    baseUrl: http://localhost:11434/v1
+    apiKey: ollama
+    models:
+      - qwen2.5
+      - llama3
+    supportsCache: false
+  custom:
+    name: Custom (OpenAI compatible relay)
+    baseUrl: http://localhost:11434/v1
+    apiKey: ${CUSTOM_API_KEY}
+    models:
+      - qwen2.5
+    supportsCache: false
+
+default:
+  provider: deepseek
+  model: deepseek-chat
+  temperature: 0.7
+  maxTokens: 1024

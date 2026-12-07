@@ -1,0 +1,319 @@
+// chat:send / chat:history / chat:export + ping
+// 流式推送事件名保持原始通道名 "chat:chunk"。
+
+use serde_json::{json, Value};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Window};
+use tauri_plugin_dialog::DialogExt;
+use tokio::sync::mpsc;
+
+use crate::engine::chat_engine::{ChatEngine, SendParams, StreamEvent};
+use crate::engine::humanizer::Rng;
+use crate::engine::splitter;
+use crate::store::json_store;
+
+fn message_id() -> String {
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis();
+    let mut rng = Rng::new();
+    let alphabet = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let suffix: String = (0..6)
+        .map(|_| {
+            let index = (rng.next_f64() * alphabet.len() as f64) as usize;
+            alphabet[index.min(alphabet.len() - 1)] as char
+        })
+        .collect();
+    format!("msg_{}_{}", millis, suffix)
+}
+
+#[tauri::command]
+pub async fn ping() -> String {
+    "pong".to_string()
+}
+
+/// {characterId} 读取；{characterId, messages} 写入。
+#[tauri::command]
+pub async fn chat_history(params: Value) -> Result<Value, String> {
+    let character_id = params
+        .get("characterId")
+        .and_then(Value::as_str)
+        .unwrap_or("default");
+    match params.get("messages") {
+        Some(messages) => {
+            let values: Vec<Value> = messages.as_array().cloned().unwrap_or_default();
+            json_store::save_history(character_id, &values)?;
+            Ok(json!(true))
+        }
+        None => Ok(Value::Array(json_store::load_history(character_id))),
+    }
+}
+
+/// 把引擎发来的 StreamEvent 按真人打字节奏投递给前端。
+///
+/// 关键顺序约束（P0 修复）：`is_last` 事件必须是 emitted 序列的最后一个。
+/// 收到它之前要先冲刷 buffer 残留，否则残留会以 `is_last=false` 落在 END 之后，
+/// 前端会把消息状态从 `sent` 回退成 `sending`，且 replace 模式下内容重复一遍。
+///
+/// `with_delay=false` 供回归测试关闭打字节奏，逻辑与生产完全一致。
+async fn deliver_stream<F>(
+    mut rx: mpsc::UnboundedReceiver<StreamEvent>,
+    emit_id: String,
+    mut emit: F,
+    with_delay: bool,
+) where
+    F: FnMut(StreamEvent),
+{
+    let mut buffer = String::new();
+    let mut index = 0usize;
+    let mut rng = Rng::new();
+
+    while let Some(event) = rx.recv().await {
+        if event.is_last {
+            // 先冲刷残留正文，再投递 END —— END 永远最后
+            if !buffer.is_empty() {
+                let chunk = StreamEvent {
+                    chunk_id: emit_id.clone(),
+                    content: std::mem::take(&mut buffer),
+                    index,
+                    total: 1,
+                    is_last: false,
+                    replace: None,
+                };
+                emit(chunk);
+            }
+            emit(event);
+            break;
+        }
+
+        buffer.push_str(&event.content);
+        loop {
+            let point = splitter::find_split_point(&buffer);
+            if point == 0 {
+                break;
+            }
+            let part: String = buffer.chars().take(point).collect();
+            let byte_end = buffer
+                .char_indices()
+                .nth(point - 1)
+                .map(|(offset, ch)| offset + ch.len_utf8())
+                .unwrap_or(buffer.len());
+            buffer = buffer[byte_end..].to_string();
+            let chunk = StreamEvent {
+                chunk_id: emit_id.clone(),
+                content: part,
+                index,
+                total: 1,
+                is_last: false,
+                replace: None,
+            };
+            index += 1;
+            emit(chunk);
+            if with_delay {
+                let delay = 100.0 + rng.next_f64() * 200.0;
+                tokio::time::sleep(Duration::from_millis(delay as u64)).await;
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
+    let id = message_id();
+    let engine = ChatEngine::default();
+    let send_params = SendParams::from_value(&params, id.clone())?;
+    let (tx, rx) = mpsc::unbounded_channel::<StreamEvent>();
+    let emit_window = window.clone();
+    let emit_id = id.clone();
+
+    let engine_future = engine.send_stream(send_params, tx);
+    let deliver_future = deliver_stream(
+        rx,
+        emit_id,
+        move |chunk| {
+            let _ = emit_window.emit("chat:chunk", &chunk);
+        },
+        true,
+    );
+
+    let (result, ()) = tokio::join!(engine_future, deliver_future);
+    let content = result?;
+    Ok(json!({
+        "id": id,
+        "content": content,
+        "chunks": [content],
+        "model": params.get("model").and_then(Value::as_str).unwrap_or("")
+    }))
+}
+
+#[tauri::command]
+pub async fn chat_export(app: AppHandle, params: Value) -> Result<String, String> {
+    let character_id = params
+        .get("characterId")
+        .and_then(Value::as_str)
+        .unwrap_or("default");
+    let format = params
+        .get("format")
+        .and_then(Value::as_str)
+        .unwrap_or("txt");
+    let ext = if format == "json" { "json" } else { "txt" };
+    let messages = json_store::load_history(character_id);
+
+    let content = if format == "json" {
+        serde_json::to_string_pretty(&messages).map_err(|error| error.to_string())?
+    } else {
+        messages
+            .iter()
+            .filter(|message| {
+                message
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("text")
+                    != "pat"
+            })
+            .map(|message| {
+                let role = if message.get("role").and_then(Value::as_str) == Some("user") {
+                    "我"
+                } else {
+                    "AI"
+                };
+                let text = message.get("content").and_then(Value::as_str).unwrap_or("");
+                format!("{}: {}", role, text)
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    };
+
+    let (sender, receiver) =
+        tokio::sync::oneshot::channel::<Option<tauri_plugin_dialog::FilePath>>();
+    app.dialog()
+        .file()
+        .set_title("导出聊天记录")
+        .set_file_name(format!("聊天记录_{}.{}", character_id, ext))
+        .add_filter("聊天记录", &[ext])
+        .save_file(move |chosen| {
+            let _ = sender.send(chosen);
+        });
+
+    let chosen = receiver
+        .await
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "已取消导出".to_string())?;
+    let path = chosen
+        .into_path()
+        .map_err(|error| format!("导出路径无效: {}", error))?;
+    tokio::fs::write(&path, content)
+        .await
+        .map_err(|error| format!("导出失败: {}", error))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    fn ev(content: &str, is_last: bool, replace: Option<bool>) -> StreamEvent {
+        StreamEvent {
+            chunk_id: "e2e".to_string(),
+            content: content.to_string(),
+            index: 0,
+            total: 1,
+            is_last,
+            replace,
+        }
+    }
+
+    async fn run(events: Vec<StreamEvent>) -> Vec<StreamEvent> {
+        let (tx, rx) = mpsc::unbounded_channel();
+        for event in events {
+            let _ = tx.send(event);
+        }
+        drop(tx);
+        let captured = Arc::new(Mutex::new(Vec::new()));
+        let sink = captured.clone();
+        deliver_stream(
+            rx,
+            "e2e".to_string(),
+            move |chunk| {
+                sink.lock().unwrap().push(chunk);
+            },
+            false,
+        )
+        .await;
+        let result = captured.lock().unwrap().clone();
+        result
+    }
+
+    /// 复刻前端 handleChunk 的合并逻辑：replace 覆盖全文，否则追加；
+    /// isLast=true 时状态 sent，否则 sending。
+    fn frontend_state(out: &[StreamEvent]) -> (String, bool) {
+        let mut content = String::new();
+        let mut sent = false;
+        for event in out {
+            if event.replace.unwrap_or(false) {
+                content = event.content.clone();
+                sent = event.is_last;
+            } else {
+                content.push_str(&event.content);
+                if event.is_last {
+                    sent = true;
+                }
+            }
+        }
+        (content, sent)
+    }
+
+    #[tokio::test]
+    async fn end_event_is_always_last_and_residual_flushed_first() {
+        let full = "你好呀，今天怎么样？";
+        let mut events: Vec<StreamEvent> = full
+            .chars()
+            .map(|c| ev(&c.to_string(), false, None))
+            .collect();
+        events.push(ev("", true, Some(false)));
+
+        let out = run(events).await;
+        assert_eq!(out.last().unwrap().is_last, true, "END 必须是最后一个事件");
+        assert!(
+            !out[..out.len() - 1].iter().any(|event| event.is_last),
+            "END 之前不得出现 is_last=true"
+        );
+        let (content, sent) = frontend_state(&out);
+        assert_eq!(content, full, "正文不得丢失或重复");
+        assert!(sent, "最终状态必须是 sent，不得卡在 sending");
+    }
+
+    #[tokio::test]
+    async fn replace_end_does_not_duplicate_residual() {
+        let full = "你好呀，今天怎么样？";
+        let mut events: Vec<StreamEvent> = full
+            .chars()
+            .map(|c| ev(&c.to_string(), false, None))
+            .collect();
+        events.push(ev(full, true, Some(true)));
+
+        let out = run(events).await;
+        let last = out.last().unwrap();
+        assert_eq!(last.is_last, true);
+        assert_eq!(last.replace, Some(true));
+        let (content, sent) = frontend_state(&out);
+        assert_eq!(content, full, "replace 后不得被残留二次追加");
+        assert!(sent);
+    }
+
+    #[tokio::test]
+    async fn template_multipart_preserves_order() {
+        let events = vec![
+            ev("A。", false, None),
+            ev("B。", false, None),
+            ev("C。", true, Some(false)),
+        ];
+
+        let out = run(events).await;
+        let rendered: String = out.iter().map(|event| event.content.as_str()).collect();
+        assert_eq!(rendered, "A。B。C。", "分片顺序不得倒置为 C。A。B。");
+        assert_eq!(out.last().unwrap().is_last, true);
+    }
+}

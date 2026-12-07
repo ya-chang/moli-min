@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # 私钥内容与密码只从 GitHub Secrets 注入，不写入仓库、不落盘为文件。
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: C:\msys64\mingw64\bin\x86_64-w64-mingw32-gcc.exe
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_AR: C:\msys64\mingw64\bin\llvm-ar.exe
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Vitest + coverage
+        run: npm run test:coverage
+
+      - name: Build renderer
+        run: npm run build:renderer
+
+      - name: Setup Rust (GNU target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Add mingw to PATH
+        run: echo "C:\msys64\mingw64\bin" >> $env:GITHUB_PATH
+        shell: pwsh
+
+      - name: Cargo test
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Locate NSIS
+        run: |
+          $nsis = Get-ChildItem "$env:LOCALAPPDATA\tauri" -Filter "NSIS-*" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($nsis) { echo "NSIS_PATH=$($nsis.FullName)\Bin" >> $env:GITHUB_ENV }
+        shell: pwsh
+
+      - name: Tauri build (signed NSIS)
+        run: npm run tauri build -- --bundles nsis
+        timeout-minutes: 45
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence
+          path: |
+            coverage/coverage-summary.json
+            coverage/coverage.txt
+            coverage/index.html
+            coverage/vitest-results.json
+          if-no-files-found: warn

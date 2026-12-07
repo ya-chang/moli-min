@@ -1,0 +1,139 @@
+/* src/renderer/components/layout/ChatWindow.css */
+/* 右侧聊天窗口样式 - 微信PC端风格 */
+
+.chat-window {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 消息列表区域 */
+.chat-window__messages {
+  flex: 1;
+  /* flex item 默认 min-height:auto，消息多时会被内容撑开而不是出现滚动条 */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 20px;
+  overscroll-behavior: contain; /* 滚动到边界不穿透到外层 */
+  scrollbar-gutter: stable; /* 滚动条常驻占位，避免出现/消失时内容跳动 */
+}
+
+/* 空状态 */
+.chat-window__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+}
+
+.chat-window__empty-icon {
+  display: flex;
+  justify-content: center;
+  color: var(--text-secondary);
+  opacity: 0.55;
+  margin-bottom: 16px;
+}
+
+.chat-window__empty-title {
+  font-size: var(--font-size-lg);
+  color: var(--text-primary);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.chat-window__empty-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+/* 标题栏包裹层 */
+.chat-window__titlebar-wrap {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-color);
+  -webkit-app-region: drag;
+  user-select: none;
+  padding: 0 8px 0 0;
+  gap: 8px;
+}
+
+.chat-window__titlebar-wrap .chat-window__titlebar {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border-bottom: none;
+  padding: 0;
+}
+
+/* 删除模式工具栏 */
+.chat-window__delete-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.chat-window__delete-select-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+  user-select: none;
+}
+
+.chat-window__delete-select-all input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #07c160;
+}
+
+.chat-window__delete-btn {
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.chat-window__delete-btn:hover:not(:disabled) {
+  background: #f5f5f5;
+}
+
+.chat-window__delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-window__delete-btn--danger {
+  color: #e74c3c;
+  border-color: #e74c3c;
+}
+
+.chat-window__delete-btn--danger:hover:not(:disabled) {
+  background: #fef0f0;
+}
+
+.chat-window__delete-btn--warning {
+  color: #f39c12;
+  border-color: #f39c12;
+}
+
+.chat-window__delete-btn--warning:hover:not(:disabled) {
+  background: #fef9e7;
+}

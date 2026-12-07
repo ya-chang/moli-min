@@ -1,0 +1,29 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo
+
+# 本机 llvm-mingw 工具链（738MB，随机器环境，不入库；构建机按 README 自行准备）
+src-tauri/.cargo/toolchain/
+
+# 测试与临时数据
+tmp/
+coverage/
+*.log
+
+# 签名密钥与密码：绝不入库
+*.key
+*.pem
+*updater-password*
+.env
+.env.local
+.env.*.local
+
+# 编辑器 / 系统文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
