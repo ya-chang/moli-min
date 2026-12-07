@@ -58,7 +58,8 @@ jobs:
 
       - name: Cargo test
         working-directory: src-tauri
-        run: cargo test
+        # 契约测试共用全局 paths::base() 临时目录，并行会互相污染，固定单线程
+        run: cargo test -- --test-threads=1
 
       - name: Locate NSIS
         run: |
