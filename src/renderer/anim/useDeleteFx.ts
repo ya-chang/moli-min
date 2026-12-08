@@ -24,6 +24,8 @@ export interface DeleteFxHandle {
   menuCancel: () => void
   /** 左滑到位后点红色删除按钮 */
   swipeDelete: () => void
+  /** p29 元素消散：720 颗星尘、版面不重排 */
+  elementDissolve: () => void
   /** 立即取消动画（撤销时调用） */
   cancelFx: () => void
 }
@@ -145,6 +147,12 @@ export function useDeleteFx(
 
   const menuCancel = useCallback(() => setShowMenu(false), [])
 
+  // p29 元素消散：720 颗星尘（金/白/浅蓝），选中 0.3s 后起飞，本体 0.6s 淡出，版面不重排
+  const elementDissolve = useCallback(() => {
+    setShowMenu(false)
+    runFx((r) => spawnStardust(r, 2000), 1300, 'element')
+  }, [runFx])
+
   const swipeDelete = useCallback(() => {
     // p24:07 + p29:702 —— 左滑点删除：整行滑出后合拢（这里直接提交，撤销由 ChatWindow 兜底）
     if (reduced) { onCommit('swipe'); return }
@@ -162,6 +170,6 @@ export function useDeleteFx(
   return {
     canvasRef, showMenu, slideX, dissolving,
     onPointerDown, onPointerMove, onPointerUp, onContextMenu,
-    menuDelete, menuCancel, swipeDelete, cancelFx
+    menuDelete, menuCancel, swipeDelete, elementDissolve, cancelFx
   }
 }

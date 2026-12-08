@@ -49,7 +49,7 @@ export function ChatWindow(): React.JSX.Element {
   const edgeBack = useEdgeBack(120)
 
   // p29/p24-07 单条滑动删除 + 5s 撤销：暂存消息副本，5s 后真正提交，撤销则原序恢复
-  const pendingDelete = useRef<{ message: Message; index: number; characterId: string | null } | null>(null)
+  const pendingDelete = useRef<{ message: Message; index: number; characterId: string } | null>(null)
   const undoGen = useRef(createGenTimer())
   const [showUndo, setShowUndo] = useState(false)
   useEffect(() => () => undoGen.current.clear(), [])
@@ -255,24 +255,29 @@ export function ChatWindow(): React.JSX.Element {
     setQuoteMessage(null)
   }, [])
 
-  // p29 —— 手势删除：暂存消息+索引，5s 后提交；撤销插回原索引（弹簧由 CSS 呈现）
+  // p29 —— 手势删除：按「归属角色」软删除 + 5s 撤销；提交/撤销都按归属角色写回，绝不串台。
+  // 审计 1.0.5 修复：原实现只改 messages 视图、5s 后 deleteMessages() 用 currentCharacterId，
+  // 期间切角色会把 A 的删除落到 B，A 的消息永久残留、B 的消息被误删。
   const handleRequestDelete = useCallback((msgId: string, _mode: 'dust' | 'element' | 'swipe'): void => {
     const store = useChatStore.getState()
+    const ownerId = store.findMessageCharacter(msgId)
+    if (!ownerId) return
     const idx = store.messages.findIndex((m) => m.id === msgId)
     if (idx < 0) return
     const message = store.messages[idx]
-    pendingDelete.current = { message, index: idx, characterId: store.currentCharacterId }
-    // 先从视图移除（不落盘），给 5s 撤销窗口
+    pendingDelete.current = { message, index: idx, characterId: ownerId }
+
+    // 软删除：只从当前视图移除，messagesByCharacter 保留原样供撤销恢复
     useChatStore.setState((s) => ({ messages: s.messages.filter((m) => m.id !== msgId) }))
     setShowUndo(true)
     undoGen.current.reset()
     undoGen.current.after(() => {
-      // 5s 到：真正提交删除（落盘）
       const pending = pendingDelete.current
       pendingDelete.current = null
       setShowUndo(false)
       if (!pending) return
-      useChatStore.getState().deleteMessages([pending.message.id])
+      // 关键：按归属角色提交，落盘到 A 而不是当前角色
+      useChatStore.getState().removeMessagesForCharacter(pending.characterId, [pending.message.id])
     }, 5000)
   }, [])
 
@@ -283,11 +288,24 @@ export function ChatWindow(): React.JSX.Element {
     setShowUndo(false)
     if (!pending) return
     useChatStore.setState((s) => {
+      // 仅在仍停留归属角色时恢复可见视图；数据本体一直在 messagesByCharacter[pending.characterId] 中
+      if (s.currentCharacterId !== pending.characterId) return s
       const next = s.messages.slice()
+      if (next.some((m) => m.id === pending.message.id)) return s
       next.splice(Math.min(pending.index, next.length), 0, pending.message)
       return { messages: next }
     })
   }, [])
+
+  // 切角色时撤销窗口作废：未提交的软删除按归属角色落地，避免把删除带到新角色
+  useEffect(() => {
+    const pending = pendingDelete.current
+    if (!pending || pending.characterId === currentSession?.id) return
+    undoGen.current.reset()
+    pendingDelete.current = null
+    setShowUndo(false)
+    useChatStore.getState().removeMessagesForCharacter(pending.characterId, [pending.message.id])
+  }, [currentSession?.id])
 
   // 删除模式相关函数
   const toggleDeleteMode = useCallback((): void => {

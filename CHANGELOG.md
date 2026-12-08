@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.6] - 2026-12-08
+
+Independent audit of the 1.0.5 specimen landing (separate session, no prior conclusions trusted). Six issues found, all fixed with a POC regression suite (7 tests: 7 failed before the fix, 7 passed after).
+
+### Fixed
+
+- **P0 — cross-character delete corruption.** `handleRequestDelete` removed the message from the visible `messages` array only; five seconds later `deleteMessages()` wrote the deletion under `currentCharacterId`. Switching characters during the undo window deleted from the wrong character and left the original message intact on disk. Added `chatStore.removeMessagesForCharacter(characterId, ids)` and routed soft-delete, commit and undo through the message's owning character id. Deletes now persist to the correct character immediately.
+- **P1 — empty catch** in `chatStore.loadCharacterMessages` swallowed load failures; now logs a warning and keeps the cached messages.
+- **P1 — edge-swipe stuck:** `useEdgeBack(120)` had no `onBack`, so a completed swipe left the message area permanently offset by 120px. Without an `onBack` callback the gesture now snaps back to 0.
+- **P1 — "blurry left edge of chat background":** `.chat-window__edge-back` carried a permanent blue gradient over the left 24px of the message area. The hot zone is kept but its background is now transparent.
+- **P1 — p14 WebGL glass was never wired:** `MORPH_FS`/`MORPH_VS`/`packShapes` existed only in tests. Added `anim/useMorphGlass.ts` to compile and draw the shader under the ⋮ dropdown with smin k=40; rAF unsubscribes when the menu closes.
+- **P1 — p29 stardust was never wired:** `spawnStardust` was imported but unused. The long-press menu now has an "元素消散" option that calls it.
+
+### Verification
+
+- POC regression: 7 failed before fix → 7 passed after.
+- `npm run test`: 79/79 (10 files); `npm run typecheck`: exit 0; `npm run build:renderer`: exit 0 (104 modules); `cargo test -- --test-threads=1`: exit 0.
+- Backup `tmp/audit-125-backup/`, diff `audit-125.diff`, rollback instructions in `ROLLBACK.md` §10.
+
 ## [1.0.5] - 2026-12-08
 
 Six visual specimens landed into the renderer components; the settings-panel scroll no longer drags the whole window.

@@ -197,3 +197,41 @@ git checkout a2c9960 -- CHANGELOG.md README.md TEST_REPORT.md ACCEPTANCE.md late
 # 4. 复验
 npm run typecheck && npm run test && npm run build:renderer
 ```
+
+---
+
+## 第 10 节：1.0.5 独立审计修复（2026-12-08 12:47–13:05）
+
+### 审计发现与改动清单（MODIFIED）
+独立审计不采信上轮结论，逐行核对后发现 6 项问题，修复 6 项（P0×1、P1×5）：
+1. **P0 手势删除跨角色串台**：`ChatWindow.handleRequestDelete` 只改 `messages` 视图，5s 后 `deleteMessages()` 用 `currentCharacterId` 落盘 → 切角色后把 A 的删除落到 B。修复：`chatStore.removeMessagesForCharacter(characterId, ids)` 按消息归属角色删除并立即持久化；ChatWindow 软删除/撤销/切角色三路径全部按 `ownerId` 处理。
+2. **P1 空 catch**：`chatStore.loadCharacterMessages` 的空 catch 吞错 → 改为 `console.warn` 并保留旧缓存。
+3. **P1 侧滑视差永久卡住**：`useEdgeBack(120)` 未传 onBack，滑过半后 `setX(width)` 无复位 → 无 onBack 时一律回弹 0。
+4. **P1 "聊天背景左边模糊"**：`.chat-window__edge-back` 常驻 `linear-gradient(90deg, rgba(61,123,255,.12), transparent)` 覆盖消息区左 24px → 改 `background: transparent`。
+5. **P1 p14 WebGL glass 未接线**：`MORPH_FS/MORPH_VS/packShapes` 只有测试引用 → 新增 `anim/useMorphGlass.ts` 在 TitleBar 下拉真实编译绘制（smin k=40 送入 shader），菜单关闭 return false 注销 rAF。
+6. **P1 p29 元素消散未接线**：`spawnStardust` 导入后闲置 → 长按菜单加「元素消散」入口调用之。
+
+新增回归测试 `src/renderer/__tests__/audit-125-regression.test.tsx`（7 项），修复前 7/7 失败、修复后 7/7 通过。
+
+### 备份与 DIFF
+- 原件备份：`tmp/audit-125-backup/<原路径>`（37 文件，来自提交 fc949b6）
+- 统一 diff：`tmp/audit-125-backup/audit-125.diff`（12692 字节）；清单 `MODIFIED.txt`
+
+### 验证（VERIFICATION）
+- POC：修复前 7 failed → 修复后 7 passed
+- `npm run test`：**79/79**（10 文件；审计前 72 + 新增 7）
+- `npm run typecheck`：exit 0
+- `npm run build:renderer`：exit 0（104 modules）
+- `cargo test -- --test-threads=1`：exit 0（含 12 项 engine_contract）
+
+### 一键回滚（回到 fc949b6 的 1.0.5 发布态）
+```bash
+cd C:/Users/admin/Desktop/moli/moli-min
+for f in src/renderer/anim/useChatWindowMotion.ts src/renderer/anim/useDeleteFx.ts \
+  src/renderer/components/chat/MessageBubble.css src/renderer/components/chat/MessageBubble.tsx \
+  src/renderer/components/layout/ChatWindow.css src/renderer/components/layout/ChatWindow.tsx \
+  src/renderer/components/layout/TitleBar.css src/renderer/components/layout/TitleBar.tsx \
+  src/renderer/stores/chatStore.ts; do cp "tmp/audit-125-backup/$f" "$f"; done
+rm -f src/renderer/anim/useMorphGlass.ts src/renderer/__tests__/audit-125-regression.test.tsx
+npm run test && npm run typecheck && npm run build:renderer
+```

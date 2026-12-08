@@ -362,3 +362,8 @@
   margin-right: 4px;
   color: var(--unread-badge);
 }
+
+/* p29 元素消散入口 */
+.message-longpress-menu .message-longpress-element {
+  color: #e8b25c;
+}

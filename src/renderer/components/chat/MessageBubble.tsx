@@ -207,7 +207,8 @@ export function MessageBubble({
       {/* p29 长按「删除 / 取消」菜单 */}
       {gestureDelete && del.showMenu && (
         <div className="message-longpress-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" role="menuitem" className="message-longpress-del" onClick={del.menuDelete}>删除</button>
+          <button type="button" role="menuitem" className="message-longpress-del" onClick={del.menuDelete}>删除（灰飞）</button>
+          <button type="button" role="menuitem" className="message-longpress-element" onClick={del.elementDissolve}>元素消散</button>
           <button type="button" role="menuitem" onClick={del.menuCancel}>取消</button>
         </div>
       )}

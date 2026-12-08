@@ -207,5 +207,7 @@
   z-index: 20;
   cursor: ew-resize;
   touch-action: none;
-  background: linear-gradient(90deg, rgba(61,123,255,.12), transparent);
+  /* 审计 1.0.5：原常驻蓝色渐变覆盖聊天背景左 24px，用户看到"左边一片模糊"。
+     热区保留但视觉透明，仅拖动时由 JS 的视差位移本身提供反馈。 */
+  background: transparent;
 }

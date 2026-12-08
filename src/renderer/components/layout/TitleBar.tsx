@@ -6,6 +6,7 @@ import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import { useReducedMotion } from '../../anim/reduced'
 import { useMorphDropdown } from '../../anim/useMorphDropdown'
 import { useEdgeGlow } from '../update/useEdgeGlow'
+import { useMorphGlass } from '../../anim/useMorphGlass'
 import './TitleBar.css'
 
 interface TitleBarProps {
@@ -57,6 +58,14 @@ export function TitleBar({
     reducedMotion
   )
   const morphVisible = morph.phase !== 'closed'
+  // p14 WebGL glass 真实接线：smin k=40 的液滴融合/边缘折射画在下拉底层
+  const morphGlass = useMorphGlass(
+    morphVisible && !reducedMotion,
+    morphVisible && morph.style.opacity > 0.01
+      ? { x: 88, y: 132, w: Math.min(176, morph.style.width), h: Math.min(264, morph.style.height), r: morph.style.borderRadius }
+      : null,
+    40
+  )
 
   // Tauri 无边框窗口：标题栏靠 data-tauri-drag-region 拖动。
   // 交互式元素必须阻止 mousedown 冒泡，否则会被 Tauri 判定为拖动起点，点击被吞。
@@ -205,6 +214,7 @@ export function TitleBar({
                   overflow: 'hidden'
                 }}
               >
+                <canvas ref={morphGlass.canvasRef} className="titlebar__dropdown-glass" aria-hidden="true" />
                 <div className="titlebar__dropdown-inner" style={{ filter: morph.style.filter, opacity: morph.style.opacity }}>
                 <div className="titlebar__dropdown-item" onClick={handleEditAvatar}>
                   修改对象头像

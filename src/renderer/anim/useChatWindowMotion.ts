@@ -64,10 +64,12 @@ export function useEdgeBack(width: number, onBack?: () => void): EdgeBackHandle 
       const b = samples[samples.length - 1]
       vx = (b[0] - a[0]) / Math.max(1, b[1] - a[1]) * 1000
     }
-    if (x > width / 2 || vx > 600) {
+    if (onBack && (x > width / 2 || vx > 600)) {
+      // 有真实返回动作的页面栈才完成返回
       setX(width)
-      onBack?.()
+      onBack()
     } else {
+      // 审计 1.0.5：无 onBack 时必须回弹，否则消息区永久偏移 120px 露白
       setX(0)
     }
   }, [x, width, onBack])
