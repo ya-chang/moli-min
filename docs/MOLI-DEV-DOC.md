@@ -1,6 +1,6 @@
 # Moli Min 现阶段开发文档
 
-> 版本：1.0.3（2026-12-08）
+> 版本：1.0.4（2026-12-08）
 > 适用对象：接手本项目的开发者、需要理解设计决策与踩坑记录的协作者
 > 资料来源：moli 分组历史会话、`.workbuddy/memory/2026-12-07.md`、完整 transcript、本机实测
 
@@ -39,7 +39,8 @@ Moli Min 是上游 `moli-upstream`（Electron 33 + React 19 的 AI 聊天客户�
 | 1.0 上线测试套件 | 1.0.0 | 70 项 Rust + 27 项 vitest + CI 串行；LICENSE / CHANGELOG / ACCEPTANCE / TEST_REPORT |
 | 中转站 + 推送 GitHub | 1.0.1 | PROVIDERS 6→20 家 + 自定义中转站；仓库 `ya-chang/moli-min` public；Release v1.0.1 |
 | 收尾四项 | 1.0.2 | ①输入框绿线与交互修复 ②覆盖安装数据继承查证 ③删除 vision/proactive ④本文档整合上传 |
-| **当前：独立审计修复** | **1.0.3** | ①修复 2 个 P1 跨角色数据流缺陷 ②修复 4 个 P2（焦点环 / 报告结论 / 更新端点 / 空 catch）③签名打包与 latest.json |
+| 独立审计修复 | 1.0.3 | ①修复 2 个 P1 跨角色数据流缺陷 ②修复 4 个 P2（焦点环 / 报告结论 / 更新端点 / 空 catch）③签名打包与 latest.json |
+| **当前：更新确认弹窗** | **1.0.4** | 启动只检查不安装；弹窗显示新版本与说明，用户点「立即更新」才下载安装重启 |
 
 **仓库**：https://github.com/ya-chang/moli-min （main 分支，本机 git credential manager 的 PAT 可 push；GitHub MCP token 无建仓权限）。
 
@@ -167,7 +168,7 @@ NMAFC（Neuromodulated Adaptive Memory Framework）三层 + 两级存储：
 
 ## 9. 测试体系
 
-| 套件 | 数量（1.0.3） | 位置 |
+| 套件 | 数量（1.0.4） | 位置 |
 | --- | --- | --- |
 | Rust lib 单测 | 42 | engine/chat_engine.rs、emotion/tests.rs、memory/mod.rs、engine/router.rs、commands/chat.rs |
 | Rust 契约测试 | 28 | `src-tauri/tests/`：commands_contract 12 + engine_contract 12 + concurrency_contract 4 |
@@ -193,7 +194,7 @@ NMAFC（Neuromodulated Adaptive Memory Framework）三层 + 两级存储：
 1. **knowledge 桩与 `data/` 目录结构**：用户定的待定区，未改动；启用需移植上游 772 行 knowledge 逻辑。
 2. **12 个空桩**：learning/filter/music/awareness/tts/plugins/emojis/social/backup/store/notification + knowledge，按"轻量版只做 UI+对话"范围本就不移植。
 3. **未移植 6 块前端 UI**：音乐 / 插件 / 表情 / TTS / 通知中心 / 朋友圈。
-4. **自动更新端点**：1.0.3 起为 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json` + 无 `dangerousInsecureTransportProtocol`；需随发行推送根 `latest.json` 并上传 v1.0.3 Release 的 exe/sig。
+4. **自动更新端点**：1.0.3 起为 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json` + 无 `dangerousInsecureTransportProtocol`；1.0.4 起启动只检查、弹窗由用户决定是否更新；需随发行推送根 `latest.json` 并上传对应版本 Release 的 exe/sig。
 5. **msi 未产出**：WiX 37.9MB 在本机代理限速 13KB/s 下载不完（非配置错误），`bundle.targets` 含 msi 但 Release 只分发 nsis。
 6. **算法层已知缺陷（继承上游，未修）**：emotion `apply_decay` 只衰减 5 维（anxiety/energy/patience/trust/miss_level 不向基线回落）；沉默惩罚在 apply_decay 与 process_message 双算；safe_id 只保留 ascii alnum/_-（中文角色名映射成下划线，实际 ID 是 ascii 时间戳风险低）。
 7. `quality::check` 只打日志不拦截回复；`relevant` 命中永不裁剪（设计取舍）。
@@ -223,7 +224,7 @@ NMAFC（Neuromodulated Adaptive Memory Framework）三层 + 两级存储：
 
 ---
 
-## 13. 1.0.2 收尾变更 + 1.0.3 审计修复（本次）
+## 13. 1.0.2 收尾变更 + 1.0.3 审计修复 + 1.0.4 更新弹窗（本次）
 
 | 任务 | 交付 |
 | --- | --- |
@@ -232,5 +233,6 @@ NMAFC（Neuromodulated Adaptive Memory Framework）三层 + 两级存储：
 | ③删除 vision/proactive | 后端字段/解析/分支/trait/调用行删除，桩 15→14；前端图片发送与视觉 UI 全删；删除 Electron 遗留死代码；README/CHANGELOG/TEST_REPORT 更新；版本 1.0.2 |
 | ④文档整合 | 本文档；上传资料库团体空间 moli 与个人资料库 |
 | ⑤1.0.3 审计修复 | P1：`chatStore.ts` 按角色挂起延迟保存、`findMessageCharacter(id)` 纠正流式归属；P2：焦点环恢复、空 catch 记录并提示、报告结论刷新、更新端点改 HTTPS；vitest 35→40，覆盖率 67.21%→71.77% |
+| ⑥1.0.4 更新弹窗 | `updater.ts` 默认只检查、显式 `install:true` 才下载安装；`UpdateDialog.tsx` 显示版本/说明并让用户选「稍后再说」或「立即更新」；`main.tsx` 不再自动触发；vitest 40→45，覆盖率 70.71% |
 
 **回滚依据**：`tmp/task1-input-fix-backup/`、`tmp/task2-install-backup/`、`tmp/task3-remove-modules-backup/`，各含原件、diff、ROLLBACK.md；`tmp/baseline-backup/` 为开工前全量源码快照；1.0.3 修复在 `tmp/audit-fix-backup/` 与 `tmp/audit-p2-backup/`，见 `ROLLBACK.md` 第 6、7 节。

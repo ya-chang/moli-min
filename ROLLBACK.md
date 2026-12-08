@@ -121,3 +121,34 @@ npm run test && npm run typecheck && npm run build:renderer
 `README.md` / `CHANGELOG.md` / `docs/MOLI-DEV-DOC.md` / `ACCEPTANCE.md` 在 P2 轮又被文档同步修改，原件只在 `tmp/audit-p2-backup/` 中保存了 README / CHANGELOG；其余两文件的 1.0.2 状态可从提交 `213bfce` 用 `git show 213bfce:<path>` 取回。
 
 发行物：1.0.3 安装包在 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.3.exe`（SHA-256 `c4b7b92db7edb2b6e7e28d4edafd85baec3a03d4e6ff6c39216d8d40b27a1543`），签名同名 `.sig`。回滚程序版本时双击历史安装包覆盖即可，应用数据保留。
+
+## 8. 2026-12-08 更新确认弹窗（1.0.4）的回滚
+
+备份在 `tmp/update-prompt-backup/`：`main.tsx` / `App.tsx` / `updater.ts` 原件 + `BASELINE_HASHES.txt`，版本文件原件带 `.v103` 后缀，全部改动另有 `*.diff`（文档类从 git HEAD `3d69708` 取 diff）。
+
+改动范围：
+
+- `services/updater.ts`：`checkForUpdates` 默认只检查；`scheduleStartupUpdateCheck(delayMs, onResult)` 返回清理函数。
+- `App.tsx`：启动后 5 秒只检查，发现新版本把结果交给 `UpdateDialog`。
+- `main.tsx`：移除启动自动检查调用。
+- 新增 `components/update/UpdateDialog.tsx` / `.css` 与 `__tests__/update-dialog.test.tsx`。
+- 版本升到 1.0.4；根 `latest.json` 指向 v1.0.4 Release。
+
+一键回滚到 1.0.3（提交 `3d69708` 的状态）：
+
+```bash
+cd C:/Users/admin/Desktop/moli/moli-min
+cp tmp/update-prompt-backup/main.tsx src/renderer/main.tsx
+cp tmp/update-prompt-backup/App.tsx src/renderer/App.tsx
+cp tmp/update-prompt-backup/updater.ts src/renderer/services/updater.ts
+cp tmp/update-prompt-backup/package.json.v103 package.json
+cp tmp/update-prompt-backup/tauri.conf.json.v103 src-tauri/tauri.conf.json
+cp tmp/update-prompt-backup/Cargo.toml.v103 src-tauri/Cargo.toml
+cp tmp/update-prompt-backup/Cargo.lock.v103 src-tauri/Cargo.lock
+git checkout 3d69708 -- CHANGELOG.md README.md TEST_REPORT.md ACCEPTANCE.md docs/MOLI-DEV-DOC.md latest.json
+rm src/renderer/components/update/UpdateDialog.tsx src/renderer/components/update/UpdateDialog.css src/renderer/__tests__/update-dialog.test.tsx
+sha256sum -c tmp/update-prompt-backup/BASELINE_HASHES.txt
+npm run test && npm run typecheck && npm run build:renderer
+```
+
+发行物：1.0.4 安装包在 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.4.exe`（SHA-256 `ed6bccf07df1aa78865d50a31083ad4a07f01ff9f8d2eb5b1d5228a84101b500`），签名同名 `.sig`。

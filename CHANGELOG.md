@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.4] - 2026-12-08
+
+Update prompt release. Updates are no longer installed silently on startup.
+
+### Changed
+
+- Startup performs a check-only update lookup. A modal dialog shows the new version and its notes; the user chooses "稍后再说" or "立即更新".
+- Download/install/restart happens only after the user confirms. Dismissing the dialog leaves the installed version untouched.
+
 ## [1.0.3] - 2026-12-08
 
 Audit follow-up release. Two P1 data-flow defects and four P2 findings from the independent audit are fixed.
@@ -74,6 +83,7 @@ React UI and conversation pipeline from the upstream project.
 - Windows x86_64 only; WebView2 Runtime required.
 - Auto-update requires the `latest.json` asset in the repository root and the installer/.sig assets in the GitHub Release; until those are published, users upgrade by re-running the installer.
 
+[1.0.4]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.4
 [1.0.3]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.3
 [1.0.2]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.2
 [1.0.0]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.0

@@ -2,7 +2,7 @@
 
 执行时间：2026-12-07 22:37–22:55（GMT+8）
 工作目录：`C:/Users/admin/Desktop/moli/moli-min`
-版本：package.json / tauri.conf.json / Cargo.toml 均为 1.0.3，identifier `com.moli.min`
+版本：package.json / tauri.conf.json / Cargo.toml 均为 1.0.4，identifier `com.moli.min`
 原则：只加测试与工程配置，不改产品代码；所有改动先备份到 `tmp/testing-backup/`。
 
 ---
@@ -83,11 +83,11 @@ npm run build:renderer
 
 | 项 | 结果 |
 |---|---|
-| vitest | **40/40 通过**（6 个测试文件） |
+| vitest | **45/45 通过**（7 个测试文件） |
 | typecheck | exit 0 |
 | build:renderer | exit 0 |
 
-日志：`tmp/p2-vitest.log`、`tmp/p2-typecheck.log`、`tmp/audit-build-after.log`。新增 5 条用例：3 条 P1 跨角色数据流回归、1 条焦点环 CSS 回归、1 条角色配置空 catch 回归。
+日志：`tmp/update-full-test.log`、`tmp/update-typecheck.log`、`tmp/update-build.log`。累计新增 10 条用例：3 条 P1 跨角色数据流回归、1 条焦点环 CSS 回归、1 条角色配置空 catch 回归、5 条更新提示（只检查不安装、入口不自动检查、弹窗展示/稍后/立即更新/无更新不渲染）。
 
 ### 2.3 覆盖明细
 
@@ -98,7 +98,7 @@ npm run build:renderer
 
 ### 2.4 覆盖率
 
-总体 **71.77%**（70723/98545 bytes，V8 执行区间口径）。报告：`coverage/coverage.txt`、`coverage/index.html`、`coverage/coverage-summary.json`、`coverage/vitest-results.json`；采集日志 `tmp/p2-coverage.log`。
+总体 **70.71%**（73150/103447 bytes，V8 执行区间口径）。报告：`coverage/coverage.txt`、`coverage/index.html`、`coverage/coverage-summary.json`、`coverage/vitest-results.json`；采集日志 `tmp/update-coverage.log`。新增 `UpdateDialog.tsx` 后总体覆盖率略降，属新增 UI 分支未被全部执行。
 
 覆盖率实现：`scripts/coverage.mjs` 通过 `NODE_V8_COVERAGE` 采集 V8 区间，按边界切段取最内层计数汇总，**未引入第 4 个 npm 依赖**。
 
@@ -136,18 +136,18 @@ export CARGO_TARGET_DIR="D:/moli-cargo-target"
 npm run tauri build -- --bundles nsis
 ```
 
-实测结果：**exit 0**。产物 `D:/moli-cargo-target/x86_64-pc-windows-gnu/release/bundle/nsis/Moli Min_1.0.3_x64-setup.exe`（6.79 MiB）与同名 `.sig` 均已生成；日志 `tmp/build-1.0.3.log`。
+实测结果：**exit 0**。产物 `D:/moli-cargo-target/x86_64-pc-windows-gnu/release/bundle/nsis/Moli Min_1.0.4_x64-setup.exe`（6.79 MiB）与同名 `.sig` 均已生成；日志 `tmp/build-1.0.4.log`。
 
 ```text
 Finished 1 bundle at:
-  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_1.0.3_x64-setup.exe (6.79 MiB)
+  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_1.0.4_x64-setup.exe (6.79 MiB)
 Finished 1 updater signature at:
-  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_1.0.3_x64-setup.exe.sig
+  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_1.0.4_x64-setup.exe.sig
 ```
 
-已归档到 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.3.exe` 与同名 `.sig`，SHA-256 `c4b7b92db7edb2b6e7e28d4edafd85baec3a03d4e6ff6c39216d8d40b27a1543`，与构建产物逐字节一致。仓库根目录 `latest.json` 已生成，`url` 指向 `https://github.com/ya-chang/moli-min/releases/download/v1.0.3/Moli-Setup-1.0.3.exe`。三处版本源一致（package.json / tauri.conf.json / Cargo.toml 均为 1.0.3）。
+已归档到 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.4.exe` 与同名 `.sig`，SHA-256 `ed6bccf07df1aa78865d50a31083ad4a07f01ff9f8d2eb5b1d5228a84101b500`，与构建产物逐字节一致。仓库根目录 `latest.json` 已生成，`url` 指向 `https://github.com/ya-chang/moli-min/releases/download/v1.0.4/Moli-Setup-1.0.4.exe`。三处版本源一致（package.json / tauri.conf.json / Cargo.toml 均为 1.0.4）。
 
-更新端点已改为 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json`，`dangerousInsecureTransportProtocol` 已删除；该端点在 `latest.json` 推送到 `main` 后才真正可达。
+更新端点为 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json`，`dangerousInsecureTransportProtocol` 已删除；推送到 `main` 后 1.0.3 客户端会发现 1.0.4 并弹出确认框。
 
 ## 6. 已知设计取舍（未当作 bug 修复）
 
@@ -162,9 +162,9 @@ Finished 1 updater signature at:
 |---|---|---|
 | cargo test 全过且数量 ≥ 42 | PASS | 串行 70/70（42 + 12 + 4 + 12），时间依赖用例已修；`tmp/p2-cargo.log` |
 | 新增后端测试全过 | PASS | 28/28 |
-| vitest 全过且产出覆盖率 | PASS | 40/40，覆盖率 71.77%；`tmp/p2-vitest.log`、`tmp/p2-coverage.log` |
+| vitest 全过且产出覆盖率 | PASS | 45/45，覆盖率 70.71%；`tmp/update-full-test.log`、`tmp/update-coverage.log` |
 | typecheck / build:renderer exit 0 | PASS | 均 exit 0；`tmp/p2-typecheck.log`、`tmp/audit-build-after.log` |
-| 签名 NSIS 构建 exit 0 | PASS | 6.79 MiB setup.exe + .sig，`tmp/build-1.0.3.log` |
+| 签名 NSIS 构建 exit 0 | PASS | 6.79 MiB setup.exe + .sig，`tmp/build-1.0.4.log` |
 | ACCEPTANCE.md 每项有结论和证据 | PASS | 8 项均有 PASS + 日志路径 |
 | 敏感文件不进入 git | PASS | git status --ignored 已验证 |
 | 更新端点为 HTTPS 且可达 | 待发布 | 配置已改为 raw.githubusercontent.com，`latest.json` 推送到 `main` 后可达 |

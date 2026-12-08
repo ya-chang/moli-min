@@ -180,7 +180,7 @@ npm run tauri build -- --bundles msi
 https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json
 ```
 
-`dangerousInsecureTransportProtocol` 已删除，端点走 HTTPS。仓库本身就是静态托管：根目录 `latest.json` 由 `scripts/make-latest-json.js` 生成，其中 `url` 指向 GitHub Release 的 `Moli-Setup-<版本>.exe`；安装包与 `.sig` 上传为该 Release 的 asset。发布新版本时把新的 `latest.json` 提交到 `main`，客户端 5 秒后静默检查即可发现新版本。
+`dangerousInsecureTransportProtocol` 已删除，端点走 HTTPS。仓库本身就是静态托管：根目录 `latest.json` 由 `scripts/make-latest-json.js` 生成，其中 `url` 指向 GitHub Release 的 `Moli-Setup-<版本>.exe`；安装包与 `.sig` 上传为该 Release 的 asset。发布新版本时把新的 `latest.json` 提交到 `main`，客户端 5 秒后静默「只检查」，发现新版本弹出对话框显示版本号和更新说明，由用户选择「稍后再说」或「立即更新」——点击后者才会下载、安装并重启。旧版启动时静默自动安装的逻辑已移除。
 
 本机回环验证仍可用：归档目录 `C:\Users\admin\Desktop\Moli安装包\` 内执行 `python -m http.server 8765 --bind 127.0.0.1`，把端点临时改回 `http://127.0.0.1:8765/latest.json` 做端到端验证；验证完必须改回 HTTPS 端点。
 

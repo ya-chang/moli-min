@@ -1,8 +1,10 @@
 // src/renderer/App.tsx
 // 根组件 — 启动时从后端加载角色 + 同步聊天列表
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AppLayout } from './components/layout/AppLayout'
+import { UpdateDialog } from './components/update/UpdateDialog'
+import { scheduleStartupUpdateCheck, type UpdateCheckResult } from './services/updater'
 import { useUserStore } from './stores/userStore'
 import { useChatStore } from './stores/chatStore'
 import { useChatListStore } from './stores/chatListStore'
@@ -10,6 +12,9 @@ import { kvGet } from './ipc/storage'
 
 function App(): React.JSX.Element {
   const loadAvatar = useUserStore((s) => s.loadAvatar)
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null)
+
+  useEffect(() => scheduleStartupUpdateCheck(5000, setUpdateInfo), [])
 
   useEffect(() => {
     loadAvatar()
@@ -33,6 +38,7 @@ function App(): React.JSX.Element {
   return (
     <>
       <AppLayout />
+      <UpdateDialog info={updateInfo} onDismiss={() => setUpdateInfo(null)} />
     </>
   )
 }

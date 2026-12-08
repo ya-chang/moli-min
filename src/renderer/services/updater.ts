@@ -1,5 +1,5 @@
 // src/renderer/services/updater.ts
-// Tauri updater 封装：检查端点、下载安装、重启生效。
+// Tauri updater 封装：检查-only 与 用户确认后下载安装两条路径分开。
 // 更新端点在 src-tauri/tauri.conf.json 的 plugins.updater.endpoints 中配置。
 
 import { check, type Update } from '@tauri-apps/plugin-updater'
@@ -12,7 +12,7 @@ export interface UpdateCheckResult {
 }
 
 interface CheckOptions {
-  /** false = 只报告可用版本，不下载安装。默认 true */
+  /** 默认 false：只报告可用版本，不下载安装。确认弹窗里显式传 true */
   install?: boolean
   /** true = 吞掉网络/端点错误，用于启动时的后台检查 */
   silent?: boolean
@@ -24,7 +24,7 @@ let checking = false
 
 /**
  * 检查更新。返回 null 表示无更新、已有检查在进行或检查失败。
- * 安装阶段 Windows 会退出旧进程，restartAfterInstall=false 后由本函数显式 relaunch。
+ * install=false 时绝不下载安装；install=true 时下载安装并重启。
  */
 export async function checkForUpdates(options: CheckOptions = {}): Promise<UpdateCheckResult | null> {
   if (checking) return null
@@ -38,17 +38,16 @@ export async function checkForUpdates(options: CheckOptions = {}): Promise<Updat
     const version = update.version
     const notes = update.body
 
-    if (options.install === false) {
+    if (options.install !== true) {
       await update.close()
+      update = null
       return { version, notes, installed: false }
     }
 
-    let downloaded = 0
-    let contentLength = 0
     await update.downloadAndInstall(
       (event) => {
-        if (event.event === 'Started') contentLength = event.data.contentLength ?? 0
-        else if (event.event === 'Progress') downloaded += event.data.chunkLength
+        // 进度事件预留：当前弹窗只显示 installing 状态，不渲染百分比。
+        if (event.event === 'Progress') void event.data.chunkLength
       },
       { restartAfterInstall: false }
     )
@@ -65,12 +64,16 @@ export async function checkForUpdates(options: CheckOptions = {}): Promise<Updat
 }
 
 /**
- * 生产包启动后延迟做一次静默检查，避免与首屏渲染争抢资源。
- * 开发模式（vite dev）不触发。
+ * 生产包启动后延迟做一次「只检查、不安装」的静默检查，把结果交给调用方决定。
+ * 返回清理函数，供 React effect 卸载时清除定时器。
  */
-export function scheduleStartupUpdateCheck(delayMs = 5000): void {
-  if (!import.meta.env.PROD) return
-  window.setTimeout(() => {
-    void checkForUpdates({ silent: true })
+export function scheduleStartupUpdateCheck(
+  delayMs: number,
+  onResult: (result: UpdateCheckResult | null) => void
+): () => void {
+  if (!import.meta.env.PROD) return () => {}
+  const timer = window.setTimeout(() => {
+    void checkForUpdates({ install: false, silent: true }).then(onResult)
   }, delayMs)
+  return () => window.clearTimeout(timer)
 }
