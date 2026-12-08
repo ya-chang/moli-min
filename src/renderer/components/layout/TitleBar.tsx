@@ -3,6 +3,9 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
+import { useReducedMotion } from '../../anim/reduced'
+import { useMorphDropdown } from '../../anim/useMorphDropdown'
+import { useEdgeGlow } from '../update/useEdgeGlow'
 import './TitleBar.css'
 
 interface TitleBarProps {
@@ -18,6 +21,8 @@ interface TitleBarProps {
   deleteMode?: boolean
   currentPatSuffix?: string
   characterId?: string
+  /** p24 大标题滚动收缩进度 0..1（p=scrollTop/150） */
+  titleShrink?: number
 }
 
 export function TitleBar({
@@ -32,7 +37,8 @@ export function TitleBar({
   onToggleDeleteMode,
   deleteMode,
   currentPatSuffix,
-  characterId
+  characterId,
+  titleShrink = 0
 }: TitleBarProps): React.JSX.Element {
   const [showMenu, setShowMenu] = useState(false)
   const [showSuffixInput, setShowSuffixInput] = useState(false)
@@ -40,6 +46,17 @@ export function TitleBar({
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const suffixInputRef = useRef<HTMLInputElement>(null)
+
+  // p14 形变菜单：⋮ 下拉用 openGeo/closeGeo 分段帧驱动；reduced-motion 下直出。
+  const reducedMotion = useReducedMotion()
+  // p25 边缘光：模型流式输出（isTyping）时标题栏状态微光，premultipliedAlpha:true
+  const glow = useEdgeGlow(!!isTyping, 'cool', !!isTyping)
+  const morph = useMorphDropdown(
+    showMenu,
+    { left: 0, top: 38, width: 176, height: 264 },
+    reducedMotion
+  )
+  const morphVisible = morph.phase !== 'closed'
 
   // Tauri 无边框窗口：标题栏靠 data-tauri-drag-region 拖动。
   // 交互式元素必须阻止 mousedown 冒泡，否则会被 Tauri 判定为拖动起点，点击被吞。
@@ -127,10 +144,18 @@ export function TitleBar({
 
   return (
     <div className="titlebar chat-window__titlebar" data-tauri-drag-region>
+      <canvas ref={glow.canvasRef} className="titlebar__glow" aria-hidden="true" />
       <input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} style={{ display: 'none' }} />
 
       <div className="titlebar__left">
-        <span className="titlebar__name">
+        <span
+          className="titlebar__name"
+          style={{
+            fontSize: `${16 - 2 * titleShrink}px`,
+            fontWeight: 500 + 3 * titleShrink,
+            letterSpacing: `${titleShrink * 0.5}px`
+          }}
+        >
           {isTyping ? '对方正在输入中...' : name}
         </span>
         {!isTyping && online && <span className="titlebar__online">在线</span>}
@@ -158,11 +183,29 @@ export function TitleBar({
               onClick={() => setShowMenu(!showMenu)}
               onMouseDown={stopDrag}
               title="更多设置"
+              style={{ opacity: morphVisible ? morph.dotsOpacity : 1 }}
             >
               ···
             </button>
-            {showMenu && (
-              <div className="titlebar__dropdown" onMouseDown={stopDrag}>
+            {morphVisible && (
+              <div
+                className="titlebar__dropdown titlebar__dropdown--morph"
+                data-phase={morph.phase}
+                onMouseDown={stopDrag}
+                style={{
+                  left: morph.style.left,
+                  top: morph.style.top,
+                  width: morph.style.width,
+                  height: morph.style.height,
+                  borderRadius: morph.style.borderRadius,
+                  opacity: morph.style.opacity,
+                  filter: morph.style.filter,
+                  transform: morph.style.transform,
+                  transformOrigin: '50% 50%',
+                  overflow: 'hidden'
+                }}
+              >
+                <div className="titlebar__dropdown-inner" style={{ filter: morph.style.filter, opacity: morph.style.opacity }}>
                 <div className="titlebar__dropdown-item" onClick={handleEditAvatar}>
                   修改对象头像
                 </div>
@@ -183,6 +226,7 @@ export function TitleBar({
                 <div className="titlebar__dropdown-divider" />
                 <div className="titlebar__dropdown-item titlebar__dropdown-item--danger" onClick={handleDelete}>
                   删除对象
+                </div>
                 </div>
               </div>
             )}

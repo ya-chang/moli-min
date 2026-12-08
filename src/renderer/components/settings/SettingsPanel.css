@@ -1,6 +1,72 @@
 /* src/renderer/components/settings/SettingsPanel.css */
 /* 设置面板样式 */
 
+/* p30 底部 sheet：CSS 变量由组件钉在面板矩形内，遮罩只压面板，不压整窗 */
+.settings-overlay {
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+/* 未保存确认条（p30 .sheet-confirm） */
+.settings-panel--confirm .settings-footer {
+  display: none;
+}
+
+.settings-confirm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  animation: settings-confirm-in 0.22s ease-out;
+}
+
+.settings-confirm span {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.settings-confirm button {
+  height: 30px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.settings-confirm__stay {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.settings-confirm__discard {
+  background: rgba(255, 59, 48, 0.16);
+  color: #FF8D84;
+  border: 1px solid rgba(255, 59, 48, 0.3) !important;
+}
+
+@keyframes settings-confirm-in {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-confirm { animation: none; }
+}
+
+
 .settings-overlay {
   position: fixed;
   top: 0;
@@ -12,9 +78,15 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  /* 触摸只在面板内部纵向滚动，禁止把手势交给上层窗口拖动 */
+  touch-action: none;
+  overscroll-behavior: contain;
+  /* 面板层明确不是拖动区：与 TitleBar 的 data-tauri-drag-region 划清边界 */
+  -webkit-app-region: no-drag;
 }
 
 .settings-panel {
+  position: relative;
   background: var(--bg-primary);
   border-radius: 12px;
   width: 480px;
@@ -25,6 +97,9 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-app-region: no-drag;
 }
 
 .settings-header {
@@ -64,7 +139,9 @@
   min-height: 0;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  /* 面板内滑动只滚内容，不触发整窗拖动；pan-y 保留纵向滚动手势 */
   touch-action: pan-y;
+  -webkit-app-region: no-drag;
 }
 
 .settings-section {

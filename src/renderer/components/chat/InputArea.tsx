@@ -1,9 +1,10 @@
 // src/renderer/components/chat/InputArea.tsx
 // 聊天输入区域 — 引用回复 + 文件占位 + 聊天记录搜索
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useChat } from '../../hooks/useChat'
 import { FileIcon, HistoryIcon } from '../icons/Icons'
+import { createGenTimer } from '../../anim/timers'
 import './InputArea.css'
 
 interface InputAreaProps {
@@ -14,17 +15,39 @@ interface InputAreaProps {
   onOpenHistory?: () => void
 }
 
+interface SnackState {
+  text: string
+  undo: () => void
+}
+
 export function InputArea({ quoteMessage, onClearQuote, disabled, characterId, onOpenHistory }: InputAreaProps): React.JSX.Element {
   const [inputValue, setInputValue] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { sendMessage } = useChat()
 
+  // p30 snackbar：5 秒自动消失 + 撤销；代次编号保证切视图不串状态
+  const [snack, setSnack] = useState<SnackState | null>(null)
+  const snackTimer = useRef(createGenTimer())
+  useEffect(() => () => snackTimer.current.clear(), [])
+
+  const showSnack = useCallback((text: string, undo: () => void): void => {
+    snackTimer.current.reset()
+    setSnack({ text, undo })
+    snackTimer.current.after(() => setSnack(null), 5000)
+  }, [])
+
   const handleSend = (): void => {
     const text = inputValue.trim()
     if (!text) return
-    sendMessage(text)
+    const sent = text
+    sendMessage(sent)
     setInputValue('')
     inputRef.current?.focus()
+    // 发送完成后给一条可撤销提示（撤销仅恢复输入框文本，不回滚已发送协议）
+    showSnack('消息已发送', () => {
+      setInputValue((prev) => (prev ? `${prev}\n${sent}` : sent))
+      inputRef.current?.focus()
+    })
   }
 
   const handleKeyDown = (e: React.KeyboardEvent): void => {
@@ -77,6 +100,19 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, characterId, o
         disabled={disabled}
         rows={1}
       />
+
+      {/* p30 snackbar：位于发送按钮上方，5s 后自动收起，带撤销动作 */}
+      {snack && (
+        <div className="input-area__snackbar" role="status" aria-live="polite">
+          <span className="input-area__snackbar-text">{snack.text}</span>
+          <button type="button" className="input-area__snackbar-undo" onClick={() => {
+            snack.undo()
+            snackTimer.current.reset()
+            setSnack(null)
+          }}>撤销</button>
+          <i className="input-area__snackbar-bar" />
+        </div>
+      )}
 
       {/* 底部：发送按钮 */}
       <div className="input-area__footer">

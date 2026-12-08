@@ -8,6 +8,7 @@ import { useChatStore } from '../../stores/chatStore'
 import { useUnreadStore } from '../../stores/unreadStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { SearchIcon } from '../icons/Icons'
+import { usePullRefresh, useSkeleton } from '../../anim/usePageMotion'
 import './ChatList.css'
 
 interface MessageSearchResult {
@@ -27,6 +28,13 @@ export function ChatList(): React.JSX.Element {
   const setTotalUnread = useUnreadStore((s) => s.setTotalUnread)
   const { sessions, markRead, getTotalUnread } = useChatListStore()
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  // p24 下拉刷新（越拉越费劲 d=150(1−e^(−raw/190))、阈值 70）+ 骨架屏（1.3s 扫光/0.45s 淡入）
+  const refreshSessions = useCallback((): void => {
+    setTotalUnread(useChatListStore.getState().getTotalUnread())
+  }, [setTotalUnread])
+  const pull = usePullRefresh(refreshSessions)
+  const skeleton = useSkeleton(1300)
 
   useEffect(() => {
     setTotalUnread(getTotalUnread())
@@ -52,6 +60,17 @@ export function ChatList(): React.JSX.Element {
       useChatListStore.getState().updateLastMessage(session.id, content)
     }
   }, [setCurrentSession, setCurrentCharacter, markRead])
+
+  // p24 拖拽排序重排 store 中的 sessions 数组（不新增 IPC）
+  const handleReorder = useCallback((from: number, to: number): void => {
+    useChatListStore.setState((state) => {
+      const next = state.sessions.slice()
+      const [moved] = next.splice(from, 1)
+      if (!moved) return state
+      next.splice(to, 0, moved)
+      return { sessions: next }
+    })
+  }, [])
 
   const handleCharacterCreated = useCallback((char: { id: string; name: string; avatar: string }): void => {
     useChatListStore.getState().addSession({
@@ -187,23 +206,47 @@ export function ChatList(): React.JSX.Element {
         </div>
       )}
 
-      <div className="chat-list__items">
-        {filteredSessions.map((session) => (
-          <ChatItem
-            key={session.id}
-            id={session.id}
-            name={session.name}
-            avatar={session.avatar}
-            lastMessage={session.lastMessage}
-            time={session.time}
-            unread={session.unread}
-            online={session.online}
-            pinned={session.pinned}
-            selected={session.id === currentSession?.id}
-            onClick={() => handleSelect(session)}
-            avatarVersion={session.avatarVersion}
-          />
-        ))}
+      {/* p24 下拉刷新指示器：d=150(1−e^(−raw/190))，图标随 d/150×320° 旋转 */}
+      <div className="chat-list__pull" style={{ height: pull.offset > 1 ? `${pull.offset}px` : 0 }} aria-hidden="true">
+        <span className={`chat-list__pull-icon ${pull.refreshing ? 'chat-list__pull-icon--spin' : ''}`}
+          style={{ transform: `rotate(${(pull.offset / 150) * 320}deg)`, opacity: Math.min(1, pull.offset / 40) }}>↻</span>
+        <span className="chat-list__pull-text">{pull.refreshing ? '刷新中…' : (pull.offset > 70 ? '释放刷新' : '下拉刷新')}</span>
+      </div>
+
+      <div
+        className="chat-list__items"
+        onPointerDown={pull.onPointerDown}
+        onPointerMove={pull.onPointerMove}
+        onPointerUp={pull.onPointerUp}
+        onPointerCancel={pull.onPointerUp}
+        style={{ transform: pull.offset > 1 ? `translateY(${Math.min(pull.offset, 60)}px)` : undefined }}
+      >
+        {skeleton.loading
+          ? Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="chat-list__skeleton" style={{ '--sk-i': i } as React.CSSProperties}>
+                <span className="chat-list__skeleton-avatar" />
+                <span className="chat-list__skeleton-lines"><i /><i /></span>
+              </div>
+            ))
+          : filteredSessions.map((session, index) => (
+            <ChatItem
+              key={session.id}
+              id={session.id}
+              name={session.name}
+              avatar={session.avatar}
+              lastMessage={session.lastMessage}
+              time={session.time}
+              unread={session.unread}
+              online={session.online}
+              pinned={session.pinned}
+              selected={session.id === currentSession?.id}
+              onClick={() => handleSelect(session)}
+              avatarVersion={session.avatarVersion}
+              sortIndex={searchText ? undefined : index}
+              sortCount={filteredSessions.length}
+              onReorder={searchText ? undefined : handleReorder}
+            />
+          ))}
       </div>
 
       {showCreate && (

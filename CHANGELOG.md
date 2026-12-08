@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.5] - 2026-12-08
+
+Six visual specimens landed into the renderer components; the settings-panel scroll no longer drags the whole window.
+
+### Added
+
+- Six specimens from `tmp/specimens-source/repo/packs/` (p14/p16/p24/p25/p29/p30), implemented against the real HTML/GLSL/JS sources — `AI提示词.md` was used only as background. Every parameter (geometry, springs, shaders, timings) is taken from source and asserted in `specimens-motion.test.ts`.
+  - p14 liquid-glass morph menu → `TitleBar.tsx` ⋮ dropdown (`openGeo`/`closeGeo` segmented frames, smin k=40, spring(t/30,190,15), fly stretch 0.28, blur cleared only in the last 30%).
+  - p16 liquid-glass search → `SearchBar.tsx` (WebGL2 glass shader cropped into `anim/searchGlass.ts` + `useSearchGlass.ts`, DPR capped at 2, Ctrl+F and search IPC unchanged; CSS fallback when WebGL2 is unavailable).
+  - p24 page motions → `ChatList`/`ChatItem` (pull-to-refresh `d=150(1−e^(−raw/190))`, 1.3s skeleton shimmer, long-press reorder k320/c26), `ChatWindow` (large-title shrink `p=scrollTop/150`, edge-swipe parallax), `MessageBubble` (swipe delete + 5s undo).
+  - p25 edge glow → `UpdateDialog` and `TitleBar` streaming status (`edge-glow.frag` ported verbatim: `perim()`/`pal()`/four-layer gaussian/wavefront, `premultipliedAlpha:true`, DPR≤2).
+  - p29 four delete methods → `MessageBubble`/`ChatItem` (long-press 480ms with 8px cancel, dust `rng(7)`/5px grid/8% skip/five-color palette/600–900ms, 720 stardust with zero reflow, swipe 160px threshold 70px red `#FF3B30`, collapse k280/c22, undo k260/c16, 5s undo-line drain).
+  - p30 seven popovers → `SettingsPanel` (bottom sheet, rect-pinned CSS vars, unsaved-confirm bar), `UpdateDialog` (centered alert, concrete action buttons), `CharacterSelector` (action sheet with a separate cancel card), `InputArea` (5s snackbar + undo above the send button). Overlays cover only their own panel; Esc closes the topmost layer and restores focus.
+- `src/renderer/anim/` module: one `Spring` class, one global rAF loop (stops when idle), one reduced-motion hook, DPR≤2 canvas helper, generation-tagged timers.
+- Tests: `settings-panel-drag.test.tsx` (5) and `specimens-motion.test.ts` (22). Vitest 45 → 72.
+
+### Fixed
+
+- Settings panel: scrolling inside the panel no longer drags the whole Tauri window. Root cause — the overlay/content did not stop `mousedown`/`pointerdown`, so the gesture bubbled to the lower `data-tauri-drag-region`. The overlay, panel and content now stop propagation (excluding explicit drag regions) and set `touch-action: pan-y` / `overscroll-behavior: contain`. The 80vh panel height and `min-height:0` are preserved.
+
+### Notes
+
+- No new npm dependency, no external font/CDN/image. Reduced-motion, mouse + touch, idle rAF shutdown and generation-tagged timers are enforced across all new motion code.
+
 ## [1.0.4] - 2026-12-08
 
 Update prompt release. Updates are no longer installed silently on startup.

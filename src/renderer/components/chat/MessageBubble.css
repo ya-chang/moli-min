@@ -33,6 +33,95 @@
   padding: 0 4px;
 }
 
+/* p29 手势删除：左滑按钮垫底 + 粒子画布 + 长按菜单 */
+.message-row--gesture {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.message-swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #FF3B30;
+  transition: width 0.08s linear;
+}
+
+.message-swipe-del {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 160px;
+  border: none;
+  background: #FF3B30;
+  color: #fff;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.message-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 灰飞：元素本体 0.42s 淡出，粒子在画布上接手 */
+.message-row--dissolving .message-content,
+.message-row--dissolving .message-avatar {
+  opacity: 0;
+  transition: opacity 0.42s ease 0.1s;
+}
+
+.message-longpress-menu {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-medium);
+  z-index: 8;
+}
+
+.message-longpress-menu button {
+  min-height: 40px;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.message-longpress-menu button:last-child { border-bottom: none; }
+
+.message-longpress-menu .message-longpress-del {
+  color: #FF3B30;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-row--dissolving .message-content,
+  .message-row--dissolving .message-avatar,
+  .message-swipe-actions { transition: none; }
+}
+
 /* 跳转高亮 */
 .message-row--highlight {
   animation: highlightFade 3s ease-out;

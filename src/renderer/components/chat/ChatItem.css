@@ -154,3 +154,16 @@
 .chat-item__delete:hover {
   background: #ff7875;
 }
+
+/* p24 拖拽排序浮起态（k320/c26 由 useDragReorder 驱动，这里只做层级与指针样式） */
+.chat-item--dragging {
+  cursor: grabbing;
+  user-select: none;
+  touch-action: none;
+  background: var(--bg-primary);
+}
+
+/* p24 卡片堆叠参数 k200/c22 的静态呈现：选中卡上浮一档 */
+.chat-item--selected {
+  box-shadow: 0 6px 18px rgba(20,24,34,.12);
+}

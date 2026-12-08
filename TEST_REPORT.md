@@ -1,5 +1,12 @@
 # moli-min 1.0 上线前测试报告
 
+> **1.0.5 增补（2026-12-08）**：六视觉标本落地 + 设置面板拖动修复。验收实测：
+> - `npm run typecheck`：exit 0
+> - `npm run test`：**72/72 通过**（9 个测试文件；原 45 + 新增 27 = settings-panel-drag 5 + specimens-motion 22）
+> - `npm run build:renderer`：exit 0（103 modules，index-SSAnwTVm.js 359.49 kB / index-8p33v-ki.css 68.74 kB）
+> - 静态审计：无新增 npm 依赖、无外部字体/CDN/图片、reduced-motion 全模块守卫、rAF idle 停止、timer 代次编号。
+> - 以下 1.0.4 历史记录保留原样，代表当时基线。
+
 执行时间：2026-12-07 22:37–22:55（GMT+8）
 工作目录：`C:/Users/admin/Desktop/moli/moli-min`
 版本：package.json / tauri.conf.json / Cargo.toml 均为 1.0.4，identifier `com.moli.min`

@@ -152,3 +152,48 @@ npm run test && npm run typecheck && npm run build:renderer
 ```
 
 发行物：1.0.4 安装包在 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.4.exe`（SHA-256 `ed6bccf07df1aa78865d50a31083ad4a07f01ff9f8d2eb5b1d5228a84101b500`），签名同名 `.sig`。
+
+---
+
+## 第 9 节：1.0.5 六视觉标本落地 + 设置面板拖动修复
+
+### 改动清单（MODIFIED）
+20 个既有文件改动 + 17 个新增文件：
+- 新增 `src/renderer/anim/`：spring / reduced / canvas / timers / gl / morphMenu（p14）/ edgeGlow（p25）/ searchGlass（p16）/ useMorphDropdown / usePageMotion（p24）/ useChatWindowMotion（p24）/ useDeleteFx（p29）/ useOverlay（p30）
+- 新增 `components/search/useSearchGlass.ts`、`components/update/useEdgeGlow.ts`
+- 新增测试 `settings-panel-drag.test.tsx`、`specimens-motion.test.ts`
+- 改动组件：SearchBar / TitleBar / SettingsPanel / UpdateDialog / CharacterSelector / InputArea / ChatList / ChatItem / ChatWindow / MessageBubble 的 .tsx/.css
+
+### 备份与 DIFF
+- 改动前原件备份：`tmp/specimens-backup/<原路径>`（29 个文件）
+- 统一 diff：`tmp/specimens-backup/specimens.diff`（61063 字节）
+- 改动清单：`tmp/specimens-backup/MODIFIED.txt` / `UNTRACKED.txt`
+
+### 验证（VERIFICATION，2026-12-08）
+- `npm run typecheck`：0 error
+- `npm run test`：9 文件 / 72 passed（原 45 + 新增 27：settings 5 + specimens 22）
+- `npm run build:renderer`：103 modules，out/renderer 生成成功
+- 静态审计：无新增 npm 依赖、无外部字体/CDN/图片、reduced-motion 全模块守卫、rAF idle 停、timer 代次
+
+### 一键回滚（ROLLBACK，回到 1.0.4 提交 a2c9960）
+```bash
+cd C:/Users/admin/Desktop/moli/moli-min
+# 1. 恢复 20 个既有文件
+cp -r tmp/specimens-backup/src/renderer/components src/renderer/
+cp tmp/specimens-backup/src/renderer/App.tsx src/renderer/App.tsx
+cp tmp/specimens-backup/src/renderer/styles/global.css src/renderer/styles/global.css
+cp tmp/specimens-backup/src/renderer/stores/chatStore.ts src/renderer/stores/chatStore.ts
+cp tmp/specimens-backup/package.json package.json
+cp tmp/specimens-backup/src-tauri/tauri.conf.json src-tauri/tauri.conf.json
+cp tmp/specimens-backup/src-tauri/Cargo.toml src-tauri/Cargo.toml
+cp tmp/specimens-backup/README.md tmp/specimens-backup/CHANGELOG.md tmp/specimens-backup/latest.json ./
+# 2. 删除 17 个新增文件
+rm -rf src/renderer/anim
+rm -f src/renderer/components/search/useSearchGlass.ts
+rm -f src/renderer/components/update/useEdgeGlow.ts
+rm -f src/renderer/__tests__/settings-panel-drag.test.tsx src/renderer/__tests__/specimens-motion.test.ts
+# 3. 回退文档与版本
+git checkout a2c9960 -- CHANGELOG.md README.md TEST_REPORT.md ACCEPTANCE.md latest.json
+# 4. 复验
+npm run typecheck && npm run test && npm run build:renderer
+```

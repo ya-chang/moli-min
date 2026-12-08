@@ -2,10 +2,11 @@
 // 最小移植版设置面板：主题 / 字体大小 / 聊天背景 / 关于。
 // 插件、备份、数据导入导出、通知、禁词、音乐音源入口已隐藏（对应主进程通道不注册）。
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { APP_VERSION } from '@shared/constants'
+import { useOverlay, useEscapeStack } from '../../anim/useOverlay'
 import './SettingsPanel.css'
 
 interface SettingsPanelProps {
@@ -33,6 +34,33 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const currentSession = useChatSessionStore((s) => s.currentSession)
   const chatBgStore = useChatBgStore()
   const bgInputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // p30 底部 sheet：未保存确认条 + Esc 关最上层 + 关闭回焦 + 代次计时器
+  const [dirty, setDirty] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const overlay = useOverlay()
+
+  const requestClose = useCallback(() => {
+    if (dirty && !showConfirm) {
+      setShowConfirm(true)
+      return
+    }
+    setShowConfirm(false)
+    overlay.close(onClose)
+  }, [dirty, showConfirm, onClose, overlay])
+
+  useEscapeStack(true, requestClose)
+
+  useEffect(() => {
+    // p30:611-618 —— 把 CSS 变量钉在面板矩形内（遮罩只覆盖面板）
+    const panel = panelRef.current
+    if (!panel) return
+    const rect = panel.getBoundingClientRect()
+    panel.style.setProperty('--pl', `${rect.left}px`)
+    panel.style.setProperty('--pw', `${rect.width}px`)
+    panel.style.setProperty('--pbot', `${Math.max(0, window.innerHeight - rect.bottom)}px`)
+  }, [])
 
   useEffect(() => {
     window.electronAPI?.invoke('settings:get').then((result) => {
@@ -49,24 +77,37 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
     if (currentSession?.id) setChatBg(chatBgStore.getBg(currentSession.id))
   }, [currentSession?.id])
 
+  // 【根因修复】Tauri 无边框窗口的 data-tauri-drag-region 在 TitleBar/ContactList 上。
+  // 设置面板 overlay 缺 mousedown/pointerdown 阻断时，滑动事件冒泡到下层 drag-region，
+  // 被 Tauri 判定为"拖动窗口"，表现为面板不滚、整窗跟着移动。
+  // 只阻断不带 drag-region 的路径；面板自身永远不带该属性。
+  const stopDrag = (event: React.MouseEvent | React.PointerEvent): void => {
+    const target = event.target as HTMLElement | null
+    if (target?.closest?.('[data-tauri-drag-region]')) return
+    event.stopPropagation()
+  }
+
   const saveSettings = (updates: LoadedSettings): void => {
     window.electronAPI?.invoke('settings:update', updates).catch(() => {})
   }
 
   const handleThemeChange = (nextTheme: string): void => {
     setTheme(nextTheme)
+    setDirty(true)
     document.documentElement.setAttribute('data-theme', nextTheme)
     saveSettings({ theme: nextTheme })
   }
 
   const handleFontSizeChange = (size: number): void => {
     setFontSize(size)
+    setDirty(true)
     document.documentElement.style.setProperty('--font-size-base', `${size}px`)
     saveSettings({ fontSize: size })
   }
 
   const handleChatBgChange = (bg: string): void => {
     setChatBg(bg)
+    setDirty(true)
     if (currentSession?.id) chatBgStore.setBg(currentSession.id, bg)
   }
 
@@ -83,14 +124,37 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   }
 
   return (
-    <div className="settings-overlay" onClick={onClose}>
-      <div className="settings-panel" onClick={(event) => event.stopPropagation()}>
+    <div
+      className="settings-overlay"
+      data-settings-overlay
+      onClick={(event) => { if (event.target === event.currentTarget) requestClose() }}
+      onMouseDown={stopDrag}
+      onPointerDown={stopDrag}
+    >
+      <div
+        ref={panelRef}
+        className={`settings-panel ${showConfirm ? 'settings-panel--confirm' : ''}`}
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="设置"
+      >
         <div className="settings-header">
           <h3>设置</h3>
-          <button className="settings-close" onClick={onClose}>×</button>
+          <button
+            ref={overlay.setTrigger}
+            className="settings-close"
+            onClick={requestClose}
+            aria-label="关闭设置"
+          >×</button>
         </div>
 
-        <div className="settings-content">
+        <div
+          className="settings-content"
+          data-settings-scroll
+          onMouseDown={stopDrag}
+          onPointerDown={stopDrag}
+        >
           <div className="settings-section">
             <h4>主题</h4>
             <div className="settings-theme-list">
@@ -176,6 +240,20 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
             <p className="settings-about__desc">其余系统由重写版后续接入。</p>
           </div>
         </div>
+
+        {/* p30 未保存确认条：钉在面板矩形底部，仍在面板内部 */}
+        {showConfirm && (
+          <div className="settings-confirm" role="alertdialog" aria-label="未保存的设置">
+            <span>有未保存的设置，仍要关闭？</span>
+            <button type="button" className="settings-confirm__stay" onClick={() => setShowConfirm(false)}>继续编辑</button>
+            <button type="button" className="settings-confirm__discard" onClick={() => {
+              setShowConfirm(false)
+              setDirty(false)
+              overlay.reset()
+              overlay.close(onClose)
+            }}>放弃</button>
+          </div>
+        )}
       </div>
     </div>
   )

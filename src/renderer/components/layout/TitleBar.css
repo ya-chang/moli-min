@@ -79,7 +79,7 @@
   background: #E8E8E8;
 }
 
-/* 下拉菜单 */
+/* 下拉菜单（p14 形变菜单：位置/尺寸/圆角/模糊由 openGeo/closeGeo 分段帧内联驱动） */
 .titlebar__dropdown {
   position: absolute;
   top: 100%;
@@ -92,6 +92,36 @@
   z-index: 100;
   padding: 4px 0;
   -webkit-app-region: no-drag;
+  transform-origin: 50% 50%;
+  will-change: width, height, border-radius, filter, opacity;
+}
+
+/* 形变态：液滴窗口由帧函数接管盒模型；内层文字最后 30% 才清模糊 */
+.titlebar__dropdown--morph {
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.titlebar__dropdown-inner {
+  min-width: 160px;
+  width: 100%;
+  height: 100%;
+}
+
+/* 内容层模糊过渡在最后 30% 完成（p14 片段 contentStyle） */
+.titlebar__dropdown--morph[data-phase="opening"] .titlebar__dropdown-inner,
+.titlebar__dropdown--morph[data-phase="closing"] .titlebar__dropdown-inner {
+  transition: none;
+}
+
+/* 减少动画：不产生过渡，形态直接落到终态 */
+@media (prefers-reduced-motion: reduce) {
+  .titlebar__dropdown,
+  .titlebar__dropdown-inner {
+    transition: none !important;
+    filter: none !important;
+  }
 }
 
 .titlebar__dropdown-item {
@@ -188,4 +218,22 @@
 .titlebar__btn--close:hover {
   background: var(--unread-badge);
   color: white;
+}
+
+/* p25 边缘光：模型流式输出时标题栏状态微光（画布贴合标题栏矩形） */
+.chat-window__titlebar { position: relative; }
+
+.titlebar__glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.chat-window__titlebar > :not(.titlebar__glow) { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .titlebar__glow { display: none; }
 }
