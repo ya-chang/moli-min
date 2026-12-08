@@ -30,6 +30,8 @@ pub struct StreamEvent {
     pub is_last: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub replace: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<router::TokenUsage>,
 }
 
 #[derive(Debug, Clone)]
@@ -103,6 +105,17 @@ impl Default for ChatEngine {
 }
 
 fn emit(tx: &UnboundedSender<StreamEvent>, id: &str, content: &str, is_last: bool, replace: Option<bool>) {
+    emit_with_usage(tx, id, content, is_last, replace, None);
+}
+
+fn emit_with_usage(
+    tx: &UnboundedSender<StreamEvent>,
+    id: &str,
+    content: &str,
+    is_last: bool,
+    replace: Option<bool>,
+    usage: Option<router::TokenUsage>,
+) {
     let _ = tx.send(StreamEvent {
         chunk_id: id.to_string(),
         content: content.to_string(),
@@ -110,6 +123,7 @@ fn emit(tx: &UnboundedSender<StreamEvent>, id: &str, content: &str, is_last: boo
         total: 1,
         is_last,
         replace,
+        usage,
     });
 }
 
@@ -358,6 +372,7 @@ impl ChatEngine {
                     total: chunks.len(),
                     is_last: index == chunks.len() - 1,
                     replace: None,
+                    usage: None,
                 });
             }
             // 此处后续由重写版 social 系统替换
@@ -381,6 +396,7 @@ impl ChatEngine {
                         total: chunks.len(),
                         is_last: index == chunks.len() - 1,
                         replace: None,
+                        usage: None,
                     });
                 }
                 return Ok(template);
@@ -455,7 +471,7 @@ impl ChatEngine {
             }
         };
         let (model_result, ()) = tokio::join!(model_future, receive_future);
-        let full_content = model_result?;
+        let (full_content, usage) = model_result?;
 
         // 8. 质检：此处后续由重写版 filter 系统替换
         let recent = self
@@ -484,12 +500,13 @@ impl ChatEngine {
         let filtered = self.stubs.filter.filter(&full_content);
         let humanized = humanizer::process(&filtered, message_type);
         let content_changed = humanized.content != filtered;
-        emit(
+        emit_with_usage(
             &tx,
             &id,
             if content_changed { &humanized.content } else { "" },
             true,
             Some(content_changed),
+            usage,
         );
 
         // 剩余 14 系统桩调用行：均为空实现

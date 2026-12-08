@@ -6,6 +6,9 @@ import { useChatStore } from '../stores/chatStore'
 import { useChatListStore } from '../stores/chatListStore'
 import { useChatSessionStore } from '../stores/chatSessionStore'
 import { useUserStore } from '../stores/userStore'
+import { resolvePromptPacks } from '../stores/pluginStore'
+import { assemblePersona } from '../lib/promptAssembly'
+import { estimateMessagesTokens, estimateTokens, type TokenUsage } from '../lib/tokenUsage'
 import type { Message } from '../stores/chatStore'
 
 // 模块级去重：记录已处理的 chunkId，防止 StrictMode 重复处理
@@ -58,7 +61,7 @@ const DEFAULT_CHAR = {
 const CONFIG_TTL_MS = 5000
 let configCache: { at: number; list: Array<Record<string, unknown>> } | null = null
 
-async function loadCharacterConfigList(): Promise<Array<Record<string, unknown>>> {
+export async function loadCharacterConfigList(): Promise<Array<Record<string, unknown>>> {
   const now = Date.now()
   if (configCache && now - configCache.at < CONFIG_TTL_MS) return configCache.list
   const raw = await window.electronAPI?.invoke('character:list')
@@ -109,6 +112,24 @@ export const useChat = (): {
 
   const { updateLastMessage } = useChatListStore()
   const assistantIdRef = useRef<string | null>(null)
+  // 发送时估算的 prompt token（含人设/历史/本条），用于服务商不回传 usage 时兜底
+  const pendingPromptTokensRef = useRef<Map<string, number>>(new Map())
+
+  const resolveUsage = (
+    id: string,
+    content: string,
+    data: { usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number } }
+  ): TokenUsage => {
+    const prompt = Number(data.usage?.promptTokens) || pendingPromptTokensRef.current.get(id) || 0
+    const completion = Number(data.usage?.completionTokens) || estimateTokens(content)
+    const total = Number(data.usage?.totalTokens) || prompt + completion
+    return {
+      promptTokens: prompt,
+      completionTokens: completion,
+      totalTokens: total,
+      estimated: !data.usage
+    }
+  }
 
   // 监听碎片事件（模块级去重，防止 StrictMode 重复注册）
   useEffect(() => {
@@ -126,6 +147,7 @@ export const useChat = (): {
         emojiId?: string
         emojiFilePath?: string
         characterId?: string
+        usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number }
       }
 
       // 表情包消息：独立处理，不依赖 assistantIdRef
@@ -156,28 +178,40 @@ export const useChat = (): {
       const ownerId = useChatStore.getState().findMessageCharacter(id)
         || useChatStore.getState().currentCharacterId
         || 'default'
+      const current = useChatStore.getState().messagesByCharacter[ownerId]?.find((m) => m.id === id)
 
       // replace 模式：直接替换内容（人味儿处理后）
       if (data.replace) {
+        const content = data.content || current?.content || ''
+        const usage = resolveUsage(id, content, data)
         useChatStore.getState().updateMessage(id, {
-          content: data.content,
-          status: 'sent'
+          content,
+          status: 'sent',
+          metadata: { ...(current?.metadata ?? {}), usage }
         }, ownerId)
-        useChatListStore.getState().updateLastMessage(ownerId, data.content.length > 20 ? data.content.slice(0, 20) + '...' : data.content)
+        pendingPromptTokensRef.current.delete(id)
+        useChatListStore.getState().updateLastMessage(ownerId, content.length > 20 ? content.slice(0, 20) + '...' : content)
         return
       }
 
-      const current = useChatStore.getState().messagesByCharacter[ownerId]?.find((m) => m.id === id)
       const existingContent = current?.content ?? ''
       
       // 拼接内容并实时去重
       const rawContent = existingContent + data.content
       const newContent = deduplicateText(rawContent)
 
-      useChatStore.getState().updateMessage(id, {
+      const patch: Partial<Message> = {
         content: newContent,
         status: data.isLast ? 'sent' : 'sending'
-      }, ownerId)
+      }
+      if (data.isLast) {
+        patch.metadata = {
+          ...(current?.metadata ?? {}),
+          usage: resolveUsage(id, newContent, data)
+        }
+        pendingPromptTokensRef.current.delete(id)
+      }
+      useChatStore.getState().updateMessage(id, patch, ownerId)
 
       // 最后一个碎片时，更新归属角色的聊天列表 lastMessage
       if (data.isLast) {
@@ -212,6 +246,8 @@ export const useChat = (): {
     let apiKey = ''
     let baseUrl = ''
     let persona = ''
+    let personaCharName = ''
+    let promptPacks: string[] = []
     let configError = ''
 
     try {
@@ -223,6 +259,12 @@ export const useChat = (): {
         if (charConfig.apiKey) apiKey = charConfig.apiKey as string
         if (charConfig.baseUrl) baseUrl = charConfig.baseUrl as string
         if (charConfig.persona) persona = charConfig.persona as string
+        if (charConfig.name) personaCharName = charConfig.name as string
+        if (Array.isArray(charConfig.promptPacks)) {
+          promptPacks = charConfig.promptPacks.filter(
+            (id): id is string => typeof id === 'string'
+          )
+        }
       }
     } catch (error) {
       // 读不到角色配置时不能用默认 key 盲发，否则用户只会看到误导性的 401。
@@ -238,6 +280,14 @@ export const useChat = (): {
       setLoading(false)
       return false
     }
+
+    // 1.1.0 人格补丁：人设 → 该角色启用的包（按 order）→ 基础规则（永远最后）。
+    // 没有启用任何包时输出与 1.0.9 完全一致。
+    persona = assemblePersona(persona, resolvePromptPacks(promptPacks), {
+      char: personaCharName,
+      user: useUserStore.getState().name || '',
+      time: new Date()
+    }).text
 
     // 更新聊天列表的 lastMessage 为用户消息
     updateLastMessage(charId, content.length > 20 ? content.slice(0, 20) + '...' : content)
@@ -264,6 +314,16 @@ export const useChat = (): {
         || useChatStore.getState().messages
     )
 
+    // 服务商不回传 usage 时，用（人设 + 历史 + 本条）估算输入 token
+    const promptEstimate = estimateMessagesTokens([
+      { role: 'system', content: persona },
+      ...history.map((item) => ({
+        role: String(item.role ?? ''),
+        content: String(item.content ?? '')
+      })),
+      { role: 'user', content }
+    ])
+
     addMessage({
       role: 'user',
       content,
@@ -279,6 +339,7 @@ export const useChat = (): {
       characterId: charId
     })
     assistantIdRef.current = assistantId
+    pendingPromptTokensRef.current.set(assistantId, promptEstimate)
 
     try {
       const result = await window.electronAPI?.invoke('chat:send', {
@@ -319,7 +380,10 @@ export const useChat = (): {
         } else if (err.includes('timeout') || err.includes('超时')) {
           errorMsg = 'AI 响应超时，请稍后再试'
         } else if (err.includes('500') || err.includes('502') || err.includes('503')) {
-          errorMsg = 'AI 服务暂时不可用，请稍后再试'
+          // 服务端 5xx 的原因千差万别（模型名不支持、余额、网关报错…），
+          // 只回一句「服务不可用」用户无从下手，这里把上游原始报错截一段带上。
+          const detail = err.replace(/^API 调用失败:\s*/, '').slice(0, 160)
+          errorMsg = `AI 服务暂时不可用（${detail}）`
         } else if (err.includes('fetch failed') || err.includes('network')) {
           errorMsg = '网络连接失败，请检查网络'
         } else if (err) {
@@ -342,6 +406,7 @@ export const useChat = (): {
     } finally {
       setLoading(false)
       assistantIdRef.current = null
+      pendingPromptTokensRef.current.delete(assistantId)
     }
     return true
   }

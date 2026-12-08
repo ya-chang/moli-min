@@ -1,13 +1,16 @@
 // src/shared/constants.ts
 // 全局常量
 
+// 服务商表外置（1.1.0）：数据放 renderer/data/providers.json，方便单独更新。
+import providersData from '../renderer/data/providers.json'
+
 // 应用信息
 export const APP_NAME = '微信AI恋人'
 // 版本由 vite/vitest 从 package.json 注入（单一真源）；非构建上下文回退到当前版本。
 // 审计 1.0.6：原硬编码 '1.4.0' 是上游残留，设置面板"关于"长期显示错误版本。
 declare const __APP_VERSION__: string | undefined
 export const APP_VERSION: string =
-  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.7'
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.0'
 
 // 窗口尺寸
 export const WINDOW_WIDTH = 1200
@@ -57,147 +60,88 @@ export const SPLIT_CONFIG = {
 }
 
 // Provider 配置（统一定义，避免多处重复）
+// 1.1.0：数据外置到 src/renderer/data/providers.json，这里只负责载入与合并，
+// 创建角色页 / 角色详情页的调用方式保持不变（仍是 PROVIDERS[key].name 这一套）。
+export type ProviderAuth = 'bearer' | 'x-api-key' | 'query'
+
 export interface ProviderConfig {
   name: string
   baseUrl: string
   defaultModel: string
   models: string[]
+  auth?: ProviderAuth
+  compat?: boolean
 }
 
-export const PROVIDERS: Record<string, ProviderConfig> = {
-  deepseek: {
-    name: 'DeepSeek',
-    baseUrl: 'https://api.deepseek.com/v1',
-    defaultModel: 'deepseek-chat',
-    models: ['deepseek-v4-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner']
-  },
-  siliconflow: {
-    name: '硅基流动 SiliconFlow',
-    baseUrl: 'https://api.siliconflow.cn/v1',
-    defaultModel: 'deepseek-ai/DeepSeek-V4-Flash',
-    models: [
-      'deepseek-ai/DeepSeek-V4-Flash', 'deepseek-ai/DeepSeek-V3.2', 'Pro/deepseek-ai/DeepSeek-V3.2',
-      'deepseek-ai/DeepSeek-R1', 'Pro/deepseek-ai/DeepSeek-R1',
-      'Qwen/Qwen3-8B', 'Qwen/Qwen3-14B', 'Qwen/Qwen3-32B', 'Qwen/Qwen3-30B-A3B',
-      'Qwen/Qwen3.5-9B', 'Qwen/Qwen3.5-27B', 'Qwen/Qwen3.5-122B-A10B', 'Qwen/Qwen3.5-397B-A17B',
-      'Qwen/Qwen2.5-7B-Instruct', 'Qwen/Qwen2.5-72B-Instruct',
-      'THUDM/glm-4-9b-chat', '01-ai/Yi-1.5-9B-Chat-16K',
-      'meta-llama/Meta-Llama-3.1-8B-Instruct', 'meta-llama/Meta-Llama-3.1-70B-Instruct'
-    ]
-  },
-  mimo: {
-    name: 'MiMo（小米）',
-    baseUrl: 'https://api.xiaomimimo.com/v1',
-    defaultModel: 'mimo-v2.5',
-    models: ['mimo-v2.5-pro', 'mimo-v2.5']
-  },
-  zhipu: {
-    name: '智谱AI（GLM）',
-    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    defaultModel: 'glm-4.7',
-    models: ['glm-5.2', 'glm-5.1', 'glm-5', 'glm-5-turbo', 'glm-4.7', 'glm-4.6', 'glm-4.5', 'glm-4.7-flash']
-  },
-  openai: {
-    name: 'OpenAI',
-    baseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-4o',
-    models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'o1-preview', 'o1-mini']
-  },
-  qwen: {
-    name: '通义千问（阿里云百炼）',
-    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    defaultModel: 'qwen-plus',
-    models: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwen3-235b-a22b', 'qwen3-30b-a3b', 'deepseek-v3', 'deepseek-r1']
-  },
-  kimi: {
-    name: 'Kimi（月之暗面）',
-    baseUrl: 'https://api.moonshot.cn/v1',
-    defaultModel: 'moonshot-v1-8k',
-    models: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k', 'kimi-k2-turbo-preview']
-  },
-  minimax: {
-    name: 'MiniMax',
-    baseUrl: 'https://api.minimax.cn/v1',
-    defaultModel: 'MiniMax-Text-01',
-    models: ['MiniMax-Text-01', 'MiniMax-M1', 'MiniMax-M2', 'abab6.5s-chat']
-  },
-  doubao: {
-    name: '豆包（火山方舟）',
-    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-    defaultModel: 'doubao-seed-1-6-250615',
-    models: ['doubao-seed-1-6-250615', 'doubao-seed-1-6-flash-250615', 'doubao-pro-32k', 'deepseek-r1-250528']
-  },
-  baidu: {
-    name: '百度千帆（文心）',
-    baseUrl: 'https://qianfan.baidubce.com/v2',
-    defaultModel: 'ernie-4.5-turbo-128k',
-    models: ['ernie-4.5-turbo-128k', 'ernie-4.5-turbo-64k', 'ernie-x1-turbo-32k', 'deepseek-v3']
-  },
-  hunyuan: {
-    name: '腾讯混元',
-    baseUrl: 'https://api.hunyuan.cloud.tencent.com/v1',
-    defaultModel: 'hunyuan-turbo',
-    models: ['hunyuan-turbo', 'hunyuan-standard', 'hunyuan-large', 'hunyuan-thinking']
-  },
-  stepfun: {
-    name: '阶跃星辰 StepFun',
-    baseUrl: 'https://api.stepfun.com/v1',
-    defaultModel: 'step-3-mini',
-    models: ['step-3-mini', 'step-2-mini', 'step-1-8k', 'step-1-32k']
-  },
-  llama: {
-    name: '零一万物 Yi',
-    baseUrl: 'https://api.lingyiwanwu.com/v1',
-    defaultModel: 'yi-lightning',
-    models: ['yi-lightning', 'yi-large', 'yi-medium', 'yi-large-turbo']
-  },
-  openrouter: {
-    name: 'OpenRouter（聚合网关）',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    defaultModel: 'deepseek/deepseek-chat',
-    models: [
-      'deepseek/deepseek-chat', 'deepseek/deepseek-r1', 'qwen/qwen-2.5-72b-instruct',
-      'anthropic/claude-3.5-sonnet', 'google/gemini-2.0-flash-001', 'openai/gpt-4o',
-      'moonshotai/kimi-k2', 'meta-llama/llama-3.3-70b-instruct'
-    ]
-  },
-  gemini: {
-    name: 'Google Gemini（兼容接口）',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    defaultModel: 'gemini-2.0-flash',
-    models: ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-1.5-pro']
-  },
-  xai: {
-    name: 'xAI Grok',
-    baseUrl: 'https://api.x.ai/v1',
-    defaultModel: 'grok-3-mini',
-    models: ['grok-3', 'grok-3-mini', 'grok-2-1212', 'grok-beta']
-  },
-  groq: {
-    name: 'Groq（高速推理）',
-    baseUrl: 'https://api.groq.com/openai/v1',
-    defaultModel: 'llama-3.3-70b-versatile',
-    models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'mixtral-8x7b-32768', 'gemma2-9b-it']
-  },
-  mistral: {
-    name: 'Mistral AI',
-    baseUrl: 'https://api.mistral.ai/v1',
-    defaultModel: 'mistral-large-latest',
-    models: ['mistral-large-latest', 'mistral-small-latest', 'open-mistral-nemo', 'codestral-latest']
-  },
-  ollama: {
-    name: 'Ollama（本地部署）',
-    baseUrl: 'http://localhost:11434/v1',
-    defaultModel: 'qwen2.5',
-    models: ['qwen2.5', 'llama3', 'mistral', 'codellama', 'deepseek-r1']
-  },
-  custom: {
-    name: '自定义中转站（OpenAI 兼容）',
-    baseUrl: '',
-    defaultModel: '',
-    models: []
+// 静态基线：随安装包发布的 21 家（20 家 + 自定义）。
+// 不直接导出，避免调用方绕过覆盖逻辑改到基线。
+const BASE_PROVIDERS: Record<string, ProviderConfig> =
+  providersData as unknown as Record<string, ProviderConfig>
+
+/** 运行时生效的服务商表；设置面板「更新服务商列表」会就地合并覆盖项。 */
+export const PROVIDERS: Record<string, ProviderConfig> = cloneProviders(BASE_PROVIDERS)
+
+function cloneProviders(source: Record<string, ProviderConfig>): Record<string, ProviderConfig> {
+  const next: Record<string, ProviderConfig> = {}
+  for (const [key, value] of Object.entries(source)) {
+    next[key] = { ...value, models: [...(value.models || [])] }
   }
+  return next
 }
+
+const VALID_AUTH: ProviderAuth[] = ['bearer', 'x-api-key', 'query']
+// 服务商 key 会被当作设置里的标识与角色配置字段，只允许安全字符集
+const PROVIDER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+/**
+ * 合并远端服务商覆盖表。
+ * 只接受已知字段与合法取值，坏条目跳过而不是把整张表写坏；
+ * 返回实际合并的条目数，调用方据此给用户可读提示。
+ */
+export function applyProviderOverrides(
+  overrides: Record<string, unknown> | null | undefined
+): number {
+  if (!overrides || typeof overrides !== 'object') return 0
+  let applied = 0
+  for (const [key, raw] of Object.entries(overrides)) {
+    if (!PROVIDER_KEY_PATTERN.test(key)) continue
+    if (!raw || typeof raw !== 'object') continue
+    const item = raw as Record<string, unknown>
+    const name = typeof item.name === 'string' ? item.name.trim() : ''
+    if (!name) continue
+    const existing = PROVIDERS[key]
+    const models = Array.isArray(item.models)
+      ? item.models.filter((model): model is string => typeof model === 'string' && !!model.trim())
+      : (existing?.models ?? [])
+    const auth = VALID_AUTH.includes(item.auth as ProviderAuth)
+      ? (item.auth as ProviderAuth)
+      : existing?.auth || 'bearer'
+    // 覆盖表只改它明确给出的字段，未给出的沿用本地现有值（避免「更新名字把 baseUrl 清空」）
+    PROVIDERS[key] = {
+      name,
+      baseUrl:
+        typeof item.baseUrl === 'string' && item.baseUrl.trim()
+          ? item.baseUrl.trim()
+          : (existing?.baseUrl ?? ''),
+      defaultModel:
+        typeof item.defaultModel === 'string' && item.defaultModel.trim()
+          ? item.defaultModel.trim()
+          : (existing?.defaultModel || models[0] || ''),
+      models,
+      auth,
+      compat: item.compat === undefined ? (existing?.compat ?? true) : Boolean(item.compat)
+    }
+    applied += 1
+  }
+  return applied
+}
+
+/** 测试与「恢复默认」用：把运行时表还原成安装包基线。 */
+export function resetProviders(): void {
+  for (const key of Object.keys(PROVIDERS)) delete PROVIDERS[key]
+  Object.assign(PROVIDERS, cloneProviders(BASE_PROVIDERS))
+}
+
 
 // 自定义中转站：判断 provider 是否走手填 baseUrl + model 路线
 export const CUSTOM_PROVIDER = 'custom'

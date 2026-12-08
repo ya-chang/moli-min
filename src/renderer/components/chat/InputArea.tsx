@@ -2,7 +2,8 @@
 // 聊天输入区域 — 引用回复 + 文件占位 + 聊天记录搜索
 
 import { useState, useRef, useEffect } from 'react'
-import { useChat } from '../../hooks/useChat'
+import { useChat, loadCharacterConfigList } from '../../hooks/useChat'
+import { contextWindowFor, estimateMessagesTokens, estimateTokens, formatTokens, readContextOverride, writeContextOverride, CONTEXT_PRESETS } from '../../lib/tokenUsage'
 import { FileIcon, HistoryIcon } from '../icons/Icons'
 import './InputArea.css'
 
@@ -21,9 +22,64 @@ const MAX_TEXTAREA_HEIGHT = 160
 
 export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characterId, onOpenHistory }: InputAreaProps): React.JSX.Element {
   const [inputValue, setInputValue] = useState('')
+  const [modelInfo, setModelInfo] = useState<{ provider: string; model: string } | null>(null)
+  const [ctxMenuOpen, setCtxMenuOpen] = useState(false)
+  const [ctxOverride, setCtxOverride] = useState<number | null>(null)
+  const ctxWrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const { sendMessage } = useChat()
+  const { messages: chatMessages, sendMessage } = useChat()
+  const messages = Array.isArray(chatMessages) ? chatMessages : []
   void characterId
+
+  // 读当前角色的模型，用来把上下文用量换算成百分比（走 useChat 的 5 秒缓存）
+  useEffect(() => {
+    if (!characterId) {
+      setModelInfo(null)
+      return
+    }
+    let alive = true
+    void loadCharacterConfigList()
+      .then((list) => {
+        if (!alive) return
+        const config = list.find((item) => item.id === characterId)
+        if (config) {
+          setModelInfo({
+            provider: String(config.provider ?? ''),
+            model: String(config.model ?? '')
+          })
+        }
+      })      .catch(() => {
+        /* 读不到就按默认窗口显示，不影响输入 */
+      })
+    return () => {
+      alive = false
+    }
+  }, [characterId])
+
+  // 手动设定过窗口就用手动值，否则按模型名自动推断
+  useEffect(() => {
+    setCtxOverride(readContextOverride(modelInfo?.provider ?? '', modelInfo?.model ?? ''))
+  }, [modelInfo?.provider, modelInfo?.model])
+
+  // 点空白处收起「上下文窗口」菜单
+  useEffect(() => {
+    if (!ctxMenuOpen) return
+    const handleDown = (event: MouseEvent): void => {
+      if (ctxWrapRef.current && !ctxWrapRef.current.contains(event.target as Node)) {
+        setCtxMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleDown)
+    return () => document.removeEventListener('mousedown', handleDown)
+  }, [ctxMenuOpen])
+
+  const contextTokens = estimateMessagesTokens(
+    messages.map((message) => ({ role: message.role, content: message.content }))
+  ) + estimateTokens(inputValue)
+  const autoLimit = contextWindowFor(modelInfo?.provider ?? '', modelInfo?.model ?? '')
+  const contextLimit = ctxOverride ?? autoLimit
+  const contextPercent = Math.min(100, Math.round((contextTokens / contextLimit) * 100))
+  const contextLevel = contextPercent >= 90 ? 'danger' : contextPercent >= 70 ? 'warn' : 'ok'
 
   // 多行输入自动增高（1~5 行左右），不再固定挤在一条线上滚动
   useEffect(() => {
@@ -88,6 +144,57 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
           >
             <HistoryIcon size={19} />
           </button>
+          <div className="input-area__context-wrap" ref={ctxWrapRef}>
+            <button
+              type="button"
+              className={`input-area__context input-area__context--${contextLevel}`}
+              onClick={() => setCtxMenuOpen((open) => !open)}
+              aria-haspopup="true"
+              aria-expanded={ctxMenuOpen}
+              title={`当前对话约 ${contextTokens.toLocaleString()} tokens，窗口 ${contextLimit.toLocaleString()} tokens（按字符估算）。点一下可手动调整窗口大小`}
+            >
+              <span className="input-area__context-bar" aria-hidden="true">
+                <span style={{ width: `${contextPercent}%` }} />
+              </span>
+              <span className="input-area__context-text">
+                上下文 {formatTokens(contextTokens)} / {formatTokens(contextLimit)} · {contextPercent}%
+              </span>
+              {ctxOverride ? <span className="input-area__context-tag">手动</span> : null}
+            </button>
+            {ctxMenuOpen && (
+              <div className="input-area__ctx-menu" role="menu">
+                <div className="input-area__ctx-menu-title">上下文窗口大小</div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`input-area__ctx-item ${ctxOverride ? '' : 'input-area__ctx-item--active'}`}
+                  onClick={() => {
+                    setCtxOverride(null)
+                    writeContextOverride(modelInfo?.provider ?? '', modelInfo?.model ?? '', null)
+                    setCtxMenuOpen(false)
+                  }}
+                >
+                  自动（{formatTokens(autoLimit)}）
+                </button>
+                {CONTEXT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    role="menuitem"
+                    className={`input-area__ctx-item ${ctxOverride === preset.value ? 'input-area__ctx-item--active' : ''}`}
+                    onClick={() => {
+                      setCtxOverride(preset.value)
+                      writeContextOverride(modelInfo?.provider ?? '', modelInfo?.model ?? '', preset.value)
+                      setCtxMenuOpen(false)
+                    }}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                <div className="input-area__ctx-menu-hint">只影响上面的百分比提醒，不改实际请求</div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

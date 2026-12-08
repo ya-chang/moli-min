@@ -31,21 +31,21 @@ type ChannelCase = {
 }
 
 const CASES: ChannelCase[] = [
-  { channel: IPC_CHANNELS.CHAT_SEND, command: 'chat_send', args: [{ content: '你好' }], payload: { content: '你好' } },
-  { channel: IPC_CHANNELS.CHAT_HISTORY, command: 'chat_history', args: [{ characterId: 'c1' }], payload: { characterId: 'c1' } },
-  { channel: IPC_CHANNELS.CHAT_EXPORT, command: 'chat_export', args: [{ characterId: 'c1', format: 'json' }], payload: { characterId: 'c1', format: 'json' } },
+  { channel: IPC_CHANNELS.CHAT_SEND, command: 'chat_send', args: [{ content: '你好' }], payload: { params: { content: '你好' } } },
+  { channel: IPC_CHANNELS.CHAT_HISTORY, command: 'chat_history', args: [{ characterId: 'c1' }], payload: { params: { characterId: 'c1' } } },
+  { channel: IPC_CHANNELS.CHAT_EXPORT, command: 'chat_export', args: [{ characterId: 'c1', format: 'json' }], payload: { params: { characterId: 'c1', format: 'json' } } },
   { channel: IPC_CHANNELS.CHARACTER_LIST, command: 'character_list', args: [], payload: {} },
   { channel: IPC_CHANNELS.CHARACTER_ACTIVE, command: 'character_active', args: [], payload: {} },
-  { channel: IPC_CHANNELS.CHARACTER_CREATE, command: 'character_create', args: [{ name: '小薇' }], payload: { name: '小薇' } },
-  { channel: IPC_CHANNELS.CHARACTER_SWITCH, command: 'character_switch', args: [{ id: 'c1' }], payload: { id: 'c1' } },
-  { channel: IPC_CHANNELS.CHARACTER_UPDATE, command: 'character_update', args: [{ id: 'c1', updates: {} }], payload: { id: 'c1', updates: {} } },
-  { channel: IPC_CHANNELS.CHARACTER_DELETE, command: 'character_delete', args: [{ id: 'c1' }], payload: { id: 'c1' } },
+  { channel: IPC_CHANNELS.CHARACTER_CREATE, command: 'character_create', args: [{ name: '小薇' }], payload: { params: { name: '小薇' } } },
+  { channel: IPC_CHANNELS.CHARACTER_SWITCH, command: 'character_switch', args: [{ id: 'c1' }], payload: { params: { id: 'c1' } } },
+  { channel: IPC_CHANNELS.CHARACTER_UPDATE, command: 'character_update', args: [{ id: 'c1', updates: {} }], payload: { params: { id: 'c1', updates: {} } } },
+  { channel: IPC_CHANNELS.CHARACTER_DELETE, command: 'character_delete', args: [{ id: 'c1' }], payload: { params: { id: 'c1' } } },
   { channel: IPC_CHANNELS.SETTINGS_GET, command: 'settings_get', args: [], payload: {} },
   { channel: IPC_CHANNELS.SETTINGS_UPDATE, command: 'settings_update', args: [{ theme: 'dark' }], payload: { updates: { theme: 'dark' } } },
   { channel: IPC_CHANNELS.USER_LOAD_PROFILE, command: 'user_load_profile', args: [], payload: {} },
-  { channel: IPC_CHANNELS.USER_SAVE_PROFILE, command: 'user_save_profile', args: [{ name: '小张' }], payload: { name: '小张' } },
-  { channel: IPC_CHANNELS.AVATAR_LOAD, command: 'avatar_load', args: [{ id: 'a1' }], payload: { id: 'a1' } },
-  { channel: IPC_CHANNELS.AVATAR_SAVE, command: 'avatar_save', args: [{ id: 'a1', dataUrl: 'data:image/png;base64,AA' }], payload: { id: 'a1', dataUrl: 'data:image/png;base64,AA' } },
+  { channel: IPC_CHANNELS.USER_SAVE_PROFILE, command: 'user_save_profile', args: [{ name: '小张' }], payload: { params: { name: '小张' } } },
+  { channel: IPC_CHANNELS.AVATAR_LOAD, command: 'avatar_load', args: [{ id: 'a1' }], payload: { params: { id: 'a1' } } },
+  { channel: IPC_CHANNELS.AVATAR_SAVE, command: 'avatar_save', args: [{ id: 'a1', dataUrl: 'data:image/png;base64,AA' }], payload: { params: { id: 'a1', dataUrl: 'data:image/png;base64,AA' } } },
   { channel: IPC_CHANNELS.KV_GET, command: 'kv_get', args: ['key1'], payload: { key: 'key1' } },
   { channel: IPC_CHANNELS.KV_SET, command: 'kv_set', args: ['key1', 42], payload: { key: 'key1', value: 42 } }
 ]

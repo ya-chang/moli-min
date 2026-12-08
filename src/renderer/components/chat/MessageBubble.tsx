@@ -9,6 +9,7 @@ import { useUserStore } from '../../stores/userStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
 import { WarningIcon } from '../icons/Icons'
+import { formatTokens, usageFromMetadata } from '../../lib/tokenUsage'
 import './MessageBubble.css'
 
 interface MessageBubbleProps {
@@ -67,6 +68,8 @@ export function MessageBubble({
 
   // 检查是否有语音数据
   const voiceAudio = metadata?.voiceAudio as string | undefined
+  // 每条模型回复的 token 用量；服务商没回传时是估算值
+  const usage = isUser ? null : usageFromMetadata(metadata)
 
   const handleAvatarClick = (): void => {
     if (isUser) {
@@ -163,7 +166,21 @@ export function MessageBubble({
           </div>
         )}
 
-        <span className="message-time">{time}</span>
+        <div className="message-meta">
+          <span className="message-time">{time}</span>
+          {usage && usage.totalTokens > 0 && (
+            <span
+              className="message-usage"
+              title={
+                usage.estimated
+                  ? `按字符估算：输入约 ${usage.promptTokens} · 输出约 ${usage.completionTokens} tokens`
+                  : `输入 ${usage.promptTokens} · 输出 ${usage.completionTokens} tokens`
+              }
+            >
+              {usage.estimated ? '≈ ' : ''}{formatTokens(usage.totalTokens)} tokens
+            </span>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -52,7 +52,6 @@
   justify-content: space-between;
   gap: 4px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--border-color);
 }
 
 .input-area__toolbar-left {
@@ -109,6 +108,125 @@
   cursor: not-allowed;
 }
 
+/* 上下文用量：搜索按钮右侧的常驻提醒；点开可手动改窗口大小 */
+.input-area__context-wrap {
+  position: relative;
+  display: inline-flex;
+  margin-left: 8px;
+}
+
+.input-area__context {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--bg-hover, rgba(0, 0, 0, 0.04));
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+}
+
+.input-area__context:hover {
+  background: var(--bg-active, rgba(0, 0, 0, 0.08));
+}
+
+.input-area__context-tag {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.input-area__ctx-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.input-area__ctx-menu-title {
+  padding: 4px 8px 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.input-area__ctx-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.input-area__ctx-item:hover {
+  background: var(--bg-hover, rgba(0, 0, 0, 0.04));
+}
+
+.input-area__ctx-item--active {
+  color: var(--online-color, #07C160);
+  font-weight: 600;
+}
+
+.input-area__ctx-menu-hint {
+  padding: 6px 8px 2px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.input-area__context-bar {
+  width: 36px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border-color, rgba(0, 0, 0, 0.1));
+  overflow: hidden;
+}
+
+.input-area__context-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-color, #07c160);
+  transition: width 0.2s ease;
+}
+
+.input-area__context--warn .input-area__context-bar > span {
+  background: #e6a23c;
+}
+
+.input-area__context--warn {
+  color: #b8791f;
+}
+
+.input-area__context--danger .input-area__context-bar > span {
+  background: #f56c6c;
+}
+
+.input-area__context--danger {
+  color: #c45656;
+}
+
 /* 输入编辑区 */
 .input-area__editor {
   padding: 8px 16px;
@@ -128,6 +246,15 @@
   font-size: var(--font-size-base);
   color: var(--text-primary);
   line-height: 1.5;
+}
+
+/* 聊天输入框不要焦点描边：textarea 在鼠标点击时也会命中 :focus-visible，
+   会在输入区上方画出一条看起来像“选中线”的轮廓。 */
+.input-area__textarea:focus,
+.input-area__textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
 }
 
 .input-area__textarea::placeholder {

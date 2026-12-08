@@ -41,6 +41,27 @@ const ARG_NAMES: Record<string, string[]> = {
   'notification:hide': [],
   'notification:show': [],
   'test-notification': ['params'],
+  // 1.1.0 插件系统 / 主题 / 气泡 / 服务商
+  'plugin:list': [],
+  'plugin:theme': ['params'],
+  'theme:select': ['params'],
+  'plugin:install-data': ['params'],
+  'plugin:install-url': ['params'],
+  'plugin:install-dialog': [],
+  'plugin:uninstall': ['params'],
+  'plugin:set-enabled': ['params'],
+  'plugin:create-local': ['params'],
+  'plugin:update-local': ['params'],
+  'plugin:fork': ['params'],
+  'plugin:export': ['params'],
+  'plugin:registry': ['params'],
+  'bubble:save': ['params'],
+  'bubble:clear': [],
+  'bubble:info': [],
+  'provider:update': ['params'],
+  'provider:models': ['params'],
+  'provider:probe': ['params'],
+  'provider:overrides': [],
   ping: []
 }
 
@@ -59,14 +80,8 @@ const toCommand = (channel: string): string =>
 
 const buildArgs = (channel: string, args: unknown[]): Record<string, unknown> => {
   const names = ARG_NAMES[channel] ?? args.map((_, index) => `arg${index + 1}`)
-  // Rust 侧的 `params: Value` 形参要直接收到调用方的对象；
-  // 再包一层 { params: object } 会让 content/id/updates 等字段全部读不到。
-  if (names.length === 1 && names[0] === 'params' && args.length === 1) {
-    const value = args[0]
-    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-      return value as Record<string, unknown>
-    }
-  }
+  // Tauri 按「形参名」从 payload 顶层取参数：Rust 的 `params: Value` 必须收到
+  // { params: <调用方对象> }。直接把对象摊平会报 missing required key params。
   const payload: Record<string, unknown> = {}
   names.forEach((name, index) => {
     payload[name] = args[index]

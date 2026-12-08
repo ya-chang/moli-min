@@ -466,3 +466,77 @@
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
+
+/* ===== 1.1.0：气泡图 / 服务商列表 ===== */
+.settings-hint--error {
+  color: #E74C3C;
+}
+
+.settings-bubble-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0;
+}
+
+.settings-bubble-preview {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+
+.settings-bubble-preview__img {
+  max-width: 100%;
+  padding: 8px;
+  font-size: var(--font-size-sm);
+  color: #1A1A1A;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px;
+  background: transparent;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.settings-bubble-preview__solid {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bubble-self);
+  color: #000;
+  font-size: var(--font-size-sm);
+}
+
+.settings-bubble-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-bubble-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.settings-btn--ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.settings-provider-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.settings-provider-row .settings-source-input {
+  flex: 1;
+  min-width: 0;
+}

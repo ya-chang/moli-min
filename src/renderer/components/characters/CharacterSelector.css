@@ -290,6 +290,86 @@
   box-shadow: none;
 }
 
+/* 模型名称右侧的“更新可用模型” */
+.char-selector__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.char-selector__label-row label {
+  margin-bottom: 0;
+}
+
+.char-selector__refresh-models {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.char-selector__refresh-models:hover:not(:disabled) {
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.char-selector__refresh-models:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.char-selector__models-hint {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.char-selector__models-error {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--unread-badge, #fa5151);
+  line-height: 1.4;
+}
+
+/* API Key 行：输入框 + 显示/隐藏 */
+.char-selector__key-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.char-selector__key-row input {
+  padding-right: 48px;
+}
+
+.char-selector__key-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.char-selector__key-toggle:hover {
+  color: var(--primary-color);
+}
+
 .char-selector__avatar-row {
   display: flex;
   align-items: center;
@@ -310,6 +390,26 @@
 }
 
 .char-selector__avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 头像上传按钮：跟输入框同高，避免和 emoji 输入挤在一起 */
+.char-selector__avatar-upload {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.char-selector__avatar-upload:hover {
+  border-color: var(--primary-color, #07C160);
+  color: var(--primary-color, #07C160);
+}
 
 .char-selector__templates {
   display: flex;

@@ -6,6 +6,11 @@
   min-width: 0;
   height: 100%;
   background: var(--bg-primary);
+  /* 主题包聊天背景：默认 none，不装插件时与原视觉一致 */
+  background-image: var(--chat-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   display: flex;
   flex-direction: column;
   position: relative;

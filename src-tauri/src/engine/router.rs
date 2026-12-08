@@ -4,6 +4,7 @@
 
 use futures_util::StreamExt;
 use reqwest::Client;
+use serde::Serialize;
 use serde_json::{json, Value};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Duration;
@@ -37,6 +38,16 @@ fn round2(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
 
+/// 兼容用户把完整端点粘进来的情况：`.../v1/chat/completions` 再去拼一次路径
+/// 会变成 `.../chat/completions/chat/completions`，服务商只会回 404。
+fn normalize_base_url(base: &str) -> String {
+    let trimmed = base.trim().trim_end_matches('/');
+    let stripped = trimmed
+        .strip_suffix("/chat/completions")
+        .unwrap_or(trimmed);
+    stripped.trim_end_matches('/').to_string()
+}
+
 fn endpoint(request: &ChatRequest) -> Result<(String, String), String> {
     // 与 TS 版一致：调用方传入的 apiKey/baseUrl 优先。
     // 自定义中转站（custom）只填 baseUrl、不填 key 也必须可用（本地网关常免密），
@@ -54,7 +65,7 @@ fn endpoint(request: &ChatRequest) -> Result<(String, String), String> {
         }
     };
     Ok((
-        format!("{}/chat/completions", base_url.trim_end_matches('/')),
+        format!("{}/chat/completions", normalize_base_url(&base_url)),
         api_key,
     ))
 }
@@ -79,22 +90,57 @@ fn client() -> Result<Client, String> {
         .map_err(|error| error.to_string())
 }
 
-/// 解析一行 SSE 文本；返回 (增量内容, 是否收到 [DONE])。
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenUsage {
+    pub prompt_tokens: u64,
+    pub completion_tokens: u64,
+    pub total_tokens: u64,
+}
+
+fn parse_usage(value: &Value) -> Option<TokenUsage> {
+    let usage = value.get("usage")?;
+    let prompt = usage
+        .get("prompt_tokens")
+        .or_else(|| usage.get("input_tokens"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let completion = usage
+        .get("completion_tokens")
+        .or_else(|| usage.get("output_tokens"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let total = usage
+        .get("total_tokens")
+        .and_then(Value::as_u64)
+        .unwrap_or(prompt + completion);
+    if prompt == 0 && completion == 0 && total == 0 {
+        return None;
+    }
+    Some(TokenUsage {
+        prompt_tokens: prompt,
+        completion_tokens: completion,
+        total_tokens: total,
+    })
+}
+
+/// 解析一行 SSE 文本；返回 (增量内容, 是否收到 [DONE], token 用量)。
 /// 商家之间格式有差异：有的带 `data:` 前缀，有的在末尾补 `\r`，一律容忍。
-fn parse_sse_line(line: &str) -> (Option<String>, bool) {
+fn parse_sse_line(line: &str) -> (Option<String>, bool, Option<TokenUsage>) {
     let Some(data) = line.trim().strip_prefix("data:") else {
-        return (None, false);
+        return (None, false, None);
     };
     let data = data.trim();
     if data.is_empty() {
-        return (None, false);
+        return (None, false, None);
     }
     if data == "[DONE]" {
-        return (None, true);
+        return (None, true, None);
     }
     let Ok(parsed) = serde_json::from_str::<Value>(data) else {
-        return (None, false);
+        return (None, false, None);
     };
+    let usage = parse_usage(&parsed);
     let delta = parsed
         .get("choices")
         .and_then(Value::as_array)
@@ -104,14 +150,15 @@ fn parse_sse_line(line: &str) -> (Option<String>, bool) {
         .and_then(Value::as_str)
         .filter(|delta| !delta.is_empty())
         .map(|delta| delta.to_string());
-    (delta, false)
+    (delta, false, usage)
 }
 
-/// 流式调用：每解析出一个 delta 就通过 tx 推送，返回完整文本。
+/// 流式调用：每解析出一个 delta 就通过 tx 推送，返回完整文本与 token 用量。
+/// 用量只在服务商于流里回传 usage 时才有值；没有时由前端按字符估算。
 pub async fn chat_stream(
     request: &ChatRequest,
     tx: UnboundedSender<String>,
-) -> Result<String, String> {
+) -> Result<(String, Option<TokenUsage>), String> {
     let (url, api_key) = endpoint(request)?;
     let response = client()?
         .post(url)
@@ -131,6 +178,7 @@ pub async fn chat_stream(
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
     let mut full_content = String::new();
+    let mut usage: Option<TokenUsage> = None;
     let mut done = false;
 
     while !done {
@@ -143,7 +191,10 @@ pub async fn chat_stream(
         while let Some(index) = buffer.find('\n') {
             let line: String = buffer[..index].to_string();
             buffer.drain(..=index);
-            let (delta, finished) = parse_sse_line(&line);
+            let (delta, finished, line_usage) = parse_sse_line(&line);
+            if let Some(line_usage) = line_usage {
+                usage = Some(line_usage);
+            }
             if finished {
                 done = true;
                 break;
@@ -158,7 +209,10 @@ pub async fn chat_stream(
     // 审计修复：流的最后一行常常没有结尾换行（有的商家连 [DONE] 都不带 \n），
     // 原实现直接丢掉残留 buffer，最后一段正文会整段丢失。
     if !done && !buffer.trim().is_empty() {
-        let (delta, _) = parse_sse_line(&buffer);
+        let (delta, _, line_usage) = parse_sse_line(&buffer);
+        if let Some(line_usage) = line_usage {
+            usage = Some(line_usage);
+        }
         if let Some(delta) = delta {
             full_content.push_str(&delta);
             let _ = tx.send(delta);
@@ -168,9 +222,9 @@ pub async fn chat_stream(
     if full_content.is_empty() {
         let fallback = fallback_response();
         let _ = tx.send(fallback.clone());
-        return Ok(fallback);
+        return Ok((fallback, usage));
     }
-    Ok(full_content)
+    Ok((full_content, usage))
 }
 
 /// 非流式调用；失败后返回降级回复，与 TS 版 getFallbackResponse 对齐。
@@ -270,7 +324,7 @@ mod tests {
                 presence_penalty: 0.0,
             },
         };
-        let full = chat_stream(&request, tx).await.unwrap();
+        let (full, _usage) = chat_stream(&request, tx).await.unwrap();
         let mut deltas = Vec::new();
         while let Ok(delta) = rx.try_recv() {
             deltas.push(delta);
@@ -280,17 +334,45 @@ mod tests {
     }
 
     #[test]
+    fn base_url_tolerates_full_endpoint() {
+        assert_eq!(normalize_base_url("https://a.com/v1"), "https://a.com/v1");
+        assert_eq!(normalize_base_url("https://a.com/v1/"), "https://a.com/v1");
+        assert_eq!(
+            normalize_base_url("https://a.com/v1/chat/completions"),
+            "https://a.com/v1"
+        );
+        assert_eq!(
+            normalize_base_url(" https://a.com/v1/chat/completions/ "),
+            "https://a.com/v1"
+        );
+    }
+
+    #[test]
     fn sse_line_parser_tolerates_crlf_and_plain_text() {
-        let (delta, done) = parse_sse_line("data: {\"choices\":[{\"delta\":{\"content\":\"末\"}}]}\r");
+        let (delta, done, usage) = parse_sse_line("data: {\"choices\":[{\"delta\":{\"content\":\"末\"}}]}\r");
         assert_eq!(delta.as_deref(), Some("末"));
         assert!(!done);
+        assert!(usage.is_none());
 
-        let (delta, done) = parse_sse_line("data: [DONE]\r");
+        let (delta, done, _) = parse_sse_line("data: [DONE]\r");
         assert!(delta.is_none());
         assert!(done);
 
-        assert_eq!(parse_sse_line(": keep-alive"), (None, false));
-        assert_eq!(parse_sse_line("data: not-json"), (None, false));
+        assert_eq!(parse_sse_line(": keep-alive").0, None);
+        assert_eq!(parse_sse_line("data: not-json").0, None);
+    }
+
+    #[test]
+    fn sse_line_parser_reads_usage_chunk() {
+        let (delta, done, usage) = parse_sse_line(
+            r#"data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":30,"total_tokens":150}}"#,
+        );
+        assert!(delta.is_none());
+        assert!(!done);
+        let usage = usage.unwrap();
+        assert_eq!(usage.prompt_tokens, 120);
+        assert_eq!(usage.completion_tokens, 30);
+        assert_eq!(usage.total_tokens, 150);
     }
 
     /// 审计回归：最后一行没有结尾换行时，残留 buffer 必须补解析，
@@ -329,7 +411,7 @@ mod tests {
                 presence_penalty: 0.0,
             },
         };
-        let full = chat_stream(&request, tx).await.unwrap();
+        let (full, _usage) = chat_stream(&request, tx).await.unwrap();
         let mut deltas = Vec::new();
         while let Ok(delta) = rx.try_recv() {
             deltas.push(delta);

@@ -7,6 +7,7 @@ import { ChatWindow } from './ChatWindow'
 import { ContactList } from '../contacts/ContactList'
 import { ContactDetail } from '../contacts/ContactDetail'
 import { CharacterSelector } from '../characters/CharacterSelector'
+import { PluginCenter } from '../plugins/PluginCenter'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { UserPlaceholderIcon, CameraIcon } from '../icons/Icons'
 import { useUIStore } from '../../stores/uiStore'
@@ -48,6 +49,11 @@ export function AppLayout(): React.JSX.Element {
       {currentView === 'characters' && (
         <ErrorBoundary section="角色管理">
           <CharacterSelector />
+        </ErrorBoundary>
+      )}
+      {currentView === 'plugins' && (
+        <ErrorBoundary section="插件中心">
+          <PluginCenter />
         </ErrorBoundary>
       )}
       {currentView === 'moments' && (

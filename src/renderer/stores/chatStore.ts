@@ -49,6 +49,12 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null
 const pendingSaves = new Map<string, Message[]>()
 
 const flushAllPending = (): void => {
+  // 测试环境在 teardown 后仍可能触发 500ms 定时器；此时 window 已不存在，
+  // 直接丢弃待写队列即可，不能让未处理的异常污染整轮测试。
+  if (typeof window === 'undefined') {
+    pendingSaves.clear()
+    return
+  }
   for (const [characterId, messages] of pendingSaves) {
     // 后端 Err 是 reject：原先没有 catch，退出/切角色时会留下未处理拒绝
     void window.electronAPI?.invoke('chat:history', { characterId, messages }).catch((error) => {

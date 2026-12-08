@@ -85,6 +85,7 @@ async fn deliver_stream<F>(
                     total: 1,
                     is_last: false,
                     replace: None,
+                    usage: None,
                 };
                 emit(chunk);
             }
@@ -112,6 +113,7 @@ async fn deliver_stream<F>(
                 total: 1,
                 is_last: false,
                 replace: None,
+                usage: None,
             };
             index += 1;
             emit(chunk);
@@ -237,6 +239,7 @@ mod tests {
             total: 1,
             is_last,
             replace,
+            usage: None,
         }
     }
 

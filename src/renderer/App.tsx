@@ -11,6 +11,8 @@ import { useChatListStore } from './stores/chatListStore'
 import { useChatSessionStore } from './stores/chatSessionStore'
 import { loadCharactersAndSessions, type CharacterRecord } from './services/character'
 import { kvGet, kvSet } from './ipc/storage'
+import { usePluginStore } from './stores/pluginStore'
+import { applyProviderOverrides } from '@shared/constants'
 
 interface AppSettings {
   theme?: string
@@ -24,12 +26,6 @@ const SKIPPED_VERSION_KEY = 'skipped-update-version'
 async function applySettings(): Promise<void> {
   try {
     const settings = (await window.electronAPI?.invoke('settings:get')) as AppSettings | null
-    const theme = settings?.theme
-    if (theme === 'dark' || theme === 'pink') {
-      document.documentElement.setAttribute('data-theme', theme)
-    } else {
-      document.documentElement.removeAttribute('data-theme')
-    }
     const fontSize = settings?.fontSize
     document.documentElement.style.setProperty(
       '--font-size-base',
@@ -37,6 +33,18 @@ async function applySettings(): Promise<void> {
     )
   } catch (error) {
     console.warn('[app] settings:get failed:', error)
+  }
+}
+
+/** 读取本地服务商覆盖表；失败只降级为内置 20 家，不阻塞启动。 */
+async function loadProviderOverrides(): Promise<void> {
+  try {
+    const overrides = await window.electronAPI?.invoke('provider:overrides')
+    if (overrides && typeof overrides === 'object') {
+      applyProviderOverrides(overrides as Record<string, unknown>)
+    }
+  } catch (error) {
+    console.warn('[app] provider:overrides failed:', error)
   }
 }
 
@@ -90,6 +98,8 @@ function App(): React.JSX.Element {
       await applySettings()
       // 审计修复：原先只 loadAvatar()，用户名重启后恒为空，AI 不会称呼用户
       loadAll()
+      // 插件列表要先于角色会话加载：提示词包解析依赖插件内容
+      await Promise.all([loadProviderOverrides(), usePluginStore.getState().bootstrap()])
       const characters = await loadCharactersAndSessions()
       if (cancelled) return
       await restoreSession(characters)

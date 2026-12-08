@@ -6,6 +6,7 @@ import { PROVIDERS, isCustomProvider } from '@shared/constants'
 import { useContactStore } from '../../stores/contactStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
+import { usePluginStore, promptPlugins, type PluginInfo } from '../../stores/pluginStore'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvSetSync } from '../../ipc/storage'
 import { fileToCompressedDataUrl } from '../../lib/image'
@@ -23,6 +24,7 @@ interface CharacterDetailData {
   model?: string
   apiKey?: string
   baseUrl?: string
+  promptPacks?: string[]
   [key: string]: unknown
 }
 
@@ -80,6 +82,17 @@ export function ContactDetail(): React.JSX.Element | null {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  // 1.1.0 人格补丁：只对这个角色生效，按数组顺序传给 prompt 组装
+  const plugins = usePluginStore((s) => s.plugins)
+  const createLocalPack = usePluginStore((s) => s.createLocalPack)
+  const updateLocalPack = usePluginStore((s) => s.updateLocalPack)
+  const forkPack = usePluginStore((s) => s.forkPack)
+  const exportPack = usePluginStore((s) => s.exportPack)
+  const [packIds, setPackIds] = useState<string[]>([])
+  const [packBusy, setPackBusy] = useState('')
+  const [packError, setPackError] = useState('')
+  const [packEditor, setPackEditor] = useState<{ id?: string; name: string; rules: string; order: number } | null>(null)
+  const installedPacks = promptPlugins(plugins)
 
   // 从后端加载角色数据。
   // 审计修复：快速连点不同联系人时，先发的请求可能后返回，把详情刷成上一个人的；
@@ -144,7 +157,102 @@ export function ContactDetail(): React.JSX.Element | null {
     setEditing(false)
     setSaving(false)
     setSaveError('')
+    setPackEditor(null)
+    setPackError('')
   }, [selectedContactId])
+
+  // 角色配置里的 promptPacks 是唯一真源；每次从后端读回后同步到本地
+  useEffect(() => {
+    const raw = charData?.promptPacks
+    setPackIds(Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [])
+  }, [charData])
+
+  /** 保存某个角色启用的补丁列表；失败回滚，避免界面显示已启用但配置没落盘。 */
+  const persistPacks = async (next: string[]): Promise<void> => {
+    if (!selectedContactId) return
+    const previous = packIds
+    setPackIds(next)
+    setPackError('')
+    try {
+      const result = await window.electronAPI?.invoke('character:update', {
+        id: selectedContactId,
+        updates: { promptPacks: next }
+      }) as CharacterDetailData | null
+      invalidateCharacterConfigCache()
+      if (result && typeof result === 'object') setCharData(result)
+    } catch (error) {
+      setPackIds(previous)
+      setPackError(`保存人格补丁失败：${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  const togglePack = (id: string): void => {
+    if (packIds.includes(id)) {
+      void persistPacks(packIds.filter((item) => item !== id))
+    } else {
+      void persistPacks([...packIds, id])
+    }
+  }
+
+  const movePack = (index: number, delta: number): void => {
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= packIds.length) return
+    const next = [...packIds]
+    const [item] = next.splice(index, 1)
+    next.splice(target, 0, item)
+    void persistPacks(next)
+  }
+
+  const handleExportPack = async (plugin: PluginInfo): Promise<void> => {
+    setPackBusy(plugin.id)
+    setPackError('')
+    try {
+      const path = await exportPack(plugin.id, plugin.name)
+      if (path) console.info('[ContactDetail] 导出人格补丁：', path)
+    } catch (error) {
+      setPackError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPackBusy('')
+    }
+  }
+
+  const handleForkPack = async (plugin: PluginInfo): Promise<void> => {
+    setPackBusy(plugin.id)
+    setPackError('')
+    try {
+      const created = await forkPack(plugin.id)
+      await persistPacks([...packIds, created.id])
+    } catch (error) {
+      setPackError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPackBusy('')
+    }
+  }
+
+  const savePackEditor = async (): Promise<void> => {
+    if (!packEditor) return
+    const name = packEditor.name.trim()
+    const rules = packEditor.rules.trim()
+    if (!name || !rules) {
+      setPackError('补丁名称和规则都不能为空')
+      return
+    }
+    setPackBusy('editor')
+    setPackError('')
+    try {
+      if (packEditor.id) {
+        await updateLocalPack(packEditor.id, name, rules, packEditor.order)
+      } else {
+        const created = await createLocalPack(name, rules, packEditor.order)
+        await persistPacks([...packIds, created.id])
+      }
+      setPackEditor(null)
+    } catch (error) {
+      setPackError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPackBusy('')
+    }
+  }
 
   // 编辑态 Esc 取消；保存中不响应，否则会出现「界面关了、请求还在飞」
   useEffect(() => {
@@ -564,6 +672,141 @@ export function ContactDetail(): React.JSX.Element | null {
             )}
           </>
         )}
+
+        <div className="contact-detail__section">
+          <div className="contact-detail__section-title">人格补丁</div>
+          <p className="contact-detail__hint">
+            只影响当前角色。拼 prompt 顺序：人设 → 已启用补丁（按 order）→ 基础规则，基础规则永远最后。
+          </p>
+
+          {installedPacks.length === 0 && (
+            <p className="contact-detail__hint">还没有提示词包，可以新建本地规则，或去插件中心安装。</p>
+          )}
+
+          <div className="pack-list">
+            {installedPacks.map((plugin) => {
+              const index = packIds.indexOf(plugin.id)
+              const enabled = index >= 0
+              return (
+                <div
+                  key={plugin.id}
+                  className={`pack-row ${enabled ? 'pack-row--on' : ''} ${plugin.enabled ? '' : 'pack-row--off'}`}
+                >
+                  <label className="pack-row__check" title={plugin.enabled ? '' : '该补丁在插件中心被停用，先打开才能给角色使用'}>
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      disabled={!plugin.enabled || packBusy === plugin.id}
+                      onChange={() => togglePack(plugin.id)}
+                    />
+                    <span className="pack-row__name">{plugin.prompt?.name || plugin.name}</span>
+                    {plugin.local && <span className="pack-row__tag">本地</span>}
+                    {!plugin.enabled && <span className="pack-row__tag pack-row__tag--off">未启用</span>}
+                  </label>
+                  <span className="pack-row__order">{plugin.prompt ? `order ${plugin.prompt.order}` : ''}</span>
+                  <div className="pack-row__actions">
+                    <button
+                      type="button"
+                      className="pack-row__btn"
+                      disabled={!enabled || index <= 0}
+                      onClick={() => movePack(index, -1)}
+                      title="上移"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="pack-row__btn"
+                      disabled={!enabled || index < 0 || index >= packIds.length - 1}
+                      onClick={() => movePack(index, 1)}
+                      title="下移"
+                    >
+                      ↓
+                    </button>
+                    {plugin.local && (
+                      <button
+                        type="button"
+                        className="pack-row__btn"
+                        onClick={() => setPackEditor({
+                          id: plugin.id,
+                          name: plugin.prompt?.name || plugin.name,
+                          rules: plugin.prompt?.rules || '',
+                          order: plugin.prompt?.order ?? 0
+                        })}
+                      >
+                        编辑
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="pack-row__btn"
+                      disabled={packBusy === plugin.id}
+                      onClick={() => void handleExportPack(plugin)}
+                    >
+                      导出
+                    </button>
+                    {!plugin.local && (
+                      <button
+                        type="button"
+                        className="pack-row__btn"
+                        disabled={packBusy === plugin.id}
+                        onClick={() => void handleForkPack(plugin)}
+                      >
+                        复制
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {packEditor ? (
+            <div className="pack-editor">
+              <input
+                className="contact-detail__input"
+                type="text"
+                value={packEditor.name}
+                onChange={(event) => setPackEditor({ ...packEditor, name: event.target.value })}
+                placeholder="补丁名称，如：傲娇模式"
+                maxLength={60}
+              />
+              <textarea
+                className="contact-detail__input contact-detail__textarea"
+                value={packEditor.rules}
+                onChange={(event) => setPackEditor({ ...packEditor, rules: event.target.value })}
+                rows={5}
+                placeholder="写给模型的行为规则，可用 {{char}} / {{user}} / {{time}}"
+              />
+              <div className="pack-editor__row">
+                <label className="pack-editor__order">
+                  顺序
+                  <input
+                    type="number"
+                    value={packEditor.order}
+                    onChange={(event) => setPackEditor({ ...packEditor, order: Number(event.target.value) || 0 })}
+                  />
+                </label>
+                <button className="contact-detail__save-btn" disabled={packBusy === 'editor'} onClick={() => void savePackEditor()}>
+                  {packBusy === 'editor' ? '保存中…' : '保存补丁'}
+                </button>
+                <button className="contact-detail__cancel-btn" onClick={() => setPackEditor(null)}>
+                  取消
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              className="pack-add"
+              type="button"
+              onClick={() => setPackEditor({ name: '', rules: '', order: 0 })}
+            >
+              + 新建本地规则包
+            </button>
+          )}
+
+          {packError && <span className="contact-detail__error" role="alert">{packError}</span>}
+        </div>
       </div>
 
     </div>

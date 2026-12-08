@@ -918,3 +918,136 @@ select.contact-detail__input {
 .notification-settings-test-btn:hover {
   background: var(--primary-hover, #06a550);
 }
+
+/* ===== 1.1.0：人格补丁 ===== */
+.pack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.pack-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-primary);
+}
+
+.pack-row--on {
+  border-color: var(--primary-color);
+  background: rgba(7, 193, 96, 0.06);
+}
+
+.pack-row--off {
+  opacity: 0.6;
+}
+
+.pack-row__check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+
+.pack-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pack-row__tag {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid var(--border-color);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.pack-row__tag--off {
+  color: #E74C3C;
+  border-color: rgba(231, 76, 60, 0.4);
+}
+
+.pack-row__order {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.pack-row__actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pack-row__btn {
+  border: none;
+  background: transparent;
+  color: var(--text-link);
+  font-size: 12px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.pack-row__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pack-add {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-link);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.pack-add:hover {
+  border-color: var(--primary-color);
+}
+
+.pack-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+
+.pack-editor__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pack-editor__order {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.pack-editor__order input {
+  width: 64px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}

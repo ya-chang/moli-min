@@ -131,6 +131,40 @@ pub fn emotions_dir() -> PathBuf {
     dir
 }
 
+/// 插件根目录：app_data_dir()/plugins/（1.1.0 插件系统）。
+pub fn plugins_dir() -> PathBuf {
+    let dir = base().join("plugins");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+/// 单个插件目录：plugins/<plugin-id>/。
+pub fn plugin_dir(id: &str) -> PathBuf {
+    plugins_dir().join(safe_id(id))
+}
+
+/// 插件启停状态：plugins/state.json。
+pub fn plugin_state_path() -> PathBuf {
+    plugins_dir().join("state.json")
+}
+
+/// 全局资源目录：app_data_dir()/assets/（用户自传气泡图）。
+pub fn assets_dir() -> PathBuf {
+    let dir = base().join("assets");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+/// 用户自传气泡图：assets/bubble.png（覆盖式只留一张）。
+pub fn bubble_path() -> PathBuf {
+    assets_dir().join("bubble.png")
+}
+
+/// 服务商覆盖表：global/provider-overrides.json。
+pub fn provider_overrides_path() -> PathBuf {
+    global_dir().join("provider-overrides.json")
+}
+
 /// 单角色情感状态文件：emotions/<character_id>.json。
 pub fn emotion_path(id: &str) -> PathBuf {
     emotions_dir().join(format!("{}.json", safe_id(id)))

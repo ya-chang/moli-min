@@ -29,7 +29,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 8px 0;
+  margin: var(--message-gap, 8px) 0;
   padding: 0 4px;
 }
 
@@ -121,8 +121,8 @@
 /* 气泡 */
 .message-bubble {
   position: relative;
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: var(--bubble-padding, 8px 12px);
+  border-radius: var(--bubble-radius, 6px);
   word-break: break-word;
   line-height: 1.5;
 }
@@ -181,11 +181,60 @@
   line-height: 1.5;
 }
 
+/* ===== 气泡图（主题包自带 / 用户自传）=====
+   九宫格用 border-image 落地；不传图时这些规则完全不生效，保持内置纯色外观。 */
+html.has-bubble-self .message-bubble--self,
+html.has-bubble-other .message-bubble--other {
+  background: transparent;
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 0;
+}
+
+html.has-bubble-self .message-bubble--self {
+  border-width: 8px;
+  border-image-source: var(--bubble-self-image);
+  border-image-slice: var(--bubble-self-slice, 8) fill;
+  border-image-width: var(--bubble-self-width, 24px);
+  border-image-repeat: stretch;
+}
+
+html.has-bubble-other .message-bubble--other {
+  border-width: 8px;
+  border-image-source: var(--bubble-other-image);
+  border-image-slice: var(--bubble-other-slice, 8) fill;
+  border-image-width: var(--bubble-other-width, 24px);
+  border-image-repeat: stretch;
+}
+
+/* 用图片气泡时隐藏纯色三角，避免和九宫格边缘打架 */
+html.has-bubble-self .message-bubble--self::after,
+html.has-bubble-other .message-bubble--other::after,
+html.has-bubble-other .message-bubble--other::before {
+  display: none;
+}
+
 /* 时间 */
+.message-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 .message-time {
   font-size: 11px;
   color: #777777;
-  margin-top: 4px;
+}
+
+/* 每条模型回复的 token 用量：跟时间同一行，弱化到不抢正文 */
+.message-usage {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-secondary, #8a8a8a);
+  opacity: 0.65;
+  user-select: none;
+  white-space: nowrap;
 }
 
 /* 正在输入动画 */

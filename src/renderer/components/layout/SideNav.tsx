@@ -6,7 +6,7 @@ import { useUIStore, type ViewType } from '../../stores/uiStore'
 import { useUserStore } from '../../stores/userStore'
 import { SettingsPanel } from '../settings/SettingsPanel'
 import { fileToCompressedDataUrl } from '../../lib/image'
-import { ChatIcon, ContactsIcon, CameraIcon, SettingsIcon, SparklesIcon } from '../icons/Icons'
+import { ChatIcon, ContactsIcon, CameraIcon, SettingsIcon, SparklesIcon, PuzzleIcon } from '../icons/Icons'
 import './SideNav.css'
 
 interface NavItem {
@@ -146,6 +146,15 @@ export function SideNav({ unreadCount = 0 }: SideNavProps): React.JSX.Element {
       </nav>
 
       <div className="side-nav__bottom">
+        <button
+          className={`side-nav__item ${currentView === 'plugins' ? 'side-nav__item--active' : ''}`}
+          title="插件"
+          aria-label="插件"
+          aria-current={currentView === 'plugins' ? 'page' : undefined}
+          onClick={() => setView('plugins')}
+        >
+          <span className="side-nav__icon"><PuzzleIcon size={22} /></span>
+        </button>
         <button className="side-nav__item" title="设置" aria-label="设置" onClick={() => setShowSettings(true)}>
           <span className="side-nav__icon"><SettingsIcon size={22} /></span>
         </button>

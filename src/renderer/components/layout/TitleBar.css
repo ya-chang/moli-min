@@ -35,16 +35,13 @@
   border-radius: 4px;
 }
 
-/* 正在输入：保留角色名，只在旁边加一个轻量提示，避免整条标题栏文字跳变 */
+/* 正在输入：保留角色名，只在旁边加一个轻量提示，避免整条标题栏文字跳变。
+   原先挂了一条 opacity 0.45↔1 的呼吸动画，实际观感是不断闪烁，这里改常亮；
+   「正在输入」本身已经是状态提示，不需要再靠闪烁强调。 */
 .titlebar__typing {
   font-size: var(--font-size-xs);
   color: var(--primary-color);
-  animation: titlebar-typing-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes titlebar-typing-pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 1; }
+  opacity: 0.9;
 }
 
 /* 操作反馈（导出结果等），自动消失 */

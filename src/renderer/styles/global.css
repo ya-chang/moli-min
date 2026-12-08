@@ -34,6 +34,13 @@
   --bubble-self: #95EC69;
   --bubble-other: #FFFFFF;
 
+  /* 主题包可调的三项尺寸（默认值与 1.0.9 像素一致，不装插件时零变化） */
+  --message-gap: 8px;
+  --bubble-radius: 6px;
+  --bubble-padding: 8px 12px;
+  /* 主题包聊天背景；内置主题为 none */
+  --chat-bg-image: none;
+
   /* 状态色 */
   --unread-badge: #FA5151;
   --online-color: #07C160;
@@ -166,6 +173,27 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 图标按钮里的 SVG 默认按 inline baseline 排，视觉上会比文字低 1~2px；
+   改成块级后交给 flex/高度居中，图标不再往下掉。
+   包了一层 span 的图标按钮同样处理（很多按钮为了做角标会多包一层）。 */
+button > svg,
+button > span > svg,
+button > div > svg {
+  display: block;
+  flex: none;
+}
+
+/* 纯图标按钮：有的用了 block + text-align，svg 变成块级后会贴左上；
+   这里直接用 flex 保证水平和垂直都居中（:has 在新版 WebView2 支持，
+   老环境忽略这条，不影响已有 flex 按钮）。 */
+button:has(> svg),
+button:has(> span > svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 /* 选中文字颜色：中性色，避免输入框选中时出现绿色高亮线 */
 ::selection {
   background: #B8D4E6;
@@ -240,6 +268,17 @@ select:focus-visible,
 .create-textarea:focus-visible {
   outline: 2px solid var(--focus-ring) !important;
   outline-offset: 1px !important;
+}
+
+/* 例外：聊天输入框不画焦点环。
+   上面的 [class*="__textarea"]:focus-visible 与本类选择器特异性相同，只靠顺序不安全，
+   所以这里加一层父类把特异性提到 (0,3,0)，并显式 !important 压掉描边。
+   光标本身就是焦点提示，鼠标点击时不会再多出一条“选中线”。 */
+.input-area .input-area__textarea:focus,
+.input-area .input-area__textarea:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
 }
 
 /* 减少动画偏好：尊重系统设置 */

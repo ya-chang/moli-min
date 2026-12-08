@@ -5,7 +5,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
-import { APP_VERSION } from '@shared/constants'
+import { usePluginStore } from '../../stores/pluginStore'
+import { APP_VERSION, applyProviderOverrides } from '@shared/constants'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import './SettingsPanel.css'
 
@@ -16,6 +17,7 @@ interface SettingsPanelProps {
 interface LoadedSettings {
   theme?: string
   fontSize?: number
+  providerListUrl?: string
 }
 
 const BG_PRESETS = [
@@ -31,21 +33,29 @@ const BG_PRESETS = [
  * 主题落地：默认主题靠「没有 data-theme」表达，与 App.applySettings 保持同一套规则。
  * 原先这里把 default 也写成 data-theme="default"，与启动逻辑不一致。
  */
-function applyTheme(theme: string): void {
-  if (theme === 'dark' || theme === 'pink') {
-    document.documentElement.setAttribute('data-theme', theme)
-  } else {
-    document.documentElement.removeAttribute('data-theme')
-  }
-}
-
+/**
+ * 主题落地统一走 pluginStore：内置主题与插件主题在同一列表里单选，
+ * 单选逻辑在后端 theme_select 里保证（启用 B 自动停用 A）。
+ */
 export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Element {
-  const [theme, setTheme] = useState('default')
+  const activeTheme = usePluginStore((s) => s.activeTheme)
+  const plugins = usePluginStore((s) => s.plugins)
+  const selectTheme = usePluginStore((s) => s.selectTheme)
+  const bubble = usePluginStore((s) => s.bubble)
+  const saveBubble = usePluginStore((s) => s.saveBubble)
+  const clearBubble = usePluginStore((s) => s.clearBubble)
   const [fontSize, setFontSize] = useState(14)
   const [chatBg, setChatBg] = useState('var(--bg-primary)')
+  const [bubbleDraft, setBubbleDraft] = useState<{ dataUrl: string; slice: number } | null>(null)
+  const [bubbleError, setBubbleError] = useState('')
+  const [themeError, setThemeError] = useState('')
+  const [providerUrl, setProviderUrl] = useState('')
+  const [providerMessage, setProviderMessage] = useState('')
+  const [providerBusy, setProviderBusy] = useState(false)
   const currentSession = useChatSessionStore((s) => s.currentSession)
   const chatBgStore = useChatBgStore()
   const bgInputRef = useRef<HTMLInputElement>(null)
+  const bubbleInputRef = useRef<HTMLInputElement>(null)
   // 字号滑块拖动一次会触发几十次 onChange，每一次都是一次整文件读-改-写 settings.json。
   // 合并成 300ms 内的最后一次写入，拖动时不再反复打盘。
   const saveTimerRef = useRef<number | null>(null)
@@ -72,12 +82,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       if (cancelled) return
       const settings = result as LoadedSettings | null
       if (!settings) return
-      const nextTheme = typeof settings.theme === 'string' ? settings.theme : 'default'
       const nextFontSize = typeof settings.fontSize === 'number' ? settings.fontSize : 14
-      setTheme(nextTheme)
       setFontSize(nextFontSize)
-      applyTheme(nextTheme)
       document.documentElement.style.setProperty('--font-size-base', `${nextFontSize}px`)
+      if (typeof settings.providerListUrl === 'string') setProviderUrl(settings.providerListUrl)
     }).catch((error) => {
       if (cancelled) return
       console.warn('[settings] settings:get failed:', error)
@@ -124,9 +132,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   }
 
   const handleThemeChange = (nextTheme: string): void => {
-    setTheme(nextTheme)
-    applyTheme(nextTheme)
-    saveSettings({ theme: nextTheme })
+    setThemeError('')
+    void selectTheme(nextTheme).catch((error) => {
+      setThemeError(error instanceof Error ? error.message : String(error))
+    })
   }
 
   const handleFontSizeChange = (size: number): void => {
@@ -152,6 +161,95 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
     }
   }
 
+  // 气泡图只认 png/jpg/webp 且 ≤ 2 MB；用 FileReader 保留原图，不压缩（九宫格切片需要原始边角）
+  const handleBubbleUpload = (event: React.ChangeEvent<HTMLInputElement>): void => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBubbleError('')
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      setBubbleError('只支持 PNG / JPG / WebP')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setBubbleError('图片超过 2 MB，请先压缩')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '')
+      if (!dataUrl.startsWith('data:image/')) {
+        setBubbleError('读取图片失败，请换一张')
+        return
+      }
+      setBubbleDraft({ dataUrl, slice: bubble.slice || 8 })
+    }
+    reader.onerror = () => setBubbleError('读取图片失败，请换一张')
+    reader.readAsDataURL(file)
+  }
+
+  const handleBubbleSave = async (): Promise<void> => {
+    if (!bubbleDraft) return
+    setBubbleError('')
+    try {
+      await saveBubble(bubbleDraft.dataUrl, bubbleDraft.slice)
+      setBubbleDraft(null)
+    } catch (error) {
+      setBubbleError(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  const handleBubbleClear = async (): Promise<void> => {
+    setBubbleError('')
+    try {
+      await clearBubble()
+      setBubbleDraft(null)
+    } catch (error) {
+      setBubbleError(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  const handleProviderUpdate = async (): Promise<void> => {
+    const url = providerUrl.trim()
+    if (!url) {
+      setProviderMessage('请先填写服务商列表地址')
+      return
+    }
+    setProviderBusy(true)
+    setProviderMessage('')
+    try {
+      const overrides = await window.electronAPI?.invoke('provider:update', { url })
+      const applied = applyProviderOverrides(overrides as Record<string, unknown>)
+      if (!applied) {
+        setProviderMessage('列表内容为空，服务商表未变化')
+      } else {
+        setProviderMessage(`已更新 ${applied} 家服务商，新建角色时即可选择`)
+        void window.electronAPI?.invoke('settings:update', { providerListUrl: url }).catch(() => {})
+      }
+    } catch (error) {
+      // 网络/格式错误必须说人话，不能静默
+      setProviderMessage(error instanceof Error ? error.message : String(error))
+    } finally {
+      setProviderBusy(false)
+    }
+  }
+
+  const themeItems = [
+    { id: 'default', label: '默认绿', color: '#07C160' },
+    { id: 'dark', label: '暗色', color: '#1A1A1A' },
+    { id: 'pink', label: '粉色', color: '#FF6B9D' },
+    ...plugins
+      .filter((plugin) => plugin.type === 'theme')
+      .map((plugin) => ({
+        id: `plugin:${plugin.id}`,
+        label: plugin.name,
+        color: '#7C5CFF'
+      }))
+  ]
+
+  const previewSlice = bubbleDraft?.slice ?? bubble.slice
+  const previewImage = bubbleDraft?.dataUrl ?? (bubble.exists ? bubble.dataUrl : undefined)
+
   return (
     <div
       className="settings-overlay"
@@ -170,14 +268,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
           <div className="settings-section">
             <h4>主题</h4>
             <div className="settings-theme-list">
-              {[
-                { id: 'default', label: '默认绿', color: '#07C160' },
-                { id: 'dark', label: '暗色', color: '#1A1A1A' },
-                { id: 'pink', label: '粉色', color: '#FF6B9D' }
-              ].map((item) => (
+              {themeItems.map((item) => (
                 <div
                   key={item.id}
-                  className={`settings-theme-item ${theme === item.id ? 'settings-theme-item--active' : ''}`}
+                  className={`settings-theme-item ${activeTheme === item.id ? 'settings-theme-item--active' : ''}`}
                   onClick={() => handleThemeChange(item.id)}
                 >
                   <div className="settings-theme-color" style={{ background: item.color }} />
@@ -185,6 +279,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
                 </div>
               ))}
             </div>
+            {themeError && <p className="settings-hint settings-hint--error" role="alert">{themeError}</p>}
+            <p className="settings-hint">主题包为单选：启用一个会停用其他主题</p>
           </div>
 
           <div className="settings-section">
@@ -235,6 +331,94 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
               onChange={handleCustomBgUpload}
               style={{ display: 'none' }}
             />
+          </div>
+
+          <div className="settings-section">
+            <h4>聊天气泡</h4>
+            <p className="settings-hint">上传一张九宫格 PNG，左右气泡都换成它；不传时跟随主题</p>
+            <div className="settings-bubble-row">
+              <div className="settings-bubble-preview">
+                {previewImage ? (
+                  <div
+                    className="settings-bubble-preview__img"
+                    style={{
+                      borderImageSource: `url("${previewImage}")`,
+                      borderImageSlice: `${previewSlice} fill`,
+                      borderImageWidth: '18px',
+                      borderImageRepeat: 'stretch'
+                    }}
+                  >
+                    示例消息
+                  </div>
+                ) : (
+                  <div className="settings-bubble-preview__solid">示例消息</div>
+                )}
+              </div>
+              <div className="settings-bubble-controls">
+                <button className="settings-btn" onClick={() => bubbleInputRef.current?.click()}>
+                  选择图片
+                </button>
+                {bubble.exists && !bubbleDraft && (
+                  <button className="settings-btn settings-btn--ghost" onClick={() => void handleBubbleClear()}>
+                    改用主题自带
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="settings-slider-row">
+              <span className="settings-slider-label">切片</span>
+              <input
+                type="range"
+                min="1"
+                max="64"
+                value={previewSlice}
+                disabled={!previewImage}
+                onChange={(event) => {
+                  const next = Number(event.target.value)
+                  if (bubbleDraft) setBubbleDraft({ ...bubbleDraft, slice: next })
+                  else if (bubble.exists && bubble.dataUrl) setBubbleDraft({ dataUrl: bubble.dataUrl, slice: next })
+                }}
+                className="settings-slider"
+              />
+              <span className="settings-slider-value">{previewSlice}px</span>
+            </div>
+            {bubbleDraft && (
+              <div className="settings-bubble-actions">
+                <button className="settings-btn" onClick={() => void handleBubbleSave()}>保存气泡图</button>
+                <button className="settings-btn settings-btn--ghost" onClick={() => setBubbleDraft(null)}>取消</button>
+              </div>
+            )}
+            <input
+              ref={bubbleInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleBubbleUpload}
+              style={{ display: 'none' }}
+            />
+            {bubbleError && <p className="settings-hint settings-hint--error" role="alert">{bubbleError}</p>}
+          </div>
+
+          <div className="settings-section">
+            <h4>服务商列表</h4>
+            <p className="settings-hint">从一个 JSON 地址更新可选的服务商；只合并到本机，不做任何上传</p>
+            <div className="settings-provider-row">
+              <input
+                className="settings-source-input"
+                type="text"
+                value={providerUrl}
+                onChange={(event) => setProviderUrl(event.target.value)}
+                placeholder="https://.../providers.json"
+                spellCheck={false}
+              />
+              <button className="settings-btn" onClick={() => void handleProviderUpdate()} disabled={providerBusy}>
+                {providerBusy ? '更新中…' : '更新服务商列表'}
+              </button>
+            </div>
+            {providerMessage && (
+              <p className={`settings-hint ${providerMessage.includes('已更新') ? '' : 'settings-hint--error'}`} role="status">
+                {providerMessage}
+              </p>
+            )}
           </div>
 
           <div className="settings-section settings-about">

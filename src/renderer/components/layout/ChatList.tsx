@@ -12,6 +12,12 @@ import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import { kvSetSync } from '../../ipc/storage'
 import { SearchIcon } from '../icons/Icons'
+import {
+  ModelConfigFields,
+  resolvedBaseUrlOf,
+  resolvedModelOf,
+  type ModelFieldValue,
+} from '../characters/ModelConfigFields'
 import './ChatList.css'
 
 export function ChatList(): React.JSX.Element {
@@ -132,15 +138,7 @@ export function ChatList(): React.JSX.Element {
 
 // DeepSeek 官方: https://api-docs.deepseek.com
 // MiMo 官方: https://mimo.mi.com/docs/zh-CN/quick-start/summary/model
-import { PROVIDERS, isCustomProvider } from '@shared/constants'
-
-const MODEL_OPTIONS: Record<string, string[]> = {}
-const BASE_URL_MAP: Record<string, string> = {}
-
-for (const [key, config] of Object.entries(PROVIDERS)) {
-  MODEL_OPTIONS[key] = config.models
-  BASE_URL_MAP[key] = config.baseUrl
-}
+import { PROVIDERS } from '@shared/constants'
 
 // 性格模板 — 点击追加到性格特点（不覆盖）
 const PERSONALITY_TEMPLATES = [
@@ -164,11 +162,17 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
   const [speechStyle, setSpeechStyle] = useState('')
   const [background, setBackground] = useState('')
   const [customPersona, setCustomPersona] = useState('')
-  const [provider, setProvider] = useState('deepseek')
-  const [model, setModel] = useState(PROVIDERS.deepseek.defaultModel)
-  const [apiKey, setApiKey] = useState('')
-  const [customBaseUrl, setCustomBaseUrl] = useState('')
-  const [customModel, setCustomModel] = useState('')
+  const [modelConfig, setModelConfig] = useState<ModelFieldValue>({
+    provider: 'deepseek',
+    model: PROVIDERS.deepseek.defaultModel,
+    customModel: '',
+    apiKey: '',
+    baseUrl: '',
+    availableModels: []
+  })
+  const patchModelConfig = (patch: Partial<ModelFieldValue>): void => {
+    setModelConfig((prev) => ({ ...prev, ...patch }))
+  }
   const [isCreating, setIsCreating] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [createError, setCreateError] = useState('')
@@ -195,17 +199,6 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
       setCreateError('头像处理失败，请换一张图片')
     }
   }
-
-  const handleProviderChange = (newProvider: string): void => {
-    setProvider(newProvider)
-    const models = MODEL_OPTIONS[newProvider]
-    if (models && models.length > 0) setModel(models[0])
-    setApiKey('')
-  }
-
-  const isCustom = isCustomProvider(provider)
-  const resolvedBaseUrl = isCustom ? customBaseUrl.trim() : BASE_URL_MAP[provider]
-  const resolvedModel = isCustom ? customModel.trim() : model
 
   // 性格模板点击 — 追加不覆盖
   const handlePersonalityToggle = (tpl: typeof PERSONALITY_TEMPLATES[number]): void => {
@@ -240,6 +233,11 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
 
   const handleCreate = async (): Promise<void> => {
     if (!name.trim() || isCreating) return
+    const normalizedKey = modelConfig.apiKey.trim()
+    if (normalizedKey && !/^[\x21-\x7e]+$/.test(normalizedKey)) {
+      setCreateError('API Key 里不能有空格、换行或中文，也不要带引号；请重新粘贴')
+      return
+    }
     setIsCreating(true)
     setCreateError('')
     try {
@@ -254,10 +252,10 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
         persona,
         traits: traits ? traits.split(/[,，]/).map((t) => t.trim()).filter(Boolean) : undefined,
         catchphrase: catchphrase || undefined,
-        provider,
-        model: resolvedModel,
-        apiKey: apiKey || undefined,
-        baseUrl: resolvedBaseUrl || undefined,
+        provider: modelConfig.provider,
+        model: resolvedModelOf(modelConfig),
+        apiKey: normalizedKey || undefined,
+        baseUrl: resolvedBaseUrlOf(modelConfig) || undefined,
       })
 
       if (result && typeof result === 'object' && 'id' in result) {
@@ -394,52 +392,7 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
             </>
           )}
 
-          <div className="create-field">
-            <label className="create-label">模型服务</label>
-            <select className="create-select" value={provider} onChange={(e) => handleProviderChange(e.target.value)}>
-              {Object.entries(PROVIDERS).map(([key, cfg]) => (
-                <option key={key} value={key}>{cfg.name}</option>
-              ))}
-            </select>
-          </div>
-
-          {isCustom && (
-            <div className="create-field">
-              <label className="create-label">中转站地址（OpenAI 兼容 baseUrl）</label>
-              <input
-                className="create-input"
-                type="text"
-                value={customBaseUrl}
-                onChange={(e) => setCustomBaseUrl(e.target.value)}
-                placeholder="https://你的中转站/v1"
-              />
-              <span className="create-hint">填 One API / New API 等中转站的 OpenAI 兼容地址，末尾一般带 /v1</span>
-            </div>
-          )}
-
-          <div className="create-field">
-            <label className="create-label">模型名称</label>
-            {isCustom ? (
-              <input
-                className="create-input"
-                type="text"
-                value={customModel}
-                onChange={(e) => setCustomModel(e.target.value)}
-                placeholder="中转站支持的模型 ID，如 deepseek-chat"
-              />
-            ) : (
-              <select className="create-select" value={model} onChange={(e) => setModel(e.target.value)}>
-                {(MODEL_OPTIONS[provider] || []).map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          <div className="create-field">
-            <label className="create-label">API Key</label>
-            <input className="create-input" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="sk-..." />
-          </div>
+          <ModelConfigFields value={modelConfig} onChange={patchModelConfig} apiKeyPlaceholder="sk-..." />
         </div>
 
         <div className="create-actions">

@@ -7,10 +7,14 @@ import path from 'node:path'
 
 const readSrc = (rel: string): string => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8')
 
-const mocks = vi.hoisted(() => ({ sendMessage: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  sendMessage: vi.fn(),
+  loadCharacterConfigList: vi.fn()
+}))
 
 vi.mock('../hooks/useChat', () => ({
-  useChat: () => ({ sendMessage: mocks.sendMessage })
+  useChat: () => ({ sendMessage: mocks.sendMessage }),
+  loadCharacterConfigList: mocks.loadCharacterConfigList
 }))
 
 import { InputArea } from '../components/chat/InputArea'
@@ -23,6 +27,8 @@ const invoke = vi.fn()
 
 beforeEach(() => {
   mocks.sendMessage.mockReset()
+  mocks.loadCharacterConfigList.mockReset()
+  mocks.loadCharacterConfigList.mockResolvedValue([])
   invoke.mockReset()
   invoke.mockImplementation(async () => null)
   window.electronAPI = {

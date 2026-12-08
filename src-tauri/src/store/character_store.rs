@@ -23,6 +23,9 @@ pub struct CharacterConfig {
     pub persona: String,
     #[serde(default)]
     pub traits: Vec<String>,
+    /// 1.1.0 提示词包：YAML 里写作 promptPacks，按数组顺序参与拼 prompt。
+    #[serde(default)]
+    pub prompt_packs: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catchphrase: Option<String>,
     #[serde(default = "default_provider")]
@@ -82,6 +85,7 @@ impl Default for CharacterConfig {
             avatar: String::new(),
             persona: String::new(),
             traits: Vec::new(),
+            prompt_packs: Vec::new(),
             catchphrase: None,
             provider: default_provider(),
             model: default_model(),
@@ -242,6 +246,17 @@ impl CharacterStore {
             avatar: string("avatar").unwrap_or_default(),
             persona: string("persona").unwrap_or_default(),
             traits,
+            prompt_packs: params
+                .get("promptPacks")
+                .and_then(Value::as_array)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(|value| value.to_string())
+                        .collect()
+                })
+                .unwrap_or_default(),
             catchphrase: string("catchphrase"),
             provider: string("provider").unwrap_or_else(default_provider),
             model: string("model").unwrap_or_else(default_model),

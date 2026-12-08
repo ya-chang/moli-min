@@ -3,7 +3,7 @@
 
 import { create } from 'zustand'
 
-export type ViewType = 'chat' | 'contacts' | 'characters' | 'moments' | 'music'
+export type ViewType = 'chat' | 'contacts' | 'characters' | 'moments' | 'music' | 'plugins'
 
 interface UIState {
   currentView: ViewType

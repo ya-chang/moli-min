@@ -1,0 +1,95 @@
+/* 模型服务配置：两处新建角色表单共用（聊天列表的 + / 角色管理页的新建）。
+   自带一套 model-config__* 样式，不依赖调用页面的 create-* 类。 */
+
+.model-config__field {
+  margin-bottom: 16px;
+}
+
+.model-config__label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.model-config__input,
+.model-config__select {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.model-config__input:focus,
+.model-config__select:focus {
+  border-color: var(--focus-border, #B8C4CE);
+}
+
+.model-config__hint {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.model-config__hint--error {
+  color: #e74c3c;
+}
+
+.model-config__hint--ok {
+  color: var(--online-color, #07C160);
+}
+
+.model-config__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+/* 行内已经有按钮，label 自带的下边距会让两者错开一截 */
+.model-config__label-row .model-config__label {
+  margin-bottom: 0;
+}
+
+.model-config__key-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-config__inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color, #E3E5E8);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.model-config__inline-btn:hover:not(:disabled) {
+  color: var(--primary-color, #07C160);
+  border-color: var(--primary-color, #07C160);
+}
+
+.model-config__inline-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

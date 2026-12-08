@@ -4,13 +4,20 @@
 // 只依赖现有 character:* IPC 与 shared/constants，不引入新依赖，不改其他 UI。
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PROVIDERS, isCustomProvider } from '@shared/constants'
+import { PROVIDERS } from '@shared/constants'
 import { buildPersona } from '../../services/character'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useChatListStore } from '../../stores/chatListStore'
-import { kvGet } from '../../ipc/storage'
+import { kvGet, kvSetSync } from '../../ipc/storage'
+import { fileToCompressedDataUrl } from '../../lib/image'
+import {
+  ModelConfigFields,
+  resolvedBaseUrlOf,
+  resolvedModelOf,
+  type ModelFieldValue,
+} from './ModelConfigFields'
 import {
   SparklesIcon,
   CloseIcon,
@@ -323,14 +330,18 @@ function CreateCharacterDialog({ onClose, onCreated }: {
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState('🌸')
   const [template, setTemplate] = useState('gentle')
-  const [provider, setProvider] = useState('deepseek')
-  const [model, setModel] = useState<string>(PROVIDERS.deepseek?.defaultModel ?? 'deepseek-chat')
-  const [apiKey, setApiKey] = useState('')
-  const [customBaseUrl, setCustomBaseUrl] = useState('')
-  const [customModel, setCustomModel] = useState('')
+  const [modelConfig, setModelConfig] = useState<ModelFieldValue>({
+    provider: 'deepseek',
+    model: PROVIDERS.deepseek?.defaultModel ?? 'deepseek-chat',
+    customModel: '',
+    apiKey: '',
+    baseUrl: '',
+    availableModels: []
+  })
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
 
   // Esc 关闭创建弹窗（创建中不允许打断）。
   // 审计修复：这里原先还挂了第二个 Esc 监听，绕过了 creating 判断，
@@ -343,20 +354,30 @@ function CreateCharacterDialog({ onClose, onCreated }: {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [creating, onClose])
 
-  const handleProviderChange = (next: string): void => {
-    setProvider(next)
-    const cfg = PROVIDERS[next]
-    if (cfg) {
-      setModel(cfg.defaultModel)
+  const patchModelConfig = (patch: Partial<ModelFieldValue>): void => {
+    setModelConfig((prev) => ({ ...prev, ...patch }))
+  }
+
+  // 本地图片直接压成 base64 预览；创建成功后走 avatar:save 落盘
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      setAvatar(await fileToCompressedDataUrl(file, { size: 256, square: true }))
+    } catch (error) {
+      console.warn('[CharacterSelector] avatar compress failed:', error)
+      setCreateError('头像处理失败，请换一张图片')
     }
   }
 
-  const isCustom = isCustomProvider(provider)
-  const resolvedBaseUrl = isCustom ? customBaseUrl.trim() : PROVIDERS[provider]?.baseUrl
-  const resolvedModel = isCustom ? customModel.trim() : model
-
   const handleCreate = async (): Promise<void> => {
     if (!name.trim() || creating) return
+    const normalizedKey = modelConfig.apiKey.trim()
+    if (normalizedKey && !/^[\x21-\x7e]+$/.test(normalizedKey)) {
+      setCreateError('API Key 里不能有空格、换行或中文，也不要带引号；请重新粘贴')
+      return
+    }
     setCreating(true)
     setCreateError('')
     try {
@@ -364,18 +385,27 @@ function CreateCharacterDialog({ onClose, onCreated }: {
       // 审计修复：这里原先不带 persona，新建出来的角色人设是空的，
       // 名字根本不进 system prompt，回复变成通用恋人。
       const persona = buildPersona({ name: name.trim(), traits })
+      const pendingAvatar = avatar.startsWith('data:') ? avatar : ''
       const result = await window.electronAPI?.invoke('character:create', {
         templateId: template,
         name: name.trim(),
-        avatar,
+        // config.yaml 只存 emoji 兜底，图片单独落盘，避免每次 character:list 背几十 KB
+        avatar: pendingAvatar ? '🌸' : avatar,
         persona,
         traits,
-        provider,
-        model: resolvedModel,
-        apiKey: apiKey || undefined,
-        baseUrl: resolvedBaseUrl || undefined,
+        provider: modelConfig.provider,
+        model: resolvedModelOf(modelConfig),
+        apiKey: normalizedKey || undefined,
+        baseUrl: resolvedBaseUrlOf(modelConfig) || undefined,
       })
       if (toCharacter(result)) {
+        if (pendingAvatar) {
+          const created = result as { id?: string }
+          if (created.id) {
+            await window.electronAPI?.invoke('avatar:save', { id: created.id, dataUrl: pendingAvatar })
+            kvSetSync(`char-avatar-${created.id}`, pendingAvatar)
+          }
+        }
         onCreated()
       } else {
         setCreateError('创建失败：后端未返回角色信息，请重试')
@@ -418,9 +448,23 @@ function CreateCharacterDialog({ onClose, onCreated }: {
             </div>
             <input
               type="text"
-              value={avatar}
+              value={avatar.startsWith('data:image') ? '' : avatar}
               onChange={(e) => setAvatar(e.target.value)}
               placeholder="🌸 或粘贴图片地址"
+            />
+            <button
+              type="button"
+              className="char-selector__avatar-upload"
+              onClick={() => avatarInputRef.current?.click()}
+            >
+              上传图片
+            </button>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleAvatarUpload(e)}
+              style={{ display: 'none' }}
             />
           </div>
         </div>
@@ -440,54 +484,7 @@ function CreateCharacterDialog({ onClose, onCreated }: {
           </div>
         </div>
 
-        <div className="char-selector__field">
-          <label>模型服务</label>
-          <select value={provider} onChange={(e) => handleProviderChange(e.target.value)}>
-            {Object.entries(PROVIDERS).map(([key, cfg]) => (
-              <option key={key} value={key}>{cfg.name}</option>
-            ))}
-          </select>
-        </div>
-
-        {isCustom && (
-          <div className="char-selector__field">
-            <label>中转站地址（OpenAI 兼容 baseUrl）</label>
-            <input
-              type="text"
-              value={customBaseUrl}
-              onChange={(e) => setCustomBaseUrl(e.target.value)}
-              placeholder="https://你的中转站/v1"
-            />
-          </div>
-        )}
-
-        <div className="char-selector__field">
-          <label>模型名称</label>
-          {isCustom ? (
-            <input
-              type="text"
-              value={customModel}
-              onChange={(e) => setCustomModel(e.target.value)}
-              placeholder="中转站支持的模型 ID，如 deepseek-chat"
-            />
-          ) : (
-            <select value={model} onChange={(e) => setModel(e.target.value)}>
-              {(PROVIDERS[provider]?.models ?? []).map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        <div className="char-selector__field">
-          <label>API Key</label>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="sk-...（可选，也可用全局配置）"
-          />
-        </div>
+        <ModelConfigFields value={modelConfig} onChange={patchModelConfig} />
 
         {createError && <div className="char-selector__form-error" role="alert">{createError}</div>}
 

@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod engine;
+pub mod plugin;
 pub mod store;
 
 use tauri::Manager;
@@ -47,7 +48,28 @@ pub fn run() {
             commands::extra::notification_settings_updated,
             commands::extra::notification_clicked,
             commands::extra::notification_hidden,
-            commands::extra::test_notification
+            commands::extra::test_notification,
+            // 1.1.0：插件系统 / 主题 / 气泡 / 服务商外置
+            commands::plugin::plugin_list,
+            commands::plugin::plugin_theme,
+            commands::plugin::theme_select,
+            commands::plugin::plugin_install_data,
+            commands::plugin::plugin_install_url,
+            commands::plugin::plugin_install_dialog,
+            commands::plugin::plugin_uninstall,
+            commands::plugin::plugin_set_enabled,
+            commands::plugin::plugin_create_local,
+            commands::plugin::plugin_update_local,
+            commands::plugin::plugin_fork,
+            commands::plugin::plugin_export,
+            commands::plugin::plugin_registry,
+            commands::plugin::bubble_save,
+            commands::plugin::bubble_clear,
+            commands::plugin::bubble_info,
+            commands::plugin::provider_update,
+            commands::plugin::provider_overrides,
+            commands::plugin::provider_models,
+            commands::plugin::provider_probe
         ])
         .run(tauri::generate_context!())
         .expect("Moli Tauri 应用启动失败");
