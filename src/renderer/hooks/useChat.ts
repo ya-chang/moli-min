@@ -102,20 +102,22 @@ export const useChat = (): {
 
       const id = assistantIdRef.current
       if (!id) return
+      // 用户可能在模型流式输出期间切换角色；按消息归属写回，避免串到当前角色。
+      const ownerId = useChatStore.getState().findMessageCharacter(id)
+        || useChatStore.getState().currentCharacterId
+        || 'default'
 
       // replace 模式：直接替换内容（人味儿处理后）
       if (data.replace) {
         useChatStore.getState().updateMessage(id, {
           content: data.content,
           status: 'sent'
-        })
-        const state = useChatStore.getState()
-        const charId = state.currentCharacterId || 'default'
-        useChatListStore.getState().updateLastMessage(charId, data.content.length > 20 ? data.content.slice(0, 20) + '...' : data.content)
+        }, ownerId)
+        useChatListStore.getState().updateLastMessage(ownerId, data.content.length > 20 ? data.content.slice(0, 20) + '...' : data.content)
         return
       }
 
-      const current = useChatStore.getState().messages.find((m) => m.id === id)
+      const current = useChatStore.getState().messagesByCharacter[ownerId]?.find((m) => m.id === id)
       const existingContent = current?.content ?? ''
       
       // 拼接内容并实时去重
@@ -125,13 +127,11 @@ export const useChat = (): {
       useChatStore.getState().updateMessage(id, {
         content: newContent,
         status: data.isLast ? 'sent' : 'sending'
-      })
+      }, ownerId)
 
-      // 最后一个碎片时，更新聊天列表的 lastMessage
+      // 最后一个碎片时，更新归属角色的聊天列表 lastMessage
       if (data.isLast) {
-        const state = useChatStore.getState()
-        const charId = state.currentCharacterId || 'default'
-        useChatListStore.getState().updateLastMessage(charId, newContent.length > 20 ? newContent.slice(0, 20) + '...' : newContent)
+        useChatListStore.getState().updateLastMessage(ownerId, newContent.length > 20 ? newContent.slice(0, 20) + '...' : newContent)
       }
     }
 
@@ -160,6 +160,7 @@ export const useChat = (): {
     const actualCharId = sessionId || charId
 
     // 从后端读取角色配置（config.yaml 是 source of truth）
+    let configError = ''
     try {
       const charList = await window.electronAPI?.invoke('character:list') as Array<Record<string, unknown>> | null
       const charConfig = charList?.find(c => c.id === actualCharId)
@@ -169,7 +170,11 @@ export const useChat = (): {
         if (charConfig.apiKey) apiKey = charConfig.apiKey as string
         if (charConfig.baseUrl) baseUrl = charConfig.baseUrl as string
       }
-    } catch { /* ignore */ }
+    } catch (error) {
+      // 读不到角色配置时不能用默认 key 盲发，否则用户只会看到误导性的 401。
+      configError = '角色配置读取失败，请检查角色设置后重试'
+      console.warn('[chat] character:list failed:', error)
+    }
 
     // 更新聊天列表的 lastMessage 为用户消息
     updateLastMessage(charId, content.length > 20 ? content.slice(0, 20) + '...' : content)
@@ -212,6 +217,14 @@ export const useChat = (): {
     })
     assistantIdRef.current = assistantId
 
+    if (configError) {
+      updateMessage(assistantId, { content: configError, status: 'error', error: configError })
+      updateLastMessage(charId, configError)
+      setLoading(false)
+      assistantIdRef.current = null
+      return
+    }
+
     try {
       // 读取角色的人设（从后端 config.yaml）
       let persona = ''
@@ -219,7 +232,10 @@ export const useChat = (): {
         const charList = await window.electronAPI?.invoke('character:list') as Array<Record<string, unknown>> | null
         const charConfig = charList?.find(c => c.id === charId)
         if (charConfig?.persona) persona = charConfig.persona as string
-      } catch { /* ignore */ }
+      } catch (error) {
+        // 人设缺失只影响 prompt 质量，记录后继续；不会再静默吞掉。
+        console.warn('[chat] persona load failed:', error)
+      }
 
       const result = await window.electronAPI?.invoke('chat:send', {
         content,

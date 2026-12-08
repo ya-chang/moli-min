@@ -172,11 +172,19 @@ npm run tauri build -- --bundles msi
 | `src/renderer/main.tsx` | 生产包启动 5 秒后静默检查一次；dev 模式不触发 |
 | `tsconfig.json` | 排除 `src/main`、`src/preload` 旧 Electron 源码；加入 `vite/client` 类型（npm 裁剪掉 electron 类型后的必要修正） |
 
-### 发布前必须替换的占位值
+### 当前更新端点（1.0.3 起）
 
-当前实际部署形态：`tauri.conf.json` 的 `endpoints` 为 `http://127.0.0.1:8765/latest.json`，配合 `dangerousInsecureTransportProtocol: true`，只对**本机回环地址**生效。归档目录 `C:\Users\admin\Desktop\Moli安装包\` 内含 `Moli-Setup-<版本>_x64-setup.exe`、同名 `.sig` 与 `latest.json`；在该目录执行 `python -m http.server 8765 --bind 127.0.0.1` 即可用 `启动更新服务器.bat` 做本机端到端验证。
+`src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints` 为：
 
-正式上线部署步骤：① 用 `release.bat patch|minor|major` 递增版本、签名构建并把产物按版本归档；② 用 `tmp/make-latest-json.js` 重新生成 `latest.json`，把 `url` 指向对外 HTTPS 地址；③ 把归档目录整体托管到 HTTPS 静态站点（Nginx / OSS / CDN 均可），保证 `latest.json`、`.exe`、`.sig` 三者同目录且可被匿名 GET；④ 将 `tauri.conf.json` 的 `endpoints` 改为 `https://<你的域名>/latest.json`，并删除 `dangerousInsecureTransportProtocol`；⑤ 无新版本时服务端返回 `204 No Content`。可用变量：`{{target}}`（windows/linux/darwin）、`{{arch}}`（x86_64/aarch64/i686/armv7）、`{{current_version}}`。
+```text
+https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json
+```
+
+`dangerousInsecureTransportProtocol` 已删除，端点走 HTTPS。仓库本身就是静态托管：根目录 `latest.json` 由 `scripts/make-latest-json.js` 生成，其中 `url` 指向 GitHub Release 的 `Moli-Setup-<版本>.exe`；安装包与 `.sig` 上传为该 Release 的 asset。发布新版本时把新的 `latest.json` 提交到 `main`，客户端 5 秒后静默检查即可发现新版本。
+
+本机回环验证仍可用：归档目录 `C:\Users\admin\Desktop\Moli安装包\` 内执行 `python -m http.server 8765 --bind 127.0.0.1`，把端点临时改回 `http://127.0.0.1:8765/latest.json` 做端到端验证；验证完必须改回 HTTPS 端点。
+
+换用自己的部署地址时：① 用 `release.bat patch|minor|major` 递增版本、签名构建并归档；② 用 `node scripts/make-latest-json.js src-tauri/tauri.conf.json <归档目录> <版本> <对外HTTPS目录>` 生成清单；③ 把 `latest.json`、`.exe`、`.sig` 三者放到同一可匿名 GET 的 HTTPS 目录（Nginx / OSS / CDN / GitHub Pages 均可）；④ 把 `endpoints` 改为 `https://<你的域名>/latest.json`。动态端点在无新版本时返回 `204 No Content`；静态清单版本号与当前版本相同即视为无更新。可用变量：`{{target}}`（windows/linux/darwin）、`{{arch}}`（x86_64/aarch64/i686/armv7）、`{{current_version}}`。
 
 ### 密钥
 

@@ -64,3 +64,60 @@ npm run typecheck && npm run build:renderer
 export PATH="/c/Users/admin/.cargo/bin:/c/Users/admin/Desktop/moli/moli-min/src-tauri/.cargo/toolchain/bin:$PATH"
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
+
+## 6. 2026-12-08 独立审计修复的回滚（P1 两项）
+
+审计发现两个跨角色数据流缺陷并已修复，备份在 `tmp/audit-fix-backup/`：
+
+- `chatStore.ts`（原件 + `chatStore.ts.diff`）：按角色分别挂起延迟保存；`updateMessage` 按消息 id 找归属角色。
+- `useChat.ts`（原件 + `useChat.ts.diff`）：`handleChunk` 的 replace / 累积 / lastMessage 三条路径都写回归属角色。
+- `chatStore-audit-regression.test.ts`（新增文件 + 对应 diff）：3 条回归测试。
+- `BASELINE_HASHES.txt`：两个被修改文件的开工前 SHA-256。
+
+一键回滚：
+
+```bash
+cd C:/Users/admin/Desktop/moli/moli-min
+cp tmp/audit-fix-backup/chatStore.ts src/renderer/stores/chatStore.ts
+cp tmp/audit-fix-backup/useChat.ts src/renderer/hooks/useChat.ts
+rm src/renderer/__tests__/chatStore-audit-regression.test.ts   # 单个已确认文件，勿用通配符
+sha256sum -c tmp/audit-fix-backup/BASELINE_HASHES.txt          # 两条均应为 OK
+npm run test && npm run typecheck && npm run build:renderer
+```
+
+修复前回归证据：`tmp/audit-regression-before.log`（2 failed）；修复后：`tmp/audit-regression-after3.log`（3 passed）；全量前端复验：`tmp/audit-vitest-after.log`（38/38）。
+
+## 7. 2026-12-08 P2 修复与 1.0.3 发布的回滚
+
+备份在 `tmp/audit-p2-backup/`，含 8 个被修改文件的原件、`BASELINE_HASHES.txt`、对应 `*.diff`，以及新增 `latest.json` / `global-css-focus.test.ts` 的 diff。
+
+改动范围：
+
+- `src/renderer/styles/global.css`：追加高特异性 `:focus-visible` 恢复规则。
+- `src/renderer/hooks/useChat.ts`：角色配置读取失败改为记录警告 + 在气泡上提示，不再静默盲发。
+- `TEST_REPORT.md` / `README.md` / `CHANGELOG.md` / `docs/MOLI-DEV-DOC.md` / `ACCEPTANCE.md`：把结论、端点、版本刷新到 1.0.3。
+- `src-tauri/tauri.conf.json` / `package.json` / `src-tauri/Cargo.toml` / `src-tauri/Cargo.lock`：版本 1.0.3；更新端点改为 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json`，删除 `dangerousInsecureTransportProtocol`。
+- 新增仓库根 `latest.json`，`src/renderer/__tests__/global-css-focus.test.ts`，以及 `chatStore-audit-regression.test.ts` 的第 4 条用例。
+
+一键回滚到 1.0.2：
+
+```bash
+cd C:/Users/admin/Desktop/moli/moli-min
+cp tmp/audit-p2-backup/global.css src/renderer/styles/global.css
+cp tmp/audit-p2-backup/useChat.ts src/renderer/hooks/useChat.ts
+cp tmp/audit-p2-backup/TEST_REPORT.md TEST_REPORT.md
+cp tmp/audit-p2-backup/tauri.conf.json src-tauri/tauri.conf.json
+cp tmp/audit-p2-backup/package.json package.json
+cp tmp/audit-p2-backup/Cargo.toml src-tauri/Cargo.toml
+cp tmp/audit-p2-backup/Cargo.lock src-tauri/Cargo.lock
+cp tmp/audit-p2-backup/CHANGELOG.md CHANGELOG.md
+cp tmp/audit-p2-backup/README.md README.md
+cp tmp/audit-p2-backup/chatStore-audit-regression.test.ts src/renderer/__tests__/chatStore-audit-regression.test.ts
+rm src/renderer/__tests__/global-css-focus.test.ts latest.json   # 两个已确认文件，勿用通配符
+sha256sum -c tmp/audit-p2-backup/BASELINE_HASHES.txt
+npm run test && npm run typecheck && npm run build:renderer
+```
+
+`README.md` / `CHANGELOG.md` / `docs/MOLI-DEV-DOC.md` / `ACCEPTANCE.md` 在 P2 轮又被文档同步修改，原件只在 `tmp/audit-p2-backup/` 中保存了 README / CHANGELOG；其余两文件的 1.0.2 状态可从提交 `213bfce` 用 `git show 213bfce:<path>` 取回。
+
+发行物：1.0.3 安装包在 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.3.exe`（SHA-256 `c4b7b92db7edb2b6e7e28d4edafd85baec3a03d4e6ff6c39216d8d40b27a1543`），签名同名 `.sig`。回滚程序版本时双击历史安装包覆盖即可，应用数据保留。

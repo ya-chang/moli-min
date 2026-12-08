@@ -2,9 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.3] - 2026-12-08
+
+Audit follow-up release. Two P1 data-flow defects and four P2 findings from the independent audit are fixed.
+
+### Fixed
+
+- Cross-character delayed save: `chatStore.ts` kept a single pending-save slot, so switching characters within 500 ms dropped the previous character's unsaved messages. Pending saves are now keyed by character and all are flushed.
+- Streaming chunk after character switch: `handleChunk` wrote the reply into the currently selected character. Messages are now routed back to the owning character via `findMessageCharacter(id)`.
+- Keyboard focus: a later `:focus-visible` rule restores the neutral focus ring that the mouse-focus `outline: none !important` rule was overriding.
+- Character config read failures are logged and surfaced to the user instead of being swallowed and silently falling back to a default API key.
+
+### Changed
+
+- Auto-update endpoint now uses HTTPS: `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json`; `dangerousInsecureTransportProtocol` removed.
+- `TEST_REPORT.md` corrected to the measured 70 Rust / 40 vitest results and version 1.0.3.
+
 ## [1.0.2] - 2026-12-08
 
-Ungoing cleanup release: removed two deferred subsystems and fixed focus/interaction polish.
+Ongoing cleanup release: removed two deferred subsystems and fixed focus/interaction polish.
 
 ### Removed
 
@@ -56,6 +72,8 @@ React UI and conversation pipeline from the upstream project.
 - Only 2 of the 15 backend subsystems are implemented (memory, emotion). `knowledge` and its data structures remain deferred by design; the other 12 remain interface stubs with call sites preserved in the conversation engine.
 - Frontend UI for music, plugins, emoji, TTS, notification center and the upstream standalone character selector page is not ported.
 - Windows x86_64 only; WebView2 Runtime required.
-- Auto-update endpoint still points to localhost for verification. This release is distributed via repository release assets; users upgrade by downloading and re-running the installer.
+- Auto-update requires the `latest.json` asset in the repository root and the installer/.sig assets in the GitHub Release; until those are published, users upgrade by re-running the installer.
 
-[1.0.0]: https://github.com/ya-chang/moli/releases/tag/v1.0.0
+[1.0.3]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.3
+[1.0.2]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.2
+[1.0.0]: https://github.com/ya-chang/moli-min/releases/tag/v1.0.0

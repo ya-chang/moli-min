@@ -108,14 +108,15 @@ GUI 复核动作：真机走一遍新建→切换→删除确认，确认 `chara
 
 **结论：PASS（1.0 采用仓库 Release 分发，自动更新端点不在本次上线范围）**
 
-证据（`acceptance.log` 第 12 段 + `tmp/nsis-build.log`）：`C:\Users\admin\Desktop\Moli安装包\latest.json` 与 `Moli-Setup-0.1.2*.exe` 存在；`tauri.conf.json` 的 `plugins.updater.endpoints` 指向 `http://127.0.0.1:8765/latest.json`，`createUpdaterArtifacts: true`，`requireSignedVersion: true`。本轮签名 NSIS 构建 exit 0：`Moli Min_0.1.2_x64-setup.exe`（6.79 MiB）+ 同名 `.sig` 已生成。
+证据（`acceptance.log` 第 12 段 + `tmp/build-1.0.3.log`）：`C:\Users\admin\Desktop\Moli安装包\latest.json` 与 `Moli-Setup-1.0.3.exe` 存在；`tauri.conf.json` 的 `plugins.updater.endpoints` 指向 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json`，`dangerousInsecureTransportProtocol` 已删除，`createUpdaterArtifacts: true`，`requireSignedVersion: true`。1.0.3 签名 NSIS 构建 exit 0：`Moli Min_1.0.3_x64-setup.exe`（6.79 MiB）+ 同名 `.sig` 已生成；仓库根 `latest.json` 已生成，推送到 `main` 后端点可达。
 
 端到端复核命令（发布前在有网环境执行）：
 
 ```bash
 cd "C:/Users/admin/Desktop/Moli安装包"
 python -m http.server 8765 --bind 127.0.0.1
-# 另一个终端启动 0.1.2 安装包，生产包 5 秒后静默 check，确认下载→安装→版本号递增
+# 另一个终端启动 1.0.3 安装包，生产包 5 秒后静默 check，确认下载→安装→版本号递增
+# 正式验证需先把仓库根 latest.json 推送到 main，并上传 v1.0.3 Release 的 exe/sig asset
 ```
 
 按 1.0 上线决策，发布包放在仓库 Release，用户手动下载安装，不依赖自动更新；`dangerousInsecureTransportProtocol` 仅用于本机回环验证。将来启用自动更新时，再把端点改为 HTTPS 并去掉该开关，详见 README「发布前必须替换的占位值」。

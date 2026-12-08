@@ -2,7 +2,7 @@
 
 执行时间：2026-12-07 22:37–22:55（GMT+8）
 工作目录：`C:/Users/admin/Desktop/moli/moli-min`
-版本：package.json / tauri.conf.json 均为 0.1.2，identifier `com.moli.min`
+版本：package.json / tauri.conf.json / Cargo.toml 均为 1.0.3，identifier `com.moli.min`
 原则：只加测试与工程配置，不改产品代码；所有改动先备份到 `tmp/testing-backup/`。
 
 ---
@@ -16,7 +16,7 @@
 | 前端测试 | 零 | 4 个测试文件 / vitest | 本次新增 |
 | CI / .gitignore | 无 | 无 | 本次新增 |
 
-失败根因：`EmotionStub::process_message` 内部调用 `process_message_local`（用 `Utc::now()`），而该用例把 `last_interaction` 固定为 `2026-12-07T12:00:00Z`。当前 UTC 已过 14:00，沉默 >120 分钟惩罚使 `sadness` 由 10+5=15 变为 10+5+2=17，断言失败。该用例每天北京时间 22:00 之后必失败，属于产品测试代码问题；按硬边界未修改。
+失败根因：`EmotionStub::process_message` 内部调用 `process_message_local`（用 `Utc::now()`），而该用例把 `last_interaction` 固定为 `2026-12-07T12:00:00Z`。当前 UTC 已过 14:00，沉默 >120 分钟惩罚使 `sadness` 由 10+5=15 变为 10+5+2=17，断言失败。该用例每天北京时间 22:00 之后必失败，属于产品测试代码问题；1.0.2 已改为 `emotion_at(&base, "trait", Utc::now())` 消除时间依赖，1.0.3 串行全量复验通过。
 
 ## 1. 后端测试（Rust）
 
@@ -83,11 +83,11 @@ npm run build:renderer
 
 | 项 | 结果 |
 |---|---|
-| vitest | **35/35 通过**（4 个测试文件） |
+| vitest | **40/40 通过**（6 个测试文件） |
 | typecheck | exit 0 |
-| build:renderer | exit 0，88 模块，330.00 kB / gzip 99.16 kB |
+| build:renderer | exit 0 |
 
-日志：`tmp/vitest-fourth.log`、`tmp/typecheck.log`、`tmp/build-renderer.log`。
+日志：`tmp/p2-vitest.log`、`tmp/p2-typecheck.log`、`tmp/audit-build-after.log`。新增 5 条用例：3 条 P1 跨角色数据流回归、1 条焦点环 CSS 回归、1 条角色配置空 catch 回归。
 
 ### 2.3 覆盖明细
 
@@ -98,7 +98,7 @@ npm run build:renderer
 
 ### 2.4 覆盖率
 
-总体 **67.21%**（59937/89177 bytes，V8 执行区间口径）。报告：`coverage/coverage.txt`、`coverage/index.html`、`coverage/coverage-summary.json`、`coverage/vitest-results.json`。
+总体 **71.77%**（70723/98545 bytes，V8 执行区间口径）。报告：`coverage/coverage.txt`、`coverage/index.html`、`coverage/coverage-summary.json`、`coverage/vitest-results.json`；采集日志 `tmp/p2-coverage.log`。
 
 覆盖率实现：`scripts/coverage.mjs` 通过 `NODE_V8_COVERAGE` 采集 V8 区间，按边界切段取最内层计数汇总，**未引入第 4 个 npm 依赖**。
 
@@ -136,16 +136,18 @@ export CARGO_TARGET_DIR="D:/moli-cargo-target"
 npm run tauri build -- --bundles nsis
 ```
 
-实测结果：**exit 0**。产物 `D:/moli-cargo-target/x86_64-pc-windows-gnu/release/bundle/nsis/Moli Min_0.1.2_x64-setup.exe`（6.79 MiB）与同名 `.sig` 均已生成；日志 `tmp/nsis-build.log`。
+实测结果：**exit 0**。产物 `D:/moli-cargo-target/x86_64-pc-windows-gnu/release/bundle/nsis/Moli Min_1.0.3_x64-setup.exe`（6.79 MiB）与同名 `.sig` 均已生成；日志 `tmp/build-1.0.3.log`。
 
 ```text
 Finished 1 bundle at:
-  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_0.1.2_x64-setup.exe (6.79 MiB)
+  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_1.0.3_x64-setup.exe (6.79 MiB)
 Finished 1 updater signature at:
-  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_0.1.2_x64-setup.exe.sig
+  D:\moli-cargo-target\x86_64-pc-windows-gnu\release\bundle\nsis\Moli Min_1.0.3_x64-setup.exe.sig
 ```
 
-Cargo.toml 内部 package version 仍为 0.1.0（历史遗留），bundle 版本由 `tauri.conf.json` 的 0.1.2 决定，产物文件名正确。
+已归档到 `C:\Users\admin\Desktop\Moli安装包\Moli-Setup-1.0.3.exe` 与同名 `.sig`，SHA-256 `c4b7b92db7edb2b6e7e28d4edafd85baec3a03d4e6ff6c39216d8d40b27a1543`，与构建产物逐字节一致。仓库根目录 `latest.json` 已生成，`url` 指向 `https://github.com/ya-chang/moli-min/releases/download/v1.0.3/Moli-Setup-1.0.3.exe`。三处版本源一致（package.json / tauri.conf.json / Cargo.toml 均为 1.0.3）。
+
+更新端点已改为 `https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json`，`dangerousInsecureTransportProtocol` 已删除；该端点在 `latest.json` 推送到 `main` 后才真正可达。
 
 ## 6. 已知设计取舍（未当作 bug 修复）
 
@@ -158,10 +160,11 @@ Cargo.toml 内部 package version 仍为 0.1.0（历史遗留），bundle 版本
 
 | 门槛 | 状态 | 说明 |
 |---|---|---|
-| cargo test 全过且数量 ≥ 42 | **FAIL** | 数量 42 达标，但 1 个基线时间依赖用例失败；产品测试代码按硬边界未改 |
+| cargo test 全过且数量 ≥ 42 | PASS | 串行 70/70（42 + 12 + 4 + 12），时间依赖用例已修；`tmp/p2-cargo.log` |
 | 新增后端测试全过 | PASS | 28/28 |
-| vitest 全过且产出覆盖率 | PASS | 35/35，覆盖率随新增断言更新 |
-| typecheck / build:renderer exit 0 | PASS | 均 exit 0 |
-| 签名 NSIS 构建 exit 0 | PASS | 6.79 MiB setup.exe + .sig，`tmp/nsis-build.log` |
+| vitest 全过且产出覆盖率 | PASS | 40/40，覆盖率 71.77%；`tmp/p2-vitest.log`、`tmp/p2-coverage.log` |
+| typecheck / build:renderer exit 0 | PASS | 均 exit 0；`tmp/p2-typecheck.log`、`tmp/audit-build-after.log` |
+| 签名 NSIS 构建 exit 0 | PASS | 6.79 MiB setup.exe + .sig，`tmp/build-1.0.3.log` |
 | ACCEPTANCE.md 每项有结论和证据 | PASS | 8 项均有 PASS + 日志路径 |
 | 敏感文件不进入 git | PASS | git status --ignored 已验证 |
+| 更新端点为 HTTPS 且可达 | 待发布 | 配置已改为 raw.githubusercontent.com，`latest.json` 推送到 `main` 后可达 |

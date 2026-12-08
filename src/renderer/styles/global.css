@@ -221,6 +221,23 @@ select:focus-visible {
   outline-offset: 1px;
 }
 
+/* 鼠标点击的 :focus 规则里有 outline:none !important；这里用同等特异性 + 后置顺序
+   恢复键盘焦点可见性，避免 [class*="__input"]:focus 的 (0,2,0) 压掉上面的 (0,1,1) */
+input[type="text"]:focus-visible,
+input[type="search"]:focus-visible,
+input:not([type]):focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[class*="__input"]:focus-visible,
+[class*="__textarea"]:focus-visible,
+[class*="-input"]:focus-visible,
+[class*="__search"]:focus-visible,
+.create-input:focus-visible,
+.create-textarea:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px !important;
+}
+
 /* 减少动画偏好：尊重系统设置 */
 @media (prefers-reduced-motion: reduce) {
   *,

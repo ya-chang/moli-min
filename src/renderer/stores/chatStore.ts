@@ -20,34 +20,32 @@ type AddMessageInput = Omit<Message, 'id' | 'timestamp' | 'status' | 'characterI
   metadata?: Record<string, unknown>
 }
 
-// 延迟保存 — 避免每条消息都写文件
+// 延迟保存 — 避免每条消息都写文件。
+// 按角色分别挂起：切角色时不能覆盖上一个角色尚未落盘的消息。
 let saveTimer: ReturnType<typeof setTimeout> | null = null
-let pendingSave: { characterId: string; messages: Message[] } | null = null
+const pendingSaves = new Map<string, Message[]>()
+
+const flushAllPending = (): void => {
+  for (const [characterId, messages] of pendingSaves) {
+    window.electronAPI?.invoke('chat:history', { characterId, messages })
+  }
+  pendingSaves.clear()
+}
 
 const debouncedSave = (characterId: string, messages: Message[]): void => {
-  pendingSave = { characterId, messages }
+  pendingSaves.set(characterId, messages)
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
-    if (pendingSave) {
-      window.electronAPI?.invoke('chat:history', {
-        characterId: pendingSave.characterId,
-        messages: pendingSave.messages
-      })
-      pendingSave = null
-    }
+    saveTimer = null
+    flushAllPending()
   }, 500)
 }
 
-// 立即保存待写入的消息（退出时调用）
+// 立即保存所有待写入的消息（退出时调用）
 const flushPendingSave = (): void => {
   if (saveTimer) clearTimeout(saveTimer)
-  if (pendingSave) {
-    window.electronAPI?.invoke('chat:history', {
-      characterId: pendingSave.characterId,
-      messages: pendingSave.messages
-    })
-    pendingSave = null
-  }
+  saveTimer = null
+  flushAllPending()
 }
 
 // 退出前立即保存
@@ -64,6 +62,7 @@ interface ChatState {
   setCurrentCharacter: (characterId: string) => void
   loadCharacterMessages: (characterId: string) => Promise<void>
   addMessage: (msg: AddMessageInput) => string
+  findMessageCharacter: (id: string) => string | undefined
   updateMessage: (id: string, updates: Partial<Message>, targetCharacterId?: string) => void
   setLoading: (loading: boolean) => void
   deleteMessages: (ids: string[]) => void
@@ -144,9 +143,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
     return id
   },
 
+  findMessageCharacter: (id) => {
+    const state = get()
+    return Object.entries(state.messagesByCharacter)
+      .find(([, list]) => list.some((m) => m.id === id))?.[0]
+  },
+
   updateMessage: (id, updates, targetCharacterId?) => {
     const state = get()
-    const characterId = targetCharacterId || state.currentCharacterId || 'default'
+    // 流式 chunk 可能晚于用户切角色到达；按消息 id 找到真正的归属角色，避免串台。
+    const characterId = targetCharacterId
+      || Object.entries(state.messagesByCharacter).find(([, list]) => list.some((m) => m.id === id))?.[0]
+      || state.currentCharacterId
+      || 'default'
 
     const characterMessages = state.messagesByCharacter[characterId] || []
     const updatedMessages = characterMessages.map((m) =>
