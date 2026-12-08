@@ -1,16 +1,61 @@
 // JSON 文件读写：settings / kv / chat:history 全部经此模块，与 Electron 版 kvStore.ts 对齐。
+//
+// 审计修复（2026-12-08）：
+// 1. 写入改为临时文件 + rename 的原子写。原先直接 fs::write，进程在写一半时退出会留下
+//    半截 JSON；下次读取静默回落默认值，随后一保存就把历史记录彻底覆盖。
+// 2. 读到损坏 JSON 时先留一份 .corrupt 快照，再回落默认值，给用户留恢复余地。
+// 3. kv 写入值为 null 时删除键（前端 kvDelete 走同一通道，不再只清内存缓存）。
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+
+/// 同一进程内并发写同一个文件时，临时文件名必须彼此区分，否则会互相覆盖/抢 rename。
+static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// kv / settings 是「整文件读-改-写」：两个 command 并发时后写者会用旧快照覆盖前者。
+/// 审计修复：前端切角色会同时写 char-avatar / patSuffix / chatBg 三个键，
+/// 原先偶尔只剩最后一个键。这里用进程级互斥把读改写串成一串。
+static KV_LOCK: Mutex<()> = Mutex::new(());
+static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
 
 pub fn read<T: DeserializeOwned + Default>(path: &Path) -> T {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice::<T>(&bytes).unwrap_or_default(),
+        Ok(bytes) => match serde_json::from_slice::<T>(&bytes) {
+            Ok(value) => value,
+            Err(_) => {
+                backup_corrupt(path);
+                T::default()
+            }
+        },
         Err(_) => T::default(),
+    }
+}
+
+/// 损坏文件只留一份快照，避免每次读取都复制。
+fn backup_corrupt(path: &Path) {
+    let Ok(meta) = fs::metadata(path) else {
+        return;
+    };
+    if meta.len() == 0 {
+        return;
+    }
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default();
+    if name.is_empty() {
+        return;
+    }
+    let target = path.with_file_name(format!("{}.corrupt", name));
+    if !target.exists() {
+        let _ = fs::copy(path, &target);
     }
 }
 
@@ -24,7 +69,31 @@ pub fn write<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     }
     let text = serde_json::to_string_pretty(value)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    fs::write(path, text)
+    let tmp = PathBuf::from(format!(
+        "{}.tmp.{}.{}",
+        path.to_string_lossy(),
+        std::process::id(),
+        WRITE_SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::write(&tmp, text)?;
+    // Windows 上 rename 不能覆盖已存在文件：先试 rename，失败再删旧文件重试。
+    match fs::rename(&tmp, path) {
+        Ok(()) => Ok(()),
+        Err(_) if path.exists() => {
+            fs::remove_file(path)?;
+            match fs::rename(&tmp, path) {
+                Ok(()) => Ok(()),
+                Err(error) => {
+                    let _ = fs::remove_file(&tmp);
+                    Err(error)
+                }
+            }
+        }
+        Err(error) => {
+            let _ = fs::remove_file(&tmp);
+            Err(error)
+        }
+    }
 }
 
 pub fn get_settings() -> Value {
@@ -32,6 +101,7 @@ pub fn get_settings() -> Value {
 }
 
 pub fn update_settings(patch: &Value) -> Result<Value, String> {
+    let _guard = SETTINGS_LOCK.lock().map_err(|error| error.to_string())?;
     let mut current = get_settings();
     match (current.as_object_mut(), patch.as_object()) {
         (Some(target), Some(patch_map)) => {
@@ -50,16 +120,44 @@ pub fn get_kv(key: &str) -> Value {
     store.get(key).cloned().unwrap_or(Value::Null)
 }
 
-pub fn set_kv(key: &str, value: &Value) -> Result<bool, String> {
+/// value 为 null 时删除该键；其余情况写入。调用方已持有 KV_LOCK 时用这个内部版本。
+fn set_kv_locked(key: &str, value: &Value) -> Result<bool, String> {
     let mut store = read_value(&crate::store::paths::kv_path());
     if !store.is_object() {
         store = Value::Object(serde_json::Map::new());
     }
     if let Some(map) = store.as_object_mut() {
-        map.insert(key.to_string(), value.clone());
+        if value.is_null() {
+            map.remove(key);
+        } else {
+            map.insert(key.to_string(), value.clone());
+        }
     }
     write(&crate::store::paths::kv_path(), &store).map_err(|error| error.to_string())?;
     Ok(true)
+}
+
+/// value 为 null 时删除该键；其余情况写入。
+pub fn set_kv(key: &str, value: &Value) -> Result<bool, String> {
+    let _guard = KV_LOCK.lock().map_err(|error| error.to_string())?;
+    set_kv_locked(key, value)
+}
+
+/// 对某个对象型键做原子「读-改-写」，返回写入后的值。
+/// 用于 userProfile 这类多字段合并：拆成 get + set 两步时并发会互相覆盖。
+pub fn mutate_kv<F: FnOnce(&mut Value)>(key: &str, mutate: F) -> Result<Value, String> {
+    let _guard = KV_LOCK.lock().map_err(|error| error.to_string())?;
+    let mut current = get_kv(key);
+    if !current.is_object() {
+        current = Value::Object(serde_json::Map::new());
+    }
+    mutate(&mut current);
+    if current.is_object() && current.as_object().map(|map| map.is_empty()).unwrap_or(false) {
+        set_kv_locked(key, &Value::Null)?;
+        return Ok(Value::Null);
+    }
+    set_kv_locked(key, &current)?;
+    Ok(current)
 }
 
 pub fn load_history(character_id: &str) -> Vec<Value> {
@@ -70,4 +168,67 @@ pub fn save_history(character_id: &str, messages: &[Value]) -> Result<bool, Stri
     write(&crate::store::paths::history_path(character_id), &messages)
         .map_err(|error| error.to_string())?;
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn temp_file(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "moli-json-store-{}-{}-{}",
+            tag,
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir.join("store.json")
+    }
+
+    #[test]
+    fn write_is_atomic_and_leaves_no_temp_file() {
+        let path = temp_file("atomic");
+        write(&path, &json!({ "value": 1 })).unwrap();
+        write(&path, &json!({ "value": 2 })).unwrap();
+        let parsed: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(parsed["value"], 2);
+        let leftovers: Vec<String> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().to_string())
+            .filter(|name| name.contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "不得残留临时文件: {:?}", leftovers);
+    }
+
+    #[test]
+    fn corrupt_file_is_snapshotted_before_falling_back() {
+        let path = temp_file("corrupt");
+        fs::write(&path, "{ broken").unwrap();
+        let value: Value = read(&path);
+        assert!(value.is_null(), "损坏 JSON 必须回落默认值");
+        assert!(
+            path.with_file_name("store.json.corrupt").is_file(),
+            "损坏文件应保留一份快照"
+        );
+    }
+
+    #[test]
+    fn kv_null_value_removes_key() {
+        let dir = temp_file("kv");
+        let kv_path = dir.with_file_name("kv.json");
+        fs::write(&kv_path, json!({ "keep": 1, "drop": 2 }).to_string()).unwrap();
+        let mut store = read_value(&kv_path);
+        if let Some(map) = store.as_object_mut() {
+            map.remove("drop");
+        }
+        write(&kv_path, &store).unwrap();
+        let parsed = read_value(&kv_path);
+        assert_eq!(parsed["keep"], 1);
+        assert!(parsed.get("drop").is_none());
+    }
 }

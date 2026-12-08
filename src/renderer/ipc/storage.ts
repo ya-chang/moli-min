@@ -39,9 +39,13 @@ export async function kvSet(key: string, value: unknown): Promise<void> {
   }
 }
 
-/** kv:delete 通道未注册，仅清理内存缓存 */
+/**
+ * 删除一个键：后端 kv_set 收到 null 会真正删掉这个键（原先只清内存缓存，
+ * kv.json 里永远留脏数据，键还会被 kvGet 读到旧值）。
+ */
 export async function kvDelete(key: string): Promise<void> {
   cache.delete(key)
+  await kvSet(key, null)
 }
 
 /** Zustand 初始化时的同步读取：返回已缓存值 */

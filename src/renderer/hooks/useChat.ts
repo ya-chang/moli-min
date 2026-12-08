@@ -11,8 +11,15 @@ import type { Message } from '../stores/chatStore'
 // 模块级去重：记录已处理的 chunkId，防止 StrictMode 重复处理
 const processedChunkIds = new Set<string>()
 
+// 判断一段重复单元是否只是「同一个字重复」——「哈哈哈哈」「嗯嗯嗯」是正常语气，
+// 不能被当成模型复读删掉。
+const isSameCharRun = (text: string): boolean => {
+  const chars = Array.from(text)
+  return chars.length > 0 && chars.every((ch) => ch === chars[0])
+}
+
 // 去除重复片段 — 支持空格分隔、标点分隔、连续重复
-const deduplicateText = (text: string): string => {
+export const deduplicateText = (text: string): string => {
   if (!text || text.length < 4) return text
   
   let result = text
@@ -23,8 +30,11 @@ const deduplicateText = (text: string): string => {
   // 2. 标点分隔的重复（如 "xxx、xxx、"）
   result = result.replace(/(.{2,80}?)([。！？.!?\~～…，,、；;：:"""''「」『』【】《》〈〉（）()〔〕\[\]{}])\1\2/g, '$1$2')
   
-  // 3. 连续重复（如表情符号 "(xxx)(xxx)"）
-  result = result.replace(/(.{2,40}?)\1+/g, '$1')
+  // 3. 连续重复（如表情符号 "(xxx)(xxx)"）。
+  // 审计修复：原先会把「哈哈哈哈」压成「哈哈」，笑声被吞掉一半。
+  result = result.replace(/(.{2,40}?)\1+/g, (match, unit: string) =>
+    isSameCharRun(unit) ? match : unit
+  )
   
   // 递归处理多层重复
   if (result.length < text.length) {
@@ -41,10 +51,29 @@ const DEFAULT_CHAR = {
   model: 'deepseek-v4-flash'
 }
 
+/**
+ * 拼装发给模型的历史。
+ * - 丢掉报错气泡：错误文案不是 AI 说过的话，带上去会污染上下文；
+ * - 丢掉拍一拍 / 表情 / 红包：这些是本地事件，正文只是占位符；
+ * - 系统事件统一按 user 处理（引擎侧也会再兜一次）。
+ */
+function buildHistory(list: Message[]): Array<{ role: 'user' | 'assistant'; content: string }> {
+  return list
+    .slice(-20)
+    .filter((message) => message.status !== 'error')
+    .filter((message) => !message.type || message.type === 'text')
+    .filter((message) => (message.content || '').trim().length > 0)
+    .map((message) => ({
+      role: message.role === 'assistant' ? 'assistant' : 'user',
+      content: message.role === 'assistant' ? deduplicateText(message.content) : message.content
+    }))
+}
+
 export const useChat = (): {
   messages: Message[]
   isLoading: boolean
-  sendMessage: (content: string, quoteMessageId?: string) => Promise<void>
+  /** 返回 true 表示消息已被接受（调用方可以清空输入框）；false 表示被锁或发送前就失败 */
+  sendMessage: (content: string, quoteMessageId?: string) => Promise<boolean>
   sendEmojiMessage: (emojiId: string, filePath: string) => void
   clearMessages: () => void
 } => {
@@ -142,40 +171,53 @@ export const useChat = (): {
     }
   }, []) // 空依赖，只注册一次
 
-  const sendMessage = async (content: string, quoteMessageId?: string): Promise<void> => {
+  const sendMessage = async (content: string, quoteMessageId?: string): Promise<boolean> => {
     // 审计修复：用 getState() 实时读锁，不用渲染闭包里的旧 isLoading。
     // 同一帧内两次点击时闭包值都是 false，原实现会连发两条并让 chunk 串台。
-    if (!content.trim() || useChatStore.getState().isLoading) return
+    if (!content.trim() || useChatStore.getState().isLoading) return false
     // 立即同步置位，第二次调用在同一个 tick 内就能看到锁
     setLoading(true)
 
-    const charId = useChatStore.getState().currentCharacterId || DEFAULT_CHAR.id
+    // 会话 id 与 currentCharacterId 正常是同一个；以会话为准，保证人设、模型、
+    // 记忆、消息归属落在同一个角色上。
+    const charId =
+      useChatSessionStore.getState().currentSession?.id
+      || useChatStore.getState().currentCharacterId
+      || DEFAULT_CHAR.id
 
-    // 从 localStorage 读取角色的 API 配置
+    // 只拉一次角色列表，provider/model/persona 全从这里取（原先每发一条要拉两次）
     let provider = DEFAULT_CHAR.provider
     let model = DEFAULT_CHAR.model
     let apiKey = ''
     let baseUrl = ''
-
-    // 优先从当前会话获取角色 ID
-    const sessionId = useChatSessionStore.getState().currentSession?.id
-    const actualCharId = sessionId || charId
-
-    // 从后端读取角色配置（config.yaml 是 source of truth）
+    let persona = ''
     let configError = ''
+
     try {
-      const charList = await window.electronAPI?.invoke('character:list') as Array<Record<string, unknown>> | null
-      const charConfig = charList?.find(c => c.id === actualCharId)
+      const charList = (await window.electronAPI?.invoke('character:list')) as
+        | Array<Record<string, unknown>>
+        | null
+      const charConfig = charList?.find((item) => item.id === charId)
       if (charConfig) {
         if (charConfig.provider) provider = charConfig.provider as string
         if (charConfig.model) model = charConfig.model as string
         if (charConfig.apiKey) apiKey = charConfig.apiKey as string
         if (charConfig.baseUrl) baseUrl = charConfig.baseUrl as string
+        if (charConfig.persona) persona = charConfig.persona as string
       }
     } catch (error) {
       // 读不到角色配置时不能用默认 key 盲发，否则用户只会看到误导性的 401。
       configError = '角色配置读取失败，请检查角色设置后重试'
       console.warn('[chat] character:list failed:', error)
+    }
+
+    if (configError) {
+      // 不落用户消息：保留输入框内容，修好配置可以直接重发
+      const errorId = addMessage({ role: 'assistant', content: '', type: 'text', characterId: charId })
+      updateMessage(errorId, { content: configError, status: 'error', error: configError }, charId)
+      updateLastMessage(charId, configError)
+      setLoading(false)
+      return false
     }
 
     // 更新聊天列表的 lastMessage 为用户消息
@@ -185,7 +227,6 @@ export const useChat = (): {
     const quoteMeta: Record<string, unknown> | undefined = quoteMessageId
       ? (() => {
           const state = useChatStore.getState()
-          const charId = state.currentCharacterId || 'default'
           const charMessages = state.messagesByCharacter[charId] || []
           const quotedMsg = charMessages.find((m) => m.id === quoteMessageId)
           return quotedMsg && quotedMsg.content
@@ -199,48 +240,28 @@ export const useChat = (): {
       : undefined
 
     // 先取 history，再 addMessage，避免 history 包含当前用户消息
-    const rawHistory = useChatStore.getState().messages.slice(-20)
-    const history = rawHistory.map((m) => ({
-      role: m.role as 'system' | 'user' | 'assistant',
-      content: m.role === 'assistant' ? deduplicateText(m.content) : m.content
-    }))
+    const history = buildHistory(
+      useChatStore.getState().messagesByCharacter[charId]
+        || useChatStore.getState().messages
+    )
 
     addMessage({
       role: 'user',
       content,
       type: 'text',
-      metadata: quoteMeta
+      metadata: quoteMeta,
+      characterId: charId
     })
 
     const assistantId = addMessage({
       role: 'assistant',
       content: '',
-      type: 'text'
+      type: 'text',
+      characterId: charId
     })
     assistantIdRef.current = assistantId
 
-    if (configError) {
-      updateMessage(assistantId, { content: configError, status: 'error', error: configError })
-      updateLastMessage(charId, configError)
-      setLoading(false)
-      assistantIdRef.current = null
-      return
-    }
-
     try {
-      // 读取角色的人设（从后端 config.yaml）
-      let persona = ''
-      try {
-        const charList = await window.electronAPI?.invoke('character:list') as Array<Record<string, unknown>> | null
-        // 审计修复：与上方 provider/model 用同一个 actualCharId，避免
-        // currentCharacterId 与 currentSession.id 不一致时人设与模型来自不同角色
-        const charConfig = charList?.find(c => c.id === actualCharId)
-        if (charConfig?.persona) persona = charConfig.persona as string
-      } catch (error) {
-        // 人设缺失只影响 prompt 质量，记录后继续；不会再静默吞掉。
-        console.warn('[chat] persona load failed:', error)
-      }
-
       const result = await window.electronAPI?.invoke('chat:send', {
         content,
         characterId: charId,
@@ -281,7 +302,7 @@ export const useChat = (): {
           content: errorMsg,
           status: 'error',
           error: response?.error
-        })
+        }, charId)
         updateLastMessage(charId, errorMsg)
       }
     } catch (error) {
@@ -289,12 +310,13 @@ export const useChat = (): {
         content: '网络连接异常，请检查网络后重试',
         status: 'error',
         error: error instanceof Error ? error.message : '未知错误'
-      })
+      }, charId)
       updateLastMessage(charId, '网络连接异常')
     } finally {
       setLoading(false)
       assistantIdRef.current = null
     }
+    return true
   }
 
   const sendEmojiMessage = (emojiId: string, filePath: string): void => {

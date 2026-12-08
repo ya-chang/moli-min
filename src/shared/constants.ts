@@ -7,7 +7,7 @@ export const APP_NAME = '微信AI恋人'
 // 审计 1.0.6：原硬编码 '1.4.0' 是上游残留，设置面板"关于"长期显示错误版本。
 declare const __APP_VERSION__: string | undefined
 export const APP_VERSION: string =
-  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.6'
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.7'
 
 // 窗口尺寸
 export const WINDOW_WIDTH = 1200

@@ -48,6 +48,15 @@ export function ChatItem({
     <div
       className={`chat-item ${selected ? 'chat-item--selected' : ''}`}
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      aria-current={selected ? 'true' : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
     >
       <div className="chat-item__avatar">
         <div className="chat-item__avatar-img">

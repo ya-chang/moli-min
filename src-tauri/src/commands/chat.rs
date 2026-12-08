@@ -2,6 +2,7 @@
 // 流式推送事件名保持原始通道名 "chat:chunk"。
 
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Window};
 use tauri_plugin_dialog::DialogExt;
@@ -42,7 +43,11 @@ pub async fn chat_history(params: Value) -> Result<Value, String> {
         .unwrap_or("default");
     match params.get("messages") {
         Some(messages) => {
-            let values: Vec<Value> = messages.as_array().cloned().unwrap_or_default();
+            // 审计修复：messages 不是数组时原先按空数组落盘，一次参数写错就把整段历史清空。
+            let values: Vec<Value> = messages
+                .as_array()
+                .cloned()
+                .ok_or_else(|| "messages 必须是数组".to_string())?;
             json_store::save_history(character_id, &values)?;
             Ok(json!(true))
         }
@@ -118,10 +123,20 @@ async fn deliver_stream<F>(
     }
 }
 
+/// 进程级单例引擎。
+/// 审计修复：原先每次 chat_send 都 `ChatEngine::default()`，`recent_replies`（跨轮防复读）
+/// 与记忆/情感的内存索引都是全新的，导致「上一轮说过什么」永远为空，质检的重复检测形同虚设，
+/// 每条消息还要把所有 JSON 重新读一遍。
+static ENGINE: OnceLock<ChatEngine> = OnceLock::new();
+
+fn shared_engine() -> &'static ChatEngine {
+    ENGINE.get_or_init(ChatEngine::default)
+}
+
 #[tauri::command]
 pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
     let id = message_id();
-    let engine = ChatEngine::default();
+    let engine = shared_engine();
     let send_params = SendParams::from_value(&params, id.clone())?;
     let (tx, rx) = mpsc::unbounded_channel::<StreamEvent>();
     let emit_window = window.clone();

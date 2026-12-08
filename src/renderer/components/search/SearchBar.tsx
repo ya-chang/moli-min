@@ -27,12 +27,14 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
 
   useEffect(() => {
     if (visible) {
-      setTimeout(() => inputRef.current?.focus(), 100)
-    } else {
-      setKeyword('')
-      setResults([])
-      setHasSearched(false)
+      // 定时器要能取消：面板在 100ms 内被关掉时不能再抢焦点
+      const timer = setTimeout(() => inputRef.current?.focus(), 100)
+      return () => clearTimeout(timer)
     }
+    setKeyword('')
+    setResults([])
+    setHasSearched(false)
+    return undefined
   }, [visible])
 
   const handleSearch = useCallback((): void => {

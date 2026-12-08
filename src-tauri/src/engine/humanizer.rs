@@ -70,7 +70,9 @@ fn typing_multiplier(message_type: MessageType) -> f64 {
 pub fn process(content: &str, message_type: MessageType) -> Humanized {
     let mut rng = Rng::new();
 
-    if rng.next_f64() < 0.03 {
+    // 审计修复：整条回复换成单个 emoji 只在短句上做。原先不看长度，30% 概率把一段完整回答
+    // 直接吞成一个「😊」，用户提问却什么也没得到。
+    if content.chars().count() <= 20 && rng.next_f64() < 0.03 {
         return Humanized {
             content: rng.pick(EMOJIS).to_string(),
             is_emoji_only: true,

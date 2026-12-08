@@ -1,5 +1,7 @@
 # moli-min 1.0 上线前测试报告
 
+> **最新基线（2026-12-08 优化审计后）**：cargo test 串行 **81 passed**（50 lib + 3 audit + 12 commands + 12 engine + 4 concurrency）；vitest **64/64（11 文件）**；typecheck / build:renderer exit 0。明细见 `AUDIT-2026-12-08.md` 与 CHANGELOG `[Unreleased]`。
+
 > **1.0.5 增补（2026-12-08）**：六视觉标本落地 + 设置面板拖动修复。验收实测：
 > - `npm run typecheck`：exit 0
 > - `npm run test`：**72/72 通过**（9 个测试文件；原 45 + 新增 27 = settings-panel-drag 5 + specimens-motion 22）

@@ -41,15 +41,20 @@ pub async fn user_load_profile() -> Result<Value, String> {
 
 #[tauri::command]
 pub async fn user_save_profile(params: Value) -> Result<Value, String> {
-    let mut next = profile_from_kv();
-    if let Some(map) = next.as_object_mut() {
-        if let Some(avatar) = params.get("avatar").and_then(Value::as_str) {
-            map.insert("avatar".to_string(), json!(avatar));
+    // 原子合并：昵称和头像可能同时写（昵称输入框每敲一下就会保存一次），
+    // 拆成 get + set 两步时后写者会拿旧快照把前一个字段覆盖掉。
+    let saved = json_store::mutate_kv("userProfile", |profile| {
+        if !profile.is_object() {
+            *profile = json!({ "avatar": "👤", "name": "" });
         }
-        if let Some(name) = params.get("name").and_then(Value::as_str) {
-            map.insert("name".to_string(), json!(name));
+        if let Some(map) = profile.as_object_mut() {
+            if let Some(avatar) = params.get("avatar").and_then(Value::as_str) {
+                map.insert("avatar".to_string(), json!(avatar));
+            }
+            if let Some(name) = params.get("name").and_then(Value::as_str) {
+                map.insert("name".to_string(), json!(name));
+            }
         }
-    }
-    json_store::set_kv("userProfile", &next)?;
-    Ok(next)
+    })?;
+    Ok(saved)
 }

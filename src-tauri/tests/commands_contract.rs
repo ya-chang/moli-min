@@ -7,6 +7,7 @@ use moli_min_tauri_lib::commands::character::{
     character_active, character_create, character_delete, character_list, character_switch,
     character_update,
 };
+use moli_min_tauri_lib::commands::chat::chat_history;
 use moli_min_tauri_lib::commands::extra::{
     emoji_get_config, emoji_update_config, notification_clicked, notification_hidden,
     notification_settings_updated,
@@ -172,7 +173,7 @@ async fn concurrent_character_create_keeps_store_consistent() {
     }
     ids.sort();
     ids.dedup();
-    assert!(!ids.is_empty());
+    assert_eq!(ids.len(), 8, "8 次并发创建必须得到 8 个不同 id，不得被毫秒时间戳撞掉");
     let list = character_list().await.expect("list");
     for id in &ids {
         assert!(
@@ -180,12 +181,39 @@ async fn concurrent_character_create_keeps_store_consistent() {
             "每个成功创建的 id 都应可在 list 中找到"
         );
     }
-    if ids.len() < 8 {
-        eprintln!(
-            "[characterization] 8 次并发创建产生 {} 个不同 id：毫秒时间戳导致碰撞（已记录，未改产品代码）",
-            ids.len()
-        );
-    }
+}
+
+// ---------------------------------------------------------------------------
+// chat:history
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn chat_history_rejects_non_array_messages_without_wiping_history() {
+    init_test_paths();
+    let id = unique("hist-guard");
+    let messages = vec![json!({ "id": "m1", "role": "user", "content": "你好", "timestamp": 1 })];
+
+    let wrote = chat_history(json!({ "characterId": &id, "messages": messages }))
+        .await
+        .expect("正常写入");
+    assert_eq!(wrote, json!(true));
+
+    let loaded = chat_history(json!({ "characterId": &id })).await.expect("读取");
+    assert_eq!(loaded.as_array().map(|list| list.len()), Some(1));
+
+    // 审计回归：messages 不是数组时不得静默按空数组落盘
+    assert!(
+        chat_history(json!({ "characterId": &id, "messages": "oops" }))
+            .await
+            .is_err(),
+        "非数组 messages 必须返回 Err"
+    );
+    let after = chat_history(json!({ "characterId": &id })).await.expect("再次读取");
+    assert_eq!(
+        after.as_array().map(|list| list.len()),
+        Some(1),
+        "参数错误不得清空已有历史"
+    );
 }
 
 // ---------------------------------------------------------------------------

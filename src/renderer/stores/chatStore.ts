@@ -18,6 +18,29 @@ export interface Message {
 type AddMessageInput = Omit<Message, 'id' | 'timestamp' | 'status' | 'characterId'> & {
   type?: Message['type']
   metadata?: Record<string, unknown>
+  /** 显式指定归属角色；省略时落到当前聊天角色 */
+  characterId?: string
+}
+
+/**
+ * 清洗磁盘读回的消息。
+ * 审计修复：流式中途退出会把「空内容 + sending」的 assistant 占位消息一起落盘，
+ * 重启后气泡上一直转圈，看上去像 AI 永远在输入。这里直接丢掉这类残留占位。
+ */
+export function sanitizeLoadedMessages(list: Message[], characterId: string): Message[] {
+  return list
+    .filter((message) => {
+      if (!message || typeof message !== 'object') return false
+      const interrupted =
+        message.role === 'assistant' &&
+        message.status === 'sending' &&
+        !String(message.content ?? '').trim()
+      return !interrupted
+    })
+    .map((message) => ({
+      ...message,
+      characterId: message.characterId || characterId
+    }))
 }
 
 // 延迟保存 — 避免每条消息都写文件。
@@ -97,11 +120,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         data?: Message[]
       }
       if (result?.success && result.data) {
-        // 补齐 characterId（旧数据可能没有）
-        const data = result.data.map(m => ({
-          ...m,
-          characterId: m.characterId || characterId
-        }))
+        const data = sanitizeLoadedMessages(result.data, characterId)
         set((state) => ({
           messagesByCharacter: { ...state.messagesByCharacter, [characterId]: data },
           messages: state.currentCharacterId === characterId ? data : state.messages
@@ -115,7 +134,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   addMessage: (msg) => {
     const state = get()
-    const characterId = state.currentCharacterId || 'default'
+    const characterId = msg.characterId || state.currentCharacterId || 'default'
 
     const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
     const message: Message = {
@@ -135,7 +154,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     set({
       messagesByCharacter: newData,
-      messages: updatedMessages
+      // 只有当前正在看的角色才同步到 messages，避免把别的角色消息显示到当前窗口
+      ...(characterId === state.currentCharacterId ? { messages: updatedMessages } : {})
     })
 
     // 延迟保存到文件

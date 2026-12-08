@@ -1,7 +1,7 @@
 // src/renderer/components/layout/ChatWindow.tsx
 // 右侧聊天窗口 — 自动滚到底部 + 引用 + 背景 + 正在输入
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { MessageBubble } from '../chat/MessageBubble'
 import { InputArea } from '../chat/InputArea'
 import { TitleBar } from './TitleBar'
@@ -10,7 +10,7 @@ import { useChatStore } from '../../stores/chatStore'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { useChatListStore } from '../../stores/chatListStore'
-import { kvGetSync, kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
+import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
 import { EmptyChatIcon, WaveIcon } from '../icons/Icons'
 import './ChatWindow.css'
 
@@ -18,11 +18,6 @@ interface QuoteTarget {
   id: string
   content: string
 }
-
-// 虚拟滚动：只渲染可见区域 ±BUFFER 条消息
-const BUFFER = 15
-// 消息行高估算值：虚拟滚动占位与可见范围计算共用，避免三处硬编码不一致
-const MESSAGE_HEIGHT_ESTIMATE = 60
 
 export function ChatWindow(): React.JSX.Element {
   const messages = useChatStore((s) => s.messages)
@@ -35,11 +30,18 @@ export function ChatWindow(): React.JSX.Element {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isAutoScroll, setIsAutoScroll] = useState(true)
-  const [visibleRange, setVisibleRange] = useState({ start: 0, end: 50 })
   const [showSearch, setShowSearch] = useState(false)
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null)
   const [deleteMode, setDeleteMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  // 定时器统一登记，切角色 / 卸载时清掉，避免对已卸载组件 setState
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scrollFrameRef = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+    if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current)
+  }, [])
 
   // Ctrl+F 打开搜索
   useEffect(() => {
@@ -53,28 +55,18 @@ export function ChatWindow(): React.JSX.Element {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // 跳转到消息
+  // 跳转到消息：全部消息都在 DOM 里，直接滚动即可
   const handleJumpToMessage = useCallback((messageId: string): void => {
-    // 找到消息在列表中的索引
-    const msgIndex = messages.findIndex((m) => m.id === messageId)
-    if (msgIndex < 0) return
-
-    // 先调整可见范围，让目标消息可见
-    const targetStart = Math.max(0, msgIndex - 20)
-    const targetEnd = Math.min(messages.length, msgIndex + 20)
-    setVisibleRange({ start: targetStart, end: targetEnd })
-
-    // 等待DOM更新后滚动
-    setTimeout(() => {
-      setHighlightMessageId(messageId)
-      const msgElement = document.getElementById(`msg-${messageId}`)
-      if (msgElement) {
-        msgElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }
-      // 3秒后取消高亮
-      setTimeout(() => setHighlightMessageId(null), 3000)
-    }, 100)
-  }, [messages])
+    const msgElement = document.getElementById(`msg-${messageId}`)
+    if (!msgElement) return
+    setHighlightMessageId(messageId)
+    msgElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+    highlightTimerRef.current = setTimeout(() => {
+      highlightTimerRef.current = null
+      setHighlightMessageId(null)
+    }, 3000)
+  }, [])
 
   // 监听搜索跳转事件
   useEffect(() => {
@@ -88,27 +80,17 @@ export function ChatWindow(): React.JSX.Element {
     return () => window.removeEventListener('search:jumpTo', handleJump)
   }, [handleJumpToMessage])
 
-  // 虚拟滚动：计算可见范围
+  // 滚动只用来判断「是否贴着底部」：在底部才自动跟随，往上翻时不打断阅读
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-
     const handleScroll = (): void => {
       const { scrollTop, scrollHeight, clientHeight } = container
-      // 是否在底部附近（100px内）
-      const nearBottom = scrollHeight - scrollTop - clientHeight < 100
-      setIsAutoScroll(nearBottom)
-
-      // 计算可见范围（虚拟滚动优化）
-      const itemHeight = MESSAGE_HEIGHT_ESTIMATE
-      const start = Math.max(0, Math.floor(scrollTop / itemHeight) - BUFFER)
-      const end = Math.min(messages.length, Math.ceil((scrollTop + clientHeight) / itemHeight) + BUFFER)
-      setVisibleRange({ start, end })
+      setIsAutoScroll(scrollHeight - scrollTop - clientHeight < 100)
     }
-
     container.addEventListener('scroll', handleScroll, { passive: true })
     return () => container.removeEventListener('scroll', handleScroll)
-  }, [messages.length])
+  }, [])
 
   // 消息变化时自动滚到底部
   useEffect(() => {
@@ -117,63 +99,35 @@ export function ChatWindow(): React.JSX.Element {
     }
   }, [messages, isLoading, isAutoScroll])
 
-  // 表情包消息到达时强制滚到底部
-  useEffect(() => {
-    if (messages.length > 0 && messages[messages.length - 1]?.type === 'emoji') {
-      setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
-        setIsAutoScroll(true)
-      }, 50)
-    }
-  }, [messages.length])
-
-  // 切换角色时立即滚到底部
+  // 切换角色：清掉上一段会话的临时 UI 状态并回读该角色的背景/头像/拍一拍后缀
   useEffect(() => {
     setIsAutoScroll(true)
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'auto' })
-    }
-  }, [currentSession?.id])
+    setQuoteMessage(null)
+    setDeleteMode(false)
+    setSelectedIds(new Set())
+    setHighlightMessageId(null)
 
-  // 初始加载时滚到底部（消息从文件加载完成后）
-  useEffect(() => {
-    if (messages.length > 0) {
-      // 延迟一帧确保DOM渲染完成
-      requestAnimationFrame(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
-      })
-    }
-  }, [messages.length]) // 只在消息数量变化时触发
-
-  // 只渲染可见区域的消息（虚拟滚动）
-  const visibleMessages = useMemo(() => {
-    if (messages.length <= 50) return messages // 少量消息全部渲染
-    return messages.slice(visibleRange.start, visibleRange.end)
-  }, [messages, visibleRange])
-
-  // 切换角色时，加载该角色的拍一拍后缀
-  useEffect(() => {
     const charId = currentSession?.id
-    if (!charId) { setPatSuffixState('小脑袋'); return }
+    if (!charId) {
+      setPatSuffixState('小脑袋')
+      setObjectAvatar(null)
+      return
+    }
+
+    void useChatBgStore.getState().loadBg(charId)
     kvGet<string>(`patSuffix-${charId}`).then((saved) => {
       setPatSuffixState(saved || '小脑袋')
     }).catch(() => setPatSuffixState('小脑袋'))
-  }, [currentSession?.id])
-
-  const setPatSuffix = useCallback((suffix: string): void => {
-    const charId = useChatSessionStore.getState().currentSession?.id
-    if (charId) kvSetSync(`patSuffix-${charId}`, suffix)
-    setPatSuffixState(suffix)
-  }, [])
-
-  useEffect(() => {
-    const charId = currentSession?.id
-    if (!charId) { setObjectAvatar(null); return }
     kvGet<string>(`char-avatar-${charId}`).then((saved) => {
       setObjectAvatar(saved && saved.startsWith('data:image') ? saved : null)
     }).catch(() => setObjectAvatar(null))
-  }, [currentSession?.id])
 
+    if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current)
+    scrollFrameRef.current = requestAnimationFrame(() => {
+      scrollFrameRef.current = null
+      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
+    })
+  }, [currentSession?.id])
   const chatBg = currentSession?.id ? chatBgStore.getBg(currentSession.id) : '#FFFFFF'
 
   const handleQuote = useCallback((messageId: string): void => {
@@ -201,7 +155,10 @@ export function ChatWindow(): React.JSX.Element {
   }, [currentSession?.name, patSuffix])
 
   const handlePatSuffixChange = useCallback((suffix: string): void => {
-    setPatSuffix(suffix || '小脑袋')
+    const next = suffix || '小脑袋'
+    const charId = useChatSessionStore.getState().currentSession?.id
+    if (charId) kvSetSync(`patSuffix-${charId}`, next)
+    setPatSuffixState(next)
   }, [])
 
   const handleAvatarChange = useCallback((dataUrl: string): void => {
@@ -215,22 +172,37 @@ export function ChatWindow(): React.JSX.Element {
 
   const handleDelete = useCallback(async (): Promise<void> => {
     if (!currentSession?.id) return
+    const deletedId = currentSession.id
 
     try {
-      await window.electronAPI?.invoke('character:delete', { id: currentSession.id })
+      await window.electronAPI?.invoke('character:delete', { id: deletedId })
 
-      kvDeleteSync(`char-data-${currentSession.id}`)
-      kvDeleteSync(`char-avatar-${currentSession.id}`)
-      kvDeleteSync(`patSuffix-${currentSession.id}`)
-      kvDeleteSync(`chatBg-${currentSession.id}`)
+      kvDeleteSync(`char-data-${deletedId}`)
+      kvDeleteSync(`char-avatar-${deletedId}`)
+      kvDeleteSync(`patSuffix-${deletedId}`)
+      kvDeleteSync(`chatBg-${deletedId}`)
 
-      useChatStore.getState().clearCharacterMessages(currentSession.id)
-
-      useChatListStore.setState((state) => ({
-        sessions: state.sessions.filter((s) => s.id !== currentSession.id)
-      }))
-
+      useChatStore.getState().clearCharacterMessages(deletedId)
+      useChatListStore.getState().removeSession(deletedId)
       useChatSessionStore.getState().setCurrentSession(null)
+      setObjectAvatar(null)
+
+      // 删除后自动落到下一个会话，不留空白窗口
+      const next = useChatListStore.getState().sessions[0]
+      if (next) {
+        useChatSessionStore.getState().setCurrentSession({
+          id: next.id,
+          name: next.name,
+          avatar: next.avatar,
+          online: next.online
+        })
+        useChatStore.getState().setCurrentCharacter(next.id)
+        // 后端 active_character.json 还指向刚删掉的角色时会被清空，
+        // 这里同步切到下一个角色，重启/角色管理页才不会显示「无当前角色」。
+        void window.electronAPI?.invoke('character:switch', { id: next.id }).catch((error) => {
+          console.warn('[ChatWindow] character:switch after delete failed:', error)
+        })
+      }
     } catch (error) {
       console.error('删除角色失败:', error)
     }
@@ -268,8 +240,8 @@ export function ChatWindow(): React.JSX.Element {
 
   const handleDeleteSelected = useCallback((): void => {
     if (selectedIds.size === 0) return
-    
-    const confirmed = window.confirm(`确定要删除选中的 ${selectedIds.size} 条消息吗？\n此操作仅删除前端显示，不会影响本地文件。`)
+
+    const confirmed = window.confirm(`确定要删除选中的 ${selectedIds.size} 条消息吗？\n删除后会同步写回本地聊天记录，无法恢复。`)
     if (!confirmed) return
 
     useChatStore.getState().deleteMessages(Array.from(selectedIds))
@@ -277,7 +249,7 @@ export function ChatWindow(): React.JSX.Element {
   }, [selectedIds])
 
   const handleClearAll = useCallback((): void => {
-    const confirmed = window.confirm('确定要清空当前聊天的所有消息吗？\n此操作仅删除前端显示，不会影响本地文件。')
+    const confirmed = window.confirm('确定要清空当前聊天的所有消息吗？\n清空后会同步写回本地聊天记录，无法恢复。')
     if (!confirmed) return
 
     useChatStore.getState().clearMessages()
@@ -367,12 +339,7 @@ export function ChatWindow(): React.JSX.Element {
           </div>
         ) : (
           <>
-            {/* 虚拟滚动顶部占位 */}
-            {messages.length > 50 && visibleRange.start > 0 && (
-              <div style={{ height: `${visibleRange.start * MESSAGE_HEIGHT_ESTIMATE}px`, flexShrink: 0 }} />
-            )}
-
-            {visibleMessages.map((msg) => (
+            {messages.map((msg) => (
               <MessageBubble
                 key={msg.id}
                 id={msg.id}
@@ -394,12 +361,6 @@ export function ChatWindow(): React.JSX.Element {
                 onSelect={handleSelectMessage}
               />
             ))}
-
-            {/* 虚拟滚动底部占位 */}
-            {messages.length > 50 && visibleRange.end < messages.length && (
-              <div style={{ height: `${(messages.length - visibleRange.end) * MESSAGE_HEIGHT_ESTIMATE}px`, flexShrink: 0 }} />
-            )}
-
             <div ref={messagesEndRef} />
           </>
         )}
@@ -408,7 +369,8 @@ export function ChatWindow(): React.JSX.Element {
       <InputArea
         quoteMessage={quoteMessage}
         onClearQuote={handleClearQuote}
-        disabled={isLoading}
+        disabled={!currentSession?.id}
+        busy={isLoading}
         characterId={currentSession?.id}
         onOpenHistory={() => setShowSearch(true)}
       />

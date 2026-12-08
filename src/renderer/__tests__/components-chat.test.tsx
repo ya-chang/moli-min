@@ -153,8 +153,8 @@ describe('左侧分隔线与按钮交互样式（源码级断言）', () => {
   })
 })
 
-describe('ChatWindow 虚拟滚动', () => {
-  it('按 60px 行高估算上下占位，滚动后只保留可见窗口', async () => {
+describe('ChatWindow 消息渲染', () => {
+  it('超过 50 条时全部渲染，不再用 60px 估算插入占位（估值错位会造成空洞/跳滚）', () => {
     const messages: Message[] = Array.from({ length: 100 }, (_, index) => ({
       id: `m-${index}`,
       characterId: 'c1',
@@ -172,21 +172,16 @@ describe('ChatWindow 虚拟滚动', () => {
     const { container } = render(<ChatWindow />)
     const scroller = container.querySelector('.chat-window__messages') as HTMLElement
     expect(scroller).not.toBeNull()
-    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 600 })
-    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 6000 })
-    Object.defineProperty(scroller, 'scrollTop', { configurable: true, writable: true, value: 3000 })
 
-    fireEvent.scroll(scroller)
-    await waitFor(() => {
-      const spacers = Array.from(scroller.children).filter(
-        (child) => (child as HTMLElement).style.flexShrink === '0'
-      ) as HTMLElement[]
-      expect(spacers).toHaveLength(2)
-      // start = floor(3000/60) - 15 = 35 → 35*60 = 2100px
-      expect(spacers[0].style.height).toBe('2100px')
-      // end = ceil((3000+600)/60) + 15 = 75 → (100-75)*60 = 1500px
-      expect(spacers[1].style.height).toBe('1500px')
-    })
+    // 每条消息都能在 DOM 里找到（不再被虚拟窗口裁掉）
+    expect(container.querySelectorAll('[id^="msg-"]')).toHaveLength(100)
+    // 不能残留固定高度的占位块
+    const spacers = Array.from(scroller.children).filter(
+      (child) => (child as HTMLElement).style.flexShrink === '0'
+    )
+    expect(spacers).toHaveLength(0)
+    expect(scroller.textContent).toContain('消息 0')
+    expect(scroller.textContent).toContain('消息 99')
   })
 
   it('没有会话时显示空状态，不渲染消息列表', () => {

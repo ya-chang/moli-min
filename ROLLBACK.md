@@ -268,3 +268,28 @@ git clean -fd src/renderer/anim
 rm -f src/renderer/__tests__/send-race.test.tsx
 npm run test && npm run typecheck && npm run build:renderer
 ```
+
+## 12. 2026-12-08 前后端 / UI / 交互优化审计（audit-optimize）
+
+### 改了什么（按层）
+- Rust：`chat_send` 复用进程级单例引擎（跨轮防复读与内存索引不再每次重建）；SSE 末尾无换行时补解析残留 buffer；`json_store` 改原子写 + 损坏文件留 `.corrupt` 快照 + kv 写 null 即删键；`character_store` 列表按 createdAt 排序、删除角色时清理历史/情感/记忆/头像；共情 hint 只在识别到情绪时注入；历史消息 role 折算（system→user、丢空内容）；整条回复换 emoji 仅限 ≤20 字短句。
+- 前端：启动恢复主题/字号（settings.json）、用户名（loadAll）、上次会话；聊天窗口去掉 60px 估算虚拟滚动，全量渲染 + 原生滚动；输入框支持中文输入法 Enter、自动增高、发送被拒不再吞字、回复中可继续打字；会话列表搜索改为纯联系人过滤（会话内搜索统一走 Ctrl+F）；聊天列表与角色列表双向同步（新建/删除/切换）；聊天背景与拍一拍后缀重启后回读；联系人头像改动同步到列表与聊天窗口；删除消息确认文案改成「会写回本地」；导出后给 toast。
+- 新增 `src/renderer/services/character.ts`：角色列表/人设模板/历史预载/会话同步的唯一入口。
+
+### 备份与 DIFF
+- 原件备份：`tmp/audit-optimize-backup/`（24 个被改文件 + 3 个新文件副本）
+- 统一 diff：`tmp/audit-optimize-backup/audit-optimize.diff`
+
+### 验证
+- cargo test 串行：50 lib + 3 audit + 12 commands + 12 engine + 4 concurrency = 81 passed
+- vitest：64/64（11 文件）；typecheck exit 0；build:renderer exit 0
+
+### 回滚
+```powershell
+cd C:/Users/admin/Desktop/moli/moli-min
+git checkout -- src-tauri/src src/renderer src/shared
+Remove-Item src-tauri/tests/audit_optimize.rs, src/renderer/__tests__/audit-optimize.test.ts, src/renderer/services/character.ts
+npm run typecheck; npm run test; npm run build:renderer
+cargo test --manifest-path src-tauri/Cargo.toml -- --test-threads=1
+```
+只回滚单个文件时，用 `tmp/audit-optimize-backup/<原路径>` 覆盖回去即可。

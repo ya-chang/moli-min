@@ -79,51 +79,13 @@
   background: var(--primary-hover);
 }
 
-/* 搜索结果 */
-.chat-list__search-results {
-  max-height: 300px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--bg-primary);
-}
-
-.chat-list__search-count {
-  padding: 6px 12px;
-  font-size: 11px;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.chat-list__search-item {
-  padding: 8px 12px;
-  cursor: pointer;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.chat-list__search-item:hover {
-  background: #E9E9E9;
-}
-
-.chat-list__search-item-content {
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chat-list__search-item-time {
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin-top: 2px;
-}
-
-.chat-list__search-empty {
-  padding: 20px;
+/* 空列表提示（会话内搜消息已统一走 Ctrl+F / 输入框上方的搜索图标） */
+.chat-list__empty {
+  padding: 28px 20px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  line-height: 1.6;
 }
 
 .chat-list__search-clear {
@@ -170,7 +132,7 @@
 }
 
 .create-card {
-  background: #FFFFFF;
+  background: var(--bg-primary);
   border-radius: 12px;
   padding: 24px;
   width: 380px;
@@ -185,7 +147,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #000;
+  color: var(--text-primary);
 }
 
 .create-card__header {
@@ -199,10 +161,10 @@
   width: 28px;
   height: 28px;
   border: none;
-  background: #F0F0F0;
+  background: var(--bg-hover);
   border-radius: 50%;
   font-size: 16px;
-  color: #666;
+  color: var(--text-secondary);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -211,8 +173,8 @@
 }
 
 .create-card__close:hover {
-  background: #E0E0E0;
-  color: #333;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
 }
 
 .create-field {
@@ -222,7 +184,7 @@
 .create-label {
   display: block;
   font-size: 13px;
-  color: #666;
+  color: var(--text-secondary);
   margin-bottom: 6px;
 }
 
@@ -230,10 +192,11 @@
   width: 100%;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #DDD;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 14px;
-  color: #000;
+  color: var(--text-primary);
+  background: var(--bg-primary);
   outline: none;
   box-sizing: border-box;
 }
@@ -246,11 +209,11 @@
   width: 100%;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #DDD;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 14px;
-  color: #000;
-  background: white;
+  color: var(--text-primary);
+  background: var(--bg-primary);
   outline: none;
   box-sizing: border-box;
 }
@@ -265,7 +228,7 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #F0F0F0;
+  background: var(--bg-hover);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -276,7 +239,7 @@
 
 .create-avatar-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-secondary);
 }
 
 .create-templates {
@@ -287,9 +250,10 @@
 .create-template {
   flex: 1;
   padding: 10px 8px;
-  border: 1px solid #DDD;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: white;
+  background: var(--bg-primary);
+  color: var(--text-primary);
   cursor: pointer;
   font-size: 13px;
   text-align: center;
@@ -316,10 +280,10 @@
 
 .create-personality-btn {
   padding: 6px 14px;
-  border: 1px solid #E0E0E0;
+  border: 1px solid var(--border-color);
   border-radius: 3px;
-  background: white;
-  color: #666;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -331,9 +295,9 @@
 }
 
 .create-personality-btn--active {
-  background: #E8F8EF;
-  color: #07C160;
-  border-color: #07C160;
+  background: rgba(7, 193, 96, 0.12);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
 }
 
 /* 高级设置折叠 */
@@ -354,10 +318,11 @@
   width: 100%;
   min-height: 80px;
   padding: 8px 12px;
-  border: 1px solid #DDD;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 13px;
-  color: #000;
+  color: var(--text-primary);
+  background: var(--bg-primary);
   outline: none;
   resize: vertical;
   font-family: inherit;
@@ -372,7 +337,7 @@
 .create-hint {
   display: block;
   font-size: 11px;
-  color: #999;
+  color: var(--text-secondary);
   margin-top: 4px;
 }
 
@@ -390,9 +355,22 @@
 
 .create-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
+}
+
+/* 创建失败提示：占满左侧，按钮仍在右侧 */
+.create-error {
+  flex: 1;
+  min-width: 0;
+  margin-right: 4px;
+  color: #e74c3c;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  text-align: left;
+  word-break: break-all;
 }
 
 .create-btn {
@@ -404,12 +382,12 @@
 }
 
 .create-btn--cancel {
-  background: #F0F0F0;
-  color: #666;
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .create-btn--cancel:hover {
-  background: #E0E0E0;
+  background: var(--bg-secondary);
 }
 
 .create-btn--ok {

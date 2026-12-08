@@ -1,11 +1,11 @@
-﻿{
-    "version":  "1.0.7",
-    "notes":  "Moli Min 1.0.7 更新（标本效果移除 + 交付前优化修复）",
-    "pub_date":  "2026-12-08T06:13:28.682Z",
-    "platforms":  {
-                      "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOFRRNEJUZXJrTy92cTA1YlpTRUtDYUYwTEZJNnVsRnBEbDJ0MXhaNUdGdW81NjlWd2Z1LzhJcGQ5NzM2U2I1dHoyTlp1R0Y2K1RwM01hbitjK2JTM3VGZDk5VmFxUWdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzEwMzk5CWZpbGU6TW9saSBNaW5fMS4wLjdfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC43Ck1oVWNhV0F0NEJFbGdUaUtPTmlOOWVhRytXWE9DeVVYRzZBaGsyRVJ4MlJ5NytLTEFvSVh0MlNVT0VrOVM2a1p5aDhrR0Q2WnU1SkRCQThMdlZXTEJnPT0K",
-                                             "url":  "https://github.com/ya-chang/moli-min/releases/download/v1.0.7/Moli-Setup-1.0.7.exe"
-                                         }
-                  }
+{
+  "version": "1.0.8",
+  "notes": "Moli Min 1.0.8 更新",
+  "pub_date": "2026-12-08T10:05:28.146Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOFRRNEJUZXJrTy9PRDJoamNwcWxWNFJoamR0YUUzWWQxT2hHZ28rMGpNa3Z0OTFpTWFPYU83NGdaOGdhMk9Wb3ZQWEVQMUtiN3hKd3U3d2x6N2tkWTNkRWUvS1I0c2c4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzIzODk4CWZpbGU6TW9saSBNaW5fMS4wLjhfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC44CnNEeXFzQm95SWFVTDhoR2RiNXhLdnpJSUoxZnFaRkVLWm4zNTVFa3lXYWRUTURXV1dmM1NlY1ZJd09TQ2tTMytkeHBLSGlzUnBBRUMzTUNhUmhwTENnPT0K",
+      "url": "https://github.com/ya-chang/moli-min/releases/download/v1.0.8/Moli-Setup-1.0.8.exe"
+    }
+  }
 }

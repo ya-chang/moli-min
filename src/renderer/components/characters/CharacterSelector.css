@@ -344,6 +344,19 @@
   margin-top: 20px;
 }
 
+/* 创建失败提示 */
+.char-selector__form-error {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(231, 76, 60, 0.4);
+  border-radius: 6px;
+  background: rgba(231, 76, 60, 0.1);
+  color: #e74c3c;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  word-break: break-all;
+}
+
 .char-selector__btn {
   padding: 9px 20px;
   border: 1px solid var(--border-color);

@@ -1,5 +1,5 @@
 // src/renderer/components/layout/ChatList.tsx
-// 中间聊天列表 — 搜索 + 对话列表 + 新建对象对话框
+// 中间聊天列表 — 联系人过滤 + 对话列表 + 新建对象对话框
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { ChatItem } from '../chat/ChatItem'
@@ -7,21 +7,14 @@ import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useUnreadStore } from '../../stores/unreadStore'
 import { useChatListStore } from '../../stores/chatListStore'
+import { buildPersona } from '../../services/character'
+import { fileToCompressedDataUrl } from '../../lib/image'
 import { SearchIcon } from '../icons/Icons'
 import './ChatList.css'
-
-interface MessageSearchResult {
-  id: string
-  content: string
-  role: string
-  timestamp: number
-}
 
 export function ChatList(): React.JSX.Element {
   const [searchText, setSearchText] = useState('')
   const [showCreate, setShowCreate] = useState(false)
-  const [searchResults, setSearchResults] = useState<MessageSearchResult[]>([])
-  const [showMessageSearch, setShowMessageSearch] = useState(false)
   const { currentSession, setCurrentSession } = useChatSessionStore()
   const setCurrentCharacter = useChatStore((s) => s.setCurrentCharacter)
   const setTotalUnread = useUnreadStore((s) => s.setTotalUnread)
@@ -41,6 +34,10 @@ export function ChatList(): React.JSX.Element {
     })
     setCurrentCharacter(session.id)
     markRead(session.id)
+    // 后端 active_character.json 跟着走，否则角色管理页的「当前」标签会停在旧角色
+    void window.electronAPI?.invoke('character:switch', { id: session.id }).catch((error) => {
+      console.warn('[ChatList] character:switch failed:', error)
+    })
 
     // 同步最新消息到聊天列表
     const chatData = useChatStore.getState().messagesByCharacter[session.id]
@@ -76,53 +73,8 @@ export function ChatList(): React.JSX.Element {
   }, [setCurrentCharacter, setCurrentSession])
 
   const filteredSessions = sessions.filter((s) =>
-    s.name.toLowerCase().includes(searchText.toLowerCase())
+    s.name.toLowerCase().includes(searchText.trim().toLowerCase())
   )
-
-  // 搜索聊天消息
-  const handleMessageSearch = useCallback(async (query: string): Promise<void> => {
-    if (!query.trim()) {
-      setShowMessageSearch(false)
-      setSearchResults([])
-      return
-    }
-
-    // 如果有当前会话，搜索该会话的消息
-    if (currentSession?.id) {
-      // 确保消息已加载
-      const store = useChatStore.getState()
-      let messages = store.messagesByCharacter[currentSession.id]
-
-      if (!messages || messages.length === 0) {
-        await store.loadCharacterMessages(currentSession.id)
-        messages = useChatStore.getState().messagesByCharacter[currentSession.id] || []
-      }
-
-      const kw = query.toLowerCase()
-      const matched = messages.filter((m) =>
-        m.content.toLowerCase().includes(kw)
-      ).map((m) => ({
-        id: m.id,
-        content: m.content,
-        role: m.role,
-        timestamp: m.timestamp
-      }))
-      setSearchResults(matched)
-      setShowMessageSearch(true)
-    }
-  }, [currentSession?.id])
-
-  // 清除搜索结果
-  const clearMessageSearch = useCallback((): void => {
-    setSearchResults([])
-    setShowMessageSearch(false)
-    setSearchText('')
-  }, [])
-
-  // 跳转到消息（通过自定义事件通知 ChatWindow）
-  const handleJumpToMessage = useCallback((messageId: string): void => {
-    window.dispatchEvent(new CustomEvent('search:jumpTo', { detail: { messageId } }))
-  }, [])
 
   return (
     <div className="chat-list">
@@ -133,59 +85,20 @@ export function ChatList(): React.JSX.Element {
             ref={searchInputRef}
             type="text"
             className="chat-list__search-input"
-            placeholder={currentSession ? `搜索「${currentSession.name}」的消息...` : '搜索联系人'}
+            placeholder="搜索联系人"
             value={searchText}
-            onChange={(e) => {
-              const val = e.target.value
-              setSearchText(val)
-              if (val && currentSession) {
-                handleMessageSearch(val)
-              } else {
-                setShowMessageSearch(false)
-                setSearchResults([])
-              }
-            }}
+            onChange={(e) => setSearchText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                clearMessageSearch()
-              }
+              // Esc 清空过滤；会话内搜消息走 Ctrl+F / 输入框上方的搜索按钮
+              if (e.key === 'Escape') setSearchText('')
             }}
           />
-          {showMessageSearch && (
-            <button className="chat-list__search-clear" onClick={clearMessageSearch}>×</button>
+          {searchText && (
+            <button className="chat-list__search-clear" onClick={() => setSearchText('')}>×</button>
           )}
         </div>
         <button className="chat-list__add-btn" onClick={() => setShowCreate(true)} title="新建对象">+</button>
       </div>
-
-      {/* 搜索结果 */}
-      {showMessageSearch && (
-        <div className="chat-list__search-results">
-          {searchResults.length > 0 ? (
-            <>
-              <div className="chat-list__search-count">找到 {searchResults.length} 条结果</div>
-              {searchResults.slice(0, 20).map((r) => (
-                <div
-                  key={r.id}
-                  className="chat-list__search-item"
-                  onClick={() => { handleJumpToMessage(r.id); clearMessageSearch() }}
-                >
-                  <div className="chat-list__search-item-content">
-                    {r.content.length > 30 ? r.content.slice(0, 30) + '...' : r.content}
-                  </div>
-                  <div className="chat-list__search-item-time">
-                    {new Date(r.timestamp).toLocaleString('zh-CN', {
-                      month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-                    })}
-                  </div>
-                </div>
-              ))}
-            </>
-          ) : (
-            <div className="chat-list__search-empty">没有找到相关消息</div>
-          )}
-        </div>
-      )}
 
       <div className="chat-list__items">
         {filteredSessions.map((session) => (
@@ -204,6 +117,9 @@ export function ChatList(): React.JSX.Element {
             avatarVersion={session.avatarVersion}
           />
         ))}
+        {filteredSessions.length === 0 && (
+          <div className="chat-list__empty">{searchText ? '没有匹配的联系人' : '还没有对象，点右上角 + 新建'}</div>
+        )}
       </div>
 
       {showCreate && (
@@ -264,18 +180,29 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
   const [customModel, setCustomModel] = useState('')
   const [isCreating, setIsCreating] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [createError, setCreateError] = useState('')
+
+  // Esc 关闭创建弹窗
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !isCreating) onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isCreating, onClose])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const traitsInputRef = useRef<HTMLInputElement>(null)
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const url = event.target?.result as string
-      if (url) setAvatar(url)
+    try {
+      setAvatar(await fileToCompressedDataUrl(file, { size: 256, square: true }))
+    } catch (error) {
+      console.warn('[ChatList] avatar compress failed:', error)
+      setCreateError('头像处理失败，请换一张图片')
     }
-    reader.readAsDataURL(file)
   }
 
   const handleProviderChange = (newProvider: string): void => {
@@ -310,51 +237,24 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
     setActiveTraits(newActive)
   }
 
-  // 构建完整人设文本
-  const buildPersona = (): string => {
-    const parts: string[] = []
-
-    // 基本人设
-    parts.push(`你是${name}，一个${traits || '温柔体贴'}的恋人。`)
-
-    // 口头禅
-    if (catchphrase) {
-      parts.push(`你的口头禅是"${catchphrase}"。`)
-    }
-
-    // 说话风格
-    if (speechStyle) {
-      parts.push(`\n## 说话风格\n${speechStyle}`)
-    }
-
-    // 背景故事
-    if (background) {
-      parts.push(`\n## 背景故事\n${background}`)
-    }
-
-    // 自定义规则
-    if (customPersona) {
-      parts.push(`\n## 行为规则\n${customPersona}`)
-    }
-
-    // 基础规则
-    parts.push(`\n## 基础规则
-1. 保持角色一致性，不要出戏
-2. 回复自然，像真人微信聊天
-3. 可以用表情、语气词、叠字
-4. 不要暴露自己是AI
-5. 回复简短，不超过100字`)
-
-    return parts.join('\n')
-  }
+  // 构建完整人设文本（与角色管理页共用同一份模板，避免两边规则漂移）
+  const composePersona = (): string => buildPersona({
+    name,
+    traits: traits ? traits.split(/[,，]/).map((t) => t.trim()).filter(Boolean) : [],
+    catchphrase,
+    speechStyle,
+    background,
+    customPersona
+  })
 
   const handleCreate = async (): Promise<void> => {
     if (!name.trim() || isCreating) return
     setIsCreating(true)
+    setCreateError('')
     try {
       // 如果是自定义头像（base64），先用占位符创建角色，再保存图片
       const avatarValue = avatar.startsWith('data:') ? '🌸' : avatar
-      const persona = buildPersona()
+      const persona = composePersona()
 
       const result = await window.electronAPI?.invoke('character:create', {
         templateId: selectedTemplate,
@@ -374,18 +274,27 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
 
         // 如果是自定义头像，保存到后端文件系统
         if (avatar.startsWith('data:')) {
-          window.electronAPI?.invoke('avatar:save', { id: charResult.id, dataUrl: avatar })
+          await window.electronAPI?.invoke('avatar:save', { id: charResult.id, dataUrl: avatar })
           // 更新角色配置中的 avatar 字段为 data URL
-          window.electronAPI?.invoke('character:update', {
+          await window.electronAPI?.invoke('character:update', {
             id: charResult.id,
             updates: { avatar }
           })
         }
 
-        // 所有数据已保存到后端
+        // 后端 active 跟着新建的角色走，重启后仍停在这个新角色上
+        void window.electronAPI?.invoke('character:switch', { id: charResult.id }).catch((error) => {
+          console.warn('[ChatList] character:switch after create failed:', error)
+        })
 
         onCreated({ ...charResult, avatar: avatar.startsWith('data:') ? avatar : avatarValue })
+      } else {
+        setCreateError('创建失败：后端未返回角色信息，请重试')
       }
+    } catch (error) {
+      // 审计修复：原先失败时弹窗毫无反馈，用户只会反复点「创建」
+      console.warn('[ChatList] character:create failed:', error)
+      setCreateError(`创建失败：${error instanceof Error ? error.message : String(error)}`)
     } finally {
       setIsCreating(false)
     }
@@ -544,6 +453,7 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
         </div>
 
         <div className="create-actions">
+          {createError && <span className="create-error" role="alert">{createError}</span>}
           <button className="create-btn create-btn--cancel" onClick={onClose}>取消</button>
           <button className="create-btn create-btn--ok" onClick={handleCreate} disabled={!name.trim() || isCreating}>
             {isCreating ? '创建中...' : '创建'}

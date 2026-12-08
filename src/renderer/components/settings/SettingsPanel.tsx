@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { APP_VERSION } from '@shared/constants'
+import { fileToCompressedDataUrl } from '../../lib/image'
 import './SettingsPanel.css'
 
 interface SettingsPanelProps {
@@ -18,7 +19,7 @@ interface LoadedSettings {
 }
 
 const BG_PRESETS = [
-  { id: 'default', label: '默认', value: '#FFFFFF' },
+  { id: 'default', label: '默认', value: 'var(--bg-primary)' },
   { id: 'warm', label: '暖色', value: '#FFF8F0' },
   { id: 'cool', label: '冷色', value: '#F0F8FF' },
   { id: 'green', label: '清新', value: '#F0FFF0' },
@@ -26,10 +27,22 @@ const BG_PRESETS = [
   { id: 'dark', label: '深色', value: '#1A1A1A' }
 ]
 
+/**
+ * 主题落地：默认主题靠「没有 data-theme」表达，与 App.applySettings 保持同一套规则。
+ * 原先这里把 default 也写成 data-theme="default"，与启动逻辑不一致。
+ */
+function applyTheme(theme: string): void {
+  if (theme === 'dark' || theme === 'pink') {
+    document.documentElement.setAttribute('data-theme', theme)
+  } else {
+    document.documentElement.removeAttribute('data-theme')
+  }
+}
+
 export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Element {
   const [theme, setTheme] = useState('default')
   const [fontSize, setFontSize] = useState(14)
-  const [chatBg, setChatBg] = useState('#FFFFFF')
+  const [chatBg, setChatBg] = useState('var(--bg-primary)')
   const currentSession = useChatSessionStore((s) => s.currentSession)
   const chatBgStore = useChatBgStore()
   const bgInputRef = useRef<HTMLInputElement>(null)
@@ -42,11 +55,19 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       const nextFontSize = typeof settings.fontSize === 'number' ? settings.fontSize : 14
       setTheme(nextTheme)
       setFontSize(nextFontSize)
-      document.documentElement.setAttribute('data-theme', nextTheme)
+      applyTheme(nextTheme)
       document.documentElement.style.setProperty('--font-size-base', `${nextFontSize}px`)
-    }).catch(() => {})
+    }).catch((error) => {
+      console.warn('[settings] settings:get failed:', error)
+    })
 
-    if (currentSession?.id) setChatBg(chatBgStore.getBg(currentSession.id))
+    if (currentSession?.id) {
+      const sessionId = currentSession.id
+      void chatBgStore.loadBg(sessionId).then(() => {
+        setChatBg(useChatBgStore.getState().getBg(sessionId))
+      })
+      setChatBg(chatBgStore.getBg(sessionId))
+    }
   }, [currentSession?.id])
 
   // 修复：Tauri 无边框窗口的 data-tauri-drag-region 在 TitleBar/ContactList 上。
@@ -58,13 +79,24 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
     event.stopPropagation()
   }
 
+  // Esc 关闭：模态面板只靠点遮罩关闭，键鼠用户都会被卡住
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   const saveSettings = (updates: LoadedSettings): void => {
-    window.electronAPI?.invoke('settings:update', updates).catch(() => {})
+    window.electronAPI?.invoke('settings:update', updates).catch((error) => {
+      console.warn('[settings] settings:update failed:', error)
+    })
   }
 
   const handleThemeChange = (nextTheme: string): void => {
     setTheme(nextTheme)
-    document.documentElement.setAttribute('data-theme', nextTheme)
+    applyTheme(nextTheme)
     saveSettings({ theme: nextTheme })
   }
 
@@ -79,16 +111,16 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
     if (currentSession?.id) chatBgStore.setBg(currentSession.id, bg)
   }
 
-  const handleCustomBgUpload = (event: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleCustomBgUpload = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = (loadEvent) => {
-      const value = loadEvent.target?.result
-      if (typeof value !== 'string') return
-      handleChatBgChange(value)
+    try {
+      // 背景图压到最长边 1600px：原图和头像一样会写进 kv.json，必须控体积
+      handleChatBgChange(await fileToCompressedDataUrl(file, { size: 1600, square: false, quality: 0.82 }))
+    } catch (error) {
+      console.warn('[settings] custom background failed:', error)
     }
-    reader.readAsDataURL(file)
   }
 
   return (

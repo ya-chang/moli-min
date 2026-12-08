@@ -5,6 +5,7 @@ use chrono::Utc;
 use moli_min_tauri_lib::engine::emotion::Emotion;
 use moli_min_tauri_lib::engine::memory::{Memory, RawMessage};
 use moli_min_tauri_lib::engine::stubs::MemoryStub;
+use moli_min_tauri_lib::store::json_store;
 use moli_min_tauri_lib::store::paths;
 use serde_json::Value;
 use std::fs;
@@ -134,18 +135,93 @@ fn emotion_atomic_write_and_two_role_concurrency_do_not_bleed() {
 
 #[test]
 fn paths_singleton_is_safe_under_concurrent_init() {
+    // OnceLock 只能绑一次：这个二进制里其它用例可能已经先 init 过，
+    // 因此这里断言「基址稳定 + 可重复调用」，而不是断言等于本次的临时目录。
     let root = fresh_dir("moli-concurrent-paths");
+    let base_before = paths::base();
     let mut handles = Vec::new();
-    for index in 0..8 {
+    for _ in 0..8 {
         let root = root.clone();
         handles.push(thread::spawn(move || {
             let _ = fs::create_dir_all(root.join("global"));
             paths::init(&root);
-            let _ = index;
         }));
     }
     for handle in handles {
         handle.join().expect("paths::init 并发调用不得 panic");
     }
-    assert_eq!(paths::base(), root);
+    assert_eq!(paths::base(), base_before, "重复 init 不得改变已绑定的 base");
+    assert!(paths::base().exists(), "base 目录必须真实存在");
+}
+
+/// 审计回归：kv 是整文件读-改-写，并发 set_kv 原先会互相覆盖，
+/// 实测切角色时同时写 char-avatar / patSuffix / chatBg 会只剩最后一个键。
+#[test]
+fn concurrent_kv_writes_do_not_lose_keys() {
+    let root = fresh_dir("moli-concurrent-kv");
+    fs::create_dir_all(root.join("global")).expect("建 global");
+    paths::init(&root);
+    let kv_path = paths::kv_path();
+    fs::write(&kv_path, "{}").expect("重置 kv");
+
+    let mut handles = Vec::new();
+    for worker in 0..8 {
+        handles.push(thread::spawn(move || {
+            for index in 0..20 {
+                let key = format!("worker-{}-key-{}", worker, index);
+                json_store::set_kv(&key, &Value::from(index))
+                    .expect("并发写 kv 不得失败");
+            }
+        }));
+    }
+    for handle in handles {
+        handle.join().expect("kv 写线程不得 panic");
+    }
+
+    let text = fs::read_to_string(&kv_path).expect("读 kv.json");
+    let parsed: Value = serde_json::from_str(&text).expect("kv.json 必须始终是合法 JSON");
+    let map = parsed.as_object().expect("kv 必须是对象");
+    let mut missing = Vec::new();
+    for worker in 0..8 {
+        for index in 0..20 {
+            let key = format!("worker-{}-key-{}", worker, index);
+            if !map.contains_key(&key) {
+                missing.push(key);
+            }
+        }
+    }
+    assert!(missing.is_empty(), "并发写入丢失 {} 个键: {:?}", missing.len(), &missing[..missing.len().min(5)]);
+}
+
+/// 审计回归：userProfile 的昵称与头像可能同时写，读改写必须原子合并。
+#[test]
+fn concurrent_user_profile_merge_keeps_both_fields() {
+    let root = fresh_dir("moli-concurrent-profile");
+    fs::create_dir_all(root.join("global")).expect("建 global");
+    paths::init(&root);
+    let kv_path = paths::kv_path();
+    fs::write(&kv_path, "{}").expect("重置 kv");
+
+    let name_writer = thread::spawn(|| {
+        for _ in 0..30 {
+            json_store::mutate_kv("userProfile", |profile| {
+                profile["name"] = Value::from("小明");
+            })
+            .expect("写昵称");
+        }
+    });
+    let avatar_writer = thread::spawn(|| {
+        for _ in 0..30 {
+            json_store::mutate_kv("userProfile", |profile| {
+                profile["avatar"] = Value::from("🌸");
+            })
+            .expect("写头像");
+        }
+    });
+    name_writer.join().expect("昵称线程");
+    avatar_writer.join().expect("头像线程");
+
+    let profile = json_store::get_kv("userProfile");
+    assert_eq!(profile["name"], "小明", "昵称被并发写覆盖: {}", profile);
+    assert_eq!(profile["avatar"], "🌸", "头像被并发写覆盖: {}", profile);
 }

@@ -79,6 +79,34 @@ fn client() -> Result<Client, String> {
         .map_err(|error| error.to_string())
 }
 
+/// 解析一行 SSE 文本；返回 (增量内容, 是否收到 [DONE])。
+/// 商家之间格式有差异：有的带 `data:` 前缀，有的在末尾补 `\r`，一律容忍。
+fn parse_sse_line(line: &str) -> (Option<String>, bool) {
+    let Some(data) = line.trim().strip_prefix("data:") else {
+        return (None, false);
+    };
+    let data = data.trim();
+    if data.is_empty() {
+        return (None, false);
+    }
+    if data == "[DONE]" {
+        return (None, true);
+    }
+    let Ok(parsed) = serde_json::from_str::<Value>(data) else {
+        return (None, false);
+    };
+    let delta = parsed
+        .get("choices")
+        .and_then(Value::as_array)
+        .and_then(|choices| choices.first())
+        .and_then(|choice| choice.get("delta"))
+        .and_then(|delta| delta.get("content"))
+        .and_then(Value::as_str)
+        .filter(|delta| !delta.is_empty())
+        .map(|delta| delta.to_string());
+    (delta, false)
+}
+
 /// 流式调用：每解析出一个 delta 就通过 tx 推送，返回完整文本。
 pub async fn chat_stream(
     request: &ChatRequest,
@@ -113,36 +141,27 @@ pub async fn chat_stream(
         buffer.push_str(&String::from_utf8_lossy(&item));
 
         while let Some(index) = buffer.find('\n') {
-            let line: String = buffer[..index].trim().to_string();
-            buffer = buffer[index + 1..].to_string();
-            let Some(data) = line.strip_prefix("data:") else {
-                continue;
-            };
-            let data = data.trim();
-            if data.is_empty() {
-                continue;
-            }
-            if data == "[DONE]" {
+            let line: String = buffer[..index].to_string();
+            buffer.drain(..=index);
+            let (delta, finished) = parse_sse_line(&line);
+            if finished {
                 done = true;
                 break;
             }
-            let parsed: Value = match serde_json::from_str(data) {
-                Ok(value) => value,
-                Err(_) => continue,
-            };
-            if let Some(delta) = parsed
-                .get("choices")
-                .and_then(Value::as_array)
-                .and_then(|choices| choices.first())
-                .and_then(|choice| choice.get("delta"))
-                .and_then(|delta| delta.get("content"))
-                .and_then(Value::as_str)
-            {
-                if !delta.is_empty() {
-                    full_content.push_str(delta);
-                    let _ = tx.send(delta.to_string());
-                }
+            if let Some(delta) = delta {
+                full_content.push_str(&delta);
+                let _ = tx.send(delta);
             }
+        }
+    }
+
+    // 审计修复：流的最后一行常常没有结尾换行（有的商家连 [DONE] 都不带 \n），
+    // 原实现直接丢掉残留 buffer，最后一段正文会整段丢失。
+    if !done && !buffer.trim().is_empty() {
+        let (delta, _) = parse_sse_line(&buffer);
+        if let Some(delta) = delta {
+            full_content.push_str(&delta);
+            let _ = tx.send(delta);
         }
     }
 
@@ -258,5 +277,64 @@ mod tests {
         }
         assert_eq!(deltas, vec!["你", "好"]);
         assert_eq!(full, "你好");
+    }
+
+    #[test]
+    fn sse_line_parser_tolerates_crlf_and_plain_text() {
+        let (delta, done) = parse_sse_line("data: {\"choices\":[{\"delta\":{\"content\":\"末\"}}]}\r");
+        assert_eq!(delta.as_deref(), Some("末"));
+        assert!(!done);
+
+        let (delta, done) = parse_sse_line("data: [DONE]\r");
+        assert!(delta.is_none());
+        assert!(done);
+
+        assert_eq!(parse_sse_line(": keep-alive"), (None, false));
+        assert_eq!(parse_sse_line("data: not-json"), (None, false));
+    }
+
+    /// 审计回归：最后一行没有结尾换行时，残留 buffer 必须补解析，
+    /// 否则末段正文（有时整条回复）会丢。
+    #[tokio::test]
+    async fn sse_stream_flushes_trailing_line_without_newline() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = vec![0u8; 8192];
+            let _ = socket.read(&mut request).await.unwrap();
+            // 结尾故意不带 \n，也没有 [DONE]
+            let body = "data: {\"choices\":[{\"delta\":{\"content\":\"前半\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"后半\"}}]}";
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        });
+
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let request = ChatRequest {
+            messages: vec![json!({ "role": "user", "content": "hi" })],
+            provider: "custom".to_string(),
+            model: "mock".to_string(),
+            temperature: 0.7,
+            max_tokens: 64,
+            api_key: Some("test".to_string()),
+            base_url: Some(format!("http://{}", address)),
+            sampling: SamplingParams {
+                temperature: 0.7,
+                top_p: 0.9,
+                frequency_penalty: 0.0,
+                presence_penalty: 0.0,
+            },
+        };
+        let full = chat_stream(&request, tx).await.unwrap();
+        let mut deltas = Vec::new();
+        while let Ok(delta) = rx.try_recv() {
+            deltas.push(delta);
+        }
+        assert_eq!(deltas, vec!["前半", "后半"]);
+        assert_eq!(full, "前半后半");
     }
 }

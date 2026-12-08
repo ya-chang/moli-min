@@ -2,6 +2,7 @@
 /* 聊天窗口标题栏样式 */
 
 .chat-window__titlebar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -32,6 +33,40 @@
   padding: 2px 6px;
   background: rgba(7, 193, 96, 0.1);
   border-radius: 4px;
+}
+
+/* 正在输入：保留角色名，只在旁边加一个轻量提示，避免整条标题栏文字跳变 */
+.titlebar__typing {
+  font-size: var(--font-size-xs);
+  color: var(--primary-color);
+  animation: titlebar-typing-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes titlebar-typing-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* 操作反馈（导出结果等），自动消失 */
+.titlebar__toast {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 70%;
+  padding: 6px 14px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: var(--font-size-xs);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 30;
+  animation: titlebar-toast-in 0.18s ease-out;
+}
+
+@keyframes titlebar-toast-in {
+  from { opacity: 0; transform: translate(-50%, -4px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 /* 后缀输入框 */
@@ -103,7 +138,7 @@
 }
 
 .titlebar__dropdown-item:hover {
-  background: #F0F0F0;
+  background: var(--bg-hover);
 }
 
 .titlebar__dropdown-divider {
@@ -117,7 +152,7 @@
 }
 
 .titlebar__dropdown-item--danger:hover {
-  background: #fff1f0;
+  background: rgba(255, 77, 79, 0.12);
 }
 
 /* 中间：当前播放歌曲 */

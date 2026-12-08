@@ -6,6 +6,7 @@ import { QuoteMessage } from './QuoteMessage'
 import { PatMessage } from './PatMessage'
 import { RedPacket } from './RedPacket'
 import { useUserStore } from '../../stores/userStore'
+import { fileToCompressedDataUrl } from '../../lib/image'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
 import { WarningIcon } from '../icons/Icons'
 import './MessageBubble.css'
@@ -73,18 +74,17 @@ export function MessageBubble({
     }
   }
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string
-      if (dataUrl) {
-        setUserAvatar(dataUrl)
-      }
+    try {
+      // 压到 256px 再进 kv：原图 base64 会把 kv.json 撑到 MB 级，之后每次读 kv 都变慢
+      const dataUrl = await fileToCompressedDataUrl(file, { size: 256, square: true })
+      setUserAvatar(dataUrl)
+    } catch (error) {
+      console.warn('[MessageBubble] avatar compress failed:', error)
     }
-    reader.readAsDataURL(file)
   }
 
   return (

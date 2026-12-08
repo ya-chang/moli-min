@@ -255,8 +255,8 @@
 
 /* 错误状态 */
 .message-bubble--error {
-  background: #fff0f0 !important;
-  border: 1px solid #ffccc7 !important;
+  background: rgba(250, 81, 81, 0.12) !important;
+  border: 1px solid rgba(250, 81, 81, 0.35) !important;
 }
 
 .message-text--error {

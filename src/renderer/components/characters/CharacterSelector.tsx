@@ -5,6 +5,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PROVIDERS, isCustomProvider } from '@shared/constants'
+import { buildPersona } from '../../services/character'
+import { useChatSessionStore } from '../../stores/chatSessionStore'
+import { useChatStore } from '../../stores/chatStore'
+import { useChatListStore } from '../../stores/chatListStore'
 import {
   SparklesIcon,
   CloseIcon,
@@ -81,8 +85,16 @@ export function CharacterSelector(): React.JSX.Element {
         ? list.map(toCharacter).filter((c): c is CharacterConfig => c !== null)
         : []
       setCharacters(items)
+      // 让聊天列表跟着角色列表走：新建的角色立刻出现，删掉的角色立刻消失
+      useChatListStore.getState().syncWithCharacters(
+        items.map((item) => ({ id: item.id, name: item.name, avatar: item.avatar }))
+      )
       const active = toCharacter(await window.electronAPI?.invoke('character:active'))
       setActiveId(active?.id ?? null)
+    } catch (error) {
+      // 读不到列表时不要把页面清空：保留上一次结果并提示
+      console.warn('[CharacterSelector] load failed:', error)
+      setNotice('角色列表加载失败，请重试')
     } finally {
       setLoading(false)
     }
@@ -94,24 +106,79 @@ export function CharacterSelector(): React.JSX.Element {
 
   const handleSwitch = async (char: CharacterConfig): Promise<void> => {
     if (char.id === activeId) return
-    const ok = await window.electronAPI?.invoke('character:switch', { id: char.id })
-    if (ok === false) {
+    try {
+      const ok = await window.electronAPI?.invoke('character:switch', { id: char.id })
+      if (ok === false) {
+        setNotice('切换失败，请重试')
+        return
+      }
+    } catch (error) {
+      console.warn('[CharacterSelector] switch failed:', error)
       setNotice('切换失败，请重试')
       return
     }
     setActiveId(char.id)
+    // 审计修复：这里的「切换」原先只写后端 active 文件，聊天窗口仍停在旧角色。
+    // 现在同步会话与 chatStore，回到聊天页就是刚选的角色。
+    useChatSessionStore.getState().setCurrentSession({
+      id: char.id,
+      name: char.name,
+      avatar: char.avatar || '🌸',
+      online: true
+    })
+    useChatStore.getState().setCurrentCharacter(char.id)
+    if (!useChatListStore.getState().sessions.some((session) => session.id === char.id)) {
+      useChatListStore.getState().addSession({
+        id: char.id,
+        name: char.name,
+        avatar: char.avatar || '🌸',
+        lastMessage: '开始聊天吧~',
+        time: '',
+        unread: 0,
+        online: true,
+        pinned: false,
+        avatarVersion: 0
+      })
+    }
     setNotice(`已切换到「${char.name}」`)
   }
 
   const handleDelete = async (): Promise<void> => {
     if (!confirmDelete) return
-    const ok = await window.electronAPI?.invoke('character:delete', { id: confirmDelete.id })
+    const deleted = confirmDelete
+    let ok: unknown = true
+    try {
+      ok = await window.electronAPI?.invoke('character:delete', { id: deleted.id })
+    } catch (error) {
+      // 后端「角色不存在」等错误会以 reject 形式返回，原先没有 catch → 未处理拒绝
+      console.warn('[CharacterSelector] delete failed:', error)
+      ok = false
+    }
     setConfirmDelete(null)
     if (ok === false) {
       setNotice('删除失败，请重试')
       return
     }
-    setNotice(`已删除「${confirmDelete.name}」`)
+
+    // 审计修复：删除后聊天列表里还留着这个角色，点进去能发消息但后端已经没有配置。
+    useChatStore.getState().clearCharacterMessages(deleted.id)
+    useChatListStore.getState().removeSession(deleted.id)
+    if (useChatSessionStore.getState().currentSession?.id === deleted.id) {
+      const next = useChatListStore.getState().sessions[0]
+      if (next) {
+        useChatSessionStore.getState().setCurrentSession({
+          id: next.id,
+          name: next.name,
+          avatar: next.avatar,
+          online: next.online
+        })
+        useChatStore.getState().setCurrentCharacter(next.id)
+      } else {
+        useChatSessionStore.getState().setCurrentSession(null)
+      }
+    }
+
+    setNotice(`已删除「${deleted.name}」`)
     await load()
   }
 
@@ -244,7 +311,17 @@ function CreateCharacterDialog({ onClose, onCreated }: {
   const [customBaseUrl, setCustomBaseUrl] = useState('')
   const [customModel, setCustomModel] = useState('')
   const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
+
+  // Esc 关闭创建弹窗（创建中不允许打断）
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !creating) onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [creating, onClose])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -269,12 +346,18 @@ function CreateCharacterDialog({ onClose, onCreated }: {
   const handleCreate = async (): Promise<void> => {
     if (!name.trim() || creating) return
     setCreating(true)
+    setCreateError('')
     try {
+      const traits = TEMPLATE_TRAITS[template] ?? TEMPLATE_TRAITS.gentle
+      // 审计修复：这里原先不带 persona，新建出来的角色人设是空的，
+      // 名字根本不进 system prompt，回复变成通用恋人。
+      const persona = buildPersona({ name: name.trim(), traits })
       const result = await window.electronAPI?.invoke('character:create', {
         templateId: template,
         name: name.trim(),
         avatar,
-        traits: TEMPLATE_TRAITS[template] ?? TEMPLATE_TRAITS.gentle,
+        persona,
+        traits,
         provider,
         model: resolvedModel,
         apiKey: apiKey || undefined,
@@ -282,7 +365,12 @@ function CreateCharacterDialog({ onClose, onCreated }: {
       })
       if (toCharacter(result)) {
         onCreated()
+      } else {
+        setCreateError('创建失败：后端未返回角色信息，请重试')
       }
+    } catch (error) {
+      console.warn('[CharacterSelector] create failed:', error)
+      setCreateError(`创建失败：${error instanceof Error ? error.message : String(error)}`)
     } finally {
       setCreating(false)
     }
@@ -388,6 +476,8 @@ function CreateCharacterDialog({ onClose, onCreated }: {
             placeholder="sk-...（可选，也可用全局配置）"
           />
         </div>
+
+        {createError && <div className="char-selector__form-error" role="alert">{createError}</div>}
 
         <div className="char-selector__dialog-actions">
           <button className="char-selector__btn" onClick={onClose}>取消</button>

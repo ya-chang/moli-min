@@ -37,9 +37,21 @@ export function TitleBar({
   const [showMenu, setShowMenu] = useState(false)
   const [showSuffixInput, setShowSuffixInput] = useState(false)
   const [suffixValue, setSuffixValue] = useState(currentPatSuffix || '小脑袋')
+  const [toast, setToast] = useState('')
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const suffixInputRef = useRef<HTMLInputElement>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const showToast = (text: string): void => {
+    setToast(text)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setToast(''), 2400)
+  }
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+  }, [])
 
   // Tauri 无边框窗口：标题栏靠 data-tauri-drag-region 拖动。
   // 交互式元素必须阻止 mousedown 冒泡，否则会被 Tauri 判定为拖动起点，点击被吞。
@@ -118,10 +130,13 @@ export function TitleBar({
     try {
       const result = await window.electronAPI?.invoke('chat:export', { characterId, format }) as { success?: boolean; path?: string }
       if (result?.success && result.path) {
-        // 可以加个 toast 提示
+        showToast(`已导出到 ${result.path.split(/[\\/]/).pop() || result.path}`)
+      } else {
+        showToast('导出已取消')
       }
     } catch (err) {
       console.error('导出失败:', err)
+      showToast('导出失败，请重试')
     }
   }
 
@@ -130,10 +145,12 @@ export function TitleBar({
       <input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} style={{ display: 'none' }} />
 
       <div className="titlebar__left">
-        <span className="titlebar__name">
-          {isTyping ? '对方正在输入中...' : name}
-        </span>
-        {!isTyping && online && <span className="titlebar__online">在线</span>}
+        <span className="titlebar__name">{name}</span>
+        {isTyping ? (
+          <span className="titlebar__typing">正在输入中...</span>
+        ) : (
+          online && <span className="titlebar__online">在线</span>
+        )}
 
         {showSuffixInput && (
           <div className="titlebar__suffix-input-wrap">
@@ -151,7 +168,7 @@ export function TitleBar({
           </div>
         )}
 
-        {!isTyping && !showSuffixInput && (
+        {!showSuffixInput && (
           <div className="titlebar__menu-wrapper" ref={menuRef}>
             <button
               className="titlebar__menu-btn"
@@ -191,16 +208,18 @@ export function TitleBar({
       </div>
 
       <div className="titlebar__right">
-        <button className="titlebar__btn" onClick={() => window.electronAPI?.minimize()} onMouseDown={stopDrag} title="最小化">
+        <button className="titlebar__btn" onClick={() => window.electronAPI?.minimize()} onMouseDown={stopDrag} title="最小化" aria-label="最小化">
           <MinimizeIcon size={12} />
         </button>
-        <button className="titlebar__btn" onClick={() => window.electronAPI?.maximize()} onMouseDown={stopDrag} title="最大化">
+        <button className="titlebar__btn" onClick={() => window.electronAPI?.maximize()} onMouseDown={stopDrag} title="最大化" aria-label="最大化">
           <MaximizeIcon size={12} />
         </button>
-        <button className="titlebar__btn titlebar__btn--close" onClick={() => window.electronAPI?.close()} onMouseDown={stopDrag} title="关闭">
+        <button className="titlebar__btn titlebar__btn--close" onClick={() => window.electronAPI?.close()} onMouseDown={stopDrag} title="关闭" aria-label="关闭窗口">
           <CloseIcon size={12} />
         </button>
       </div>
+
+      {toast && <div className="titlebar__toast">{toast}</div>}
 
     </div>
   )

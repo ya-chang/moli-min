@@ -212,7 +212,7 @@ impl CharacterStore {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
-        let mut config = CharacterConfig {
+        let config = CharacterConfig {
             id: format!("char_{}", Utc::now().timestamp_millis()),
             name: string("name").unwrap_or_default(),
             avatar: string("avatar").unwrap_or_default(),
@@ -228,10 +228,19 @@ impl CharacterStore {
         Ok(config)
     }
 
+    /// 按创建时间升序返回；前端逐条置顶后得到「最新创建的排最前」的稳定顺序。
+    /// 原实现直接吐 HashMap::values()，每次启动顺序随机，聊天列表会跳来跳去。
     pub fn list(&self) -> Result<Vec<CharacterConfig>, String> {
         self.ensure_initialized()?;
         let inner = self.inner.lock().map_err(|error| error.to_string())?;
-        Ok(inner.characters.values().cloned().collect())
+        let mut items: Vec<CharacterConfig> = inner.characters.values().cloned().collect();
+        items.sort_by(|a, b| {
+            a.created_at
+                .cmp(&b.created_at)
+                .then_with(|| a.name.cmp(&b.name))
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        Ok(items)
     }
 
     pub fn get(&self, id: &str) -> Result<Option<CharacterConfig>, String> {
@@ -252,9 +261,21 @@ impl CharacterStore {
 
     pub fn create(&self, params: &Value) -> Result<CharacterConfig, String> {
         self.ensure_initialized()?;
-        let config = Self::build_from_params(params)?;
-        save_config(&config)?;
+        // 先拿锁再生成 id：id 由毫秒时间戳派生，同一毫秒内的两次创建会撞成同一个目录，
+        // 后者把前者 config.yaml 覆盖掉（原并发测试里 8 次创建只剩 5~6 个角色）。
         let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
+        let mut config = Self::build_from_params(params)?;
+        let mut attempt = 0u32;
+        while inner.characters.contains_key(&config.id)
+            || paths::character_config_path(&config.id).exists()
+        {
+            attempt += 1;
+            config.id = format!("char_{}_{}", Utc::now().timestamp_millis(), attempt);
+            if attempt > 1000 {
+                return Err("生成角色 id 失败，请重试".to_string());
+            }
+        }
+        save_config(&config)?;
         inner.characters.insert(config.id.clone(), config.clone());
         Ok(config)
     }
@@ -304,11 +325,12 @@ impl CharacterStore {
             fs::remove_file(&config_path)
                 .map_err(|error| format!("删除角色配置失败: {}", error))?;
         }
-        // 只移除空目录，目录非空时保留头像等用户文件
+        // 角色目录里只剩 config.yaml；目录空了再删，不递归
         let dir = paths::character_dir(id);
         if dir.is_dir() {
             let _ = fs::remove_dir(&dir);
         }
+        purge_character_data(id);
         inner.characters.remove(id);
         if inner.active_id.as_deref() == Some(id) {
             inner.active_id = None;
@@ -316,6 +338,33 @@ impl CharacterStore {
         }
         Ok(true)
     }
+}
+
+/// 删除角色时清掉它的聊天记录、记忆、情感状态与头像文件。
+/// 只按已知文件名逐个删除，不做递归删目录、不用通配符（项目硬约束）。
+fn purge_character_data(id: &str) {
+    let safe = paths::safe_id(id);
+    let mut files: Vec<std::path::PathBuf> = vec![
+        paths::messages_dir().join(format!("{}.json", safe)),
+        paths::emotions_dir().join(format!("{}.json", safe)),
+    ];
+    let memory_dir = paths::memory_dir().join(&safe);
+    files.push(memory_dir.join("persona.json"));
+    files.push(memory_dir.join("index.json"));
+    files.push(memory_dir.join("text").join("raw.json"));
+    files.push(memory_dir.join("text").join("compressed.json"));
+    files.push(memory_dir.join("text").join("compressed.json.tmp"));
+    for ext in ["png", "jpg", "jpeg", "gif", "webp"] {
+        files.push(paths::avatars_dir().join(format!("{}.{}", safe, ext)));
+    }
+    for path in files {
+        if path.is_file() {
+            let _ = fs::remove_file(&path);
+        }
+    }
+    // 目录只在已经空掉时移除，避免误删用户自己放进去的文件
+    let _ = fs::remove_dir(memory_dir.join("text"));
+    let _ = fs::remove_dir(&memory_dir);
 }
 
 fn target_immutable_id(merged: &mut Value, id: &str, created_at: &str) {

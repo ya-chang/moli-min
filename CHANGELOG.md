@@ -2,6 +2,51 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.8] - 2026-12-08
+
+Two audit passes over backend, renderer, layout and interaction (37 fixes total). No new npm dependency, no scope change; `knowledge` / `data/` untouched.
+
+### Fixed
+
+- **Avatar path traversal:** `avatar_save` used the dataURL mime directly as a file extension, so a crafted `data:image/../../evil;base64,…` could write outside the avatars directory. Extensions are whitelisted (png/jpeg/gif/webp).
+- **Concurrent kv writes lost keys:** `kv.json` is whole-file read-modify-write with no lock; switching a character writes `char-avatar-*` / `patSuffix-*` / `chatBg-*` concurrently and the later writer overwrote the earlier ones. Reads/writes are now serialized and `mutate_kv` merges atomically (profile name + avatar no longer clobber each other).
+- **`chat:history` wiped history on a typo:** a non-array `messages` payload was silently saved as an empty history. It now errors without touching existing history.
+- **Character ids could collide and overwrite:** `character_create` generated ids from millisecond timestamps without holding the lock first — same-millisecond creates overwrote each other's `config.yaml`. Ids are generated under the lock with a suffix fallback.
+- **Laughter was eaten by dedupe:** `deduplicateText` collapsed same-character runs, turning 「哈哈哈哈」 into 「哈哈」. Same-character runs are kept; genuine whole-sentence repetition is still collapsed.
+- **Race in contact detail:** switching contacts quickly let a stale response overwrite the current one (first request returning last). Responses are cancelled on switch.
+- **kv.json ballooned to MBs:** avatars and chat backgrounds were stored as raw base64 originals. They are now compressed before storage (avatar 256px square, background max 1600px, GIF kept as-is, size limits reject oversize files).
+- **Silent create failures:** character creation and switch/delete had no error handling; failures left the dialog dead. All show error feedback and sync the backend active character.
+- **Stale timers after unmount:** chat highlight timeout / scroll rAF, search autofocus and avatar-load effects could update unmounted state; all are cleaned up now.
+
+### Improved
+
+- Dark theme consistency: hardcoded light backgrounds in seven component stylesheets (create dialog, error bubbles, search highlight, toolbars) replaced with theme tokens; error pages no longer hardcode white.
+- Keyboard access: chat/contact list items respond to Enter/Space with `aria-current`; window buttons got `aria-label`; settings and create dialogs close on Esc.
+- Settings panel applies `default` theme consistently with startup; avatar/background uploads report failures instead of swallowing them.
+- Non-array settings/profile writes no longer silently drop data; empty catch blocks replaced with `console.warn` throughout.
+
+- **Cross-turn anti-repetition was dead:** `chat_send` built a fresh `ChatEngine` per request, so `recent_replies` and the in-memory memory index never survived one message. Now a process-wide singleton engine is reused.
+- **SSE tail loss:** the last `data:` line frequently arrives without a trailing newline (some providers omit `[DONE]\n` too); the residual buffer was dropped, cutting the end of the reply. Residual lines are now parsed after the stream ends.
+- **Settings never survived restart:** the panel writes `settings.json`, while startup read `kv.app-settings`. Theme, font size and the user name (`loadAvatar` only) were reset on every launch; the last opened session was also not restored. Startup now reads `settings:get`, `loadAll()` and restores the session (falling back to the newest character).
+- **Chat list order was random per launch:** `character_store::list` iterated a `HashMap`. Now ordered by `createdAt`.
+- **Deleting a character left its data behind:** history, emotion state, memory files and avatar stayed on disk while the confirm dialog promised removal. `character_delete` now purges them (explicit known paths, no recursive delete).
+- **`kvDelete` only cleared the in-memory cache**, leaving dead keys in `kv.json` forever. `kv_set(null)` now removes the key.
+- **Empathy hint polluted every reply:** the LISTEN line ("我在听，你慢慢说") was injected into every system prompt, turning a companion into a counselor. Hint is injected only when an emotion label was actually recognized.
+- **System events in history:** pat/emoji/system entries were forwarded as `role: "system"` mid-conversation (some providers 400). History is filtered (no error bubbles, no local-only events) and non-assistant roles fold to `user`; empty content is dropped.
+- **Emoji-only replies swallowed real answers:** the 3% branch could replace a paragraph with a single emoji. Now limited to replies ≤20 characters.
+- **Fake virtual scrolling:** the 60px row-height estimate created gaps/overlaps and wrong jump targets for variable-height messages. All messages render now; jump/highlight scroll directly.
+- **Chinese IME Enter sent mid-composition**; long input scrolled inside a one-line box; Enter during a reply cleared the text even though the send was rejected. Input now ignores composing Enter, auto-grows (max 160px), keeps text when rejected, and stays typable while the AI replies.
+- **Chat-list search had two conflicting meanings** (contact filter and message search). It filters contacts only now; in-conversation search stays on Ctrl+F / the toolbar icon.
+- **Character page and chat list disagreed:** switching there did not move the chat window, deleting left a ghost session, and creating produced an empty `persona` (character name never reached the prompt). All three are synced through `services/character.ts`.
+- **Chat background / pat suffix were not re-read after restart**; contact-page avatar changes did not reach the list or title bar.
+- **Delete-message dialogs claimed nothing was written to disk** while the deletion is persisted. Wording corrected; export now shows a toast instead of silently succeeding.
+
+### Verification
+
+- cargo test (serial): 85 passed (51 lib + 3 audit + 13 commands + 12 engine + 6 concurrency).
+- vitest 75/75 (15 files); typecheck exit 0; build:renderer exit 0 (329 KB JS / 60 KB CSS).
+- Backups: `tmp/audit-optimize-backup/` (round 1), `tmp/ui-backend-audit-backup/` (round 2, with `round2.diff` + `ROLLBACK.md`). Audit reports: `AUDIT-2026-12-08.md`, `AUDIT-2026-12-08-round2.md`.
+
 ## [1.0.7] - 2026-12-08
 
 Delivery cleanup: all six visual-specimen effects removed, three pre-delivery P1 findings fixed.

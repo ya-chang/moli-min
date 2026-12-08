@@ -241,8 +241,11 @@ impl ChatEngine {
 
         // 豆包共情提示：把 LISTEN→LABEL→SUPPORT 生成的共情话术注入人设，
         // 让识别层的输出真正影响回复（原先 get_response_hint 无消费方）。
+        // 审计修复：只在本轮确实识别到情绪（label 非「未知」）时注入。原先中性聊天也会把
+        // LISTEN 的「我在听，你慢慢说」塞进每一轮 prompt，恋人角色被带成心理咨询口吻。
         let response_hint = self.stubs.emotion.get_response_hint();
-        if !response_hint.is_empty() {
+        let emotion_label = self.stubs.emotion.doubao_state().label;
+        if !response_hint.is_empty() && emotion_label != "未知" {
             parts.push(format!(
                 "\n## 共情回应参考（自然融入，不要逐字照搬）\n{}",
                 response_hint
@@ -259,12 +262,6 @@ impl ChatEngine {
         if !emotion.is_empty() && emotion != "neutral" {
             parts.push(format!("\n## 用户当前情绪\n{}", emotion));
         }
-        if let Some(name) = &params.user_name {
-            parts.push(format!(
-                "\n【重要】用户的真名是\"{}\"，请用这个名字称呼用户，不要用其他人设中提到的名字。",
-                name
-            ));
-        }
 
         parts
             .into_iter()
@@ -276,15 +273,28 @@ impl ChatEngine {
     fn build_messages(&self, params: &SendParams, system_prompt: &str) -> Vec<Value> {
         let mut messages: Vec<Value> = vec![json!({ "role": "system", "content": system_prompt })];
         for message in &params.history {
-            let role = message
+            let raw_role = message
                 .get("role")
                 .and_then(Value::as_str)
-                .unwrap_or("user")
-                .to_string();
+                .unwrap_or("user");
+            // 前端会把「拍了拍」「表情」「红包」等系统事件一并写进历史。
+            // 原样透传 system 角色会夹在对话中间，部分 OpenAI 兼容商家直接 400；
+            // 这里统一折算成 user（这些都是用户侧动作），并丢掉空内容。
+            let role = match raw_role {
+                "assistant" => "assistant",
+                _ => "user",
+            };
             let content = message
                 .get("content")
                 .cloned()
                 .unwrap_or_else(|| json!(""));
+            let empty = content
+                .as_str()
+                .map(|text| text.trim().is_empty())
+                .unwrap_or(false);
+            if empty {
+                continue;
+            }
             messages.push(json!({ "role": role, "content": content }));
         }
 
@@ -627,6 +637,58 @@ mod tests {
             prompt.contains("海边"),
             "检索命中的记忆正文未进入 prompt: {}",
             prompt
+        );
+    }
+
+    /// 审计回归：共情提示只在该角色确实识别到情绪时注入。
+    /// 原先中性闲聊也会把 LISTEN 话术塞进每轮 prompt，恋人角色被带成心理热线。
+    #[test]
+    fn empathy_hint_only_injected_when_emotion_detected() {
+        use crate::engine::emotion::Emotion;
+        use chrono::Utc;
+
+        let dir = std::env::temp_dir().join(format!(
+            "moli-hint-gate-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let engine = ChatEngine {
+            stubs: stubs::Stubs {
+                emotion: Emotion::with_base(dir),
+                ..Default::default()
+            },
+            recent_replies: Mutex::new(HashMap::new()),
+        };
+        engine.stubs.emotion.set_character("hint-gate-char");
+
+        let params = SendParams::from_value(
+            &json!({ "content": "在吗", "characterId": "hint-gate-char" }),
+            "msg_hint".to_string(),
+        )
+        .unwrap();
+
+        engine
+            .stubs
+            .emotion
+            .process_message_at("今天天气不错，随便聊聊", Utc::now());
+        let neutral = engine.build_system_prompt(&params, "", "");
+        assert!(
+            !neutral.contains("共情回应参考"),
+            "中性输入不应注入共情话术: {}",
+            neutral
+        );
+
+        engine
+            .stubs
+            .emotion
+            .process_message_at("我今天真的很难过", Utc::now());
+        let emotional = engine.build_system_prompt(&params, "", "");
+        assert!(
+            emotional.contains("共情回应参考"),
+            "识别到情绪后必须注入共情话术"
         );
     }
 

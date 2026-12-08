@@ -3,6 +3,40 @@
 
 import { create } from 'zustand'
 
+/**
+ * 昵称是逐字输入的，原实现每敲一个字就 `user:saveProfile` 一次，
+ * 而 kv 是整文件读-改-写，等于每敲一下就把 kv.json 全量重写一遍。
+ * 这里合并成 400ms 一次的补丁写入，丢字风险由 beforeunload 兜底。
+ */
+const PROFILE_SAVE_DELAY = 400
+let profileTimer: ReturnType<typeof setTimeout> | null = null
+const pendingProfile: { avatar?: string; name?: string } = {}
+
+const flushProfileSave = (): void => {
+  if (profileTimer) {
+    clearTimeout(profileTimer)
+    profileTimer = null
+  }
+  const patch = { ...pendingProfile }
+  if (patch.avatar === undefined && patch.name === undefined) return
+  delete pendingProfile.avatar
+  delete pendingProfile.name
+  window.electronAPI?.invoke('user:saveProfile', patch).catch((error) => {
+    console.warn('[user] saveProfile failed:', error)
+  })
+}
+
+const queueProfileSave = (patch: { avatar?: string; name?: string }): void => {
+  if (patch.avatar !== undefined) pendingProfile.avatar = patch.avatar
+  if (patch.name !== undefined) pendingProfile.name = patch.name
+  if (profileTimer) clearTimeout(profileTimer)
+  profileTimer = setTimeout(flushProfileSave, PROFILE_SAVE_DELAY)
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', flushProfileSave)
+}
+
 interface UserState {
   avatar: string
   name: string
@@ -18,19 +52,21 @@ export const useUserStore = create<UserState>((set) => ({
 
   setAvatar: (avatar) => {
     set({ avatar })
-    window.electronAPI?.invoke('user:saveProfile', { avatar }).catch(() => {})
+    queueProfileSave({ avatar })
   },
 
   setName: (name) => {
     set({ name })
-    window.electronAPI?.invoke('user:saveProfile', { name }).catch(() => {})
+    queueProfileSave({ name })
   },
 
   loadAvatar: () => {
     window.electronAPI?.invoke('user:loadProfile').then((result) => {
       const profile = result as { avatar?: string } | null
       if (profile?.avatar) set({ avatar: profile.avatar })
-    }).catch(() => {})
+    }).catch((error) => {
+      console.warn('[user] loadProfile failed:', error)
+    })
   },
 
   loadAll: () => {
@@ -42,6 +78,11 @@ export const useUserStore = create<UserState>((set) => ({
           name: profile.name || ''
         })
       }
-    }).catch(() => {})
+    }).catch((error) => {
+      console.warn('[user] loadProfile failed:', error)
+    })
   }
 }))
+
+/** 供测试与退出流程立即落盘 */
+export { flushProfileSave }

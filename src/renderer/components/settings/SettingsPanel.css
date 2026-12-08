@@ -60,7 +60,7 @@
 }
 
 .settings-close:hover {
-  background: #F0F0F0;
+  background: var(--bg-hover);
 }
 
 .settings-content {

@@ -236,7 +236,7 @@
 }
 
 .contact-detail__back:hover {
-  background: #f0f0f0;
+  background: var(--bg-hover);
 }
 
 .contact-detail__title {
@@ -420,7 +420,7 @@
 }
 
 .contact-detail__toggle-btn:hover {
-  background: #f0f0f0;
+  background: var(--bg-hover);
 }
 
 /* 性格标签 */

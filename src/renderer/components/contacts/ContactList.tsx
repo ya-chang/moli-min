@@ -25,13 +25,13 @@ export function ContactList(): React.JSX.Element {
       <div className="contact-list__header" data-tauri-drag-region>
         <span className="contact-list__title">通讯录</span>
         <div className="contact-list__window-controls">
-          <button className="contact-list__win-btn" onClick={() => window.electronAPI?.minimize()} onMouseDown={stopDrag} title="最小化">
+          <button className="contact-list__win-btn" onClick={() => window.electronAPI?.minimize()} onMouseDown={stopDrag} title="最小化" aria-label="最小化">
             <MinimizeIcon size={12} />
           </button>
-          <button className="contact-list__win-btn" onClick={() => window.electronAPI?.maximize()} onMouseDown={stopDrag} title="最大化">
+          <button className="contact-list__win-btn" onClick={() => window.electronAPI?.maximize()} onMouseDown={stopDrag} title="最大化" aria-label="最大化">
             <MaximizeIcon size={12} />
           </button>
-          <button className="contact-list__win-btn contact-list__win-btn--close" onClick={() => window.electronAPI?.close()} onMouseDown={stopDrag} title="关闭">
+          <button className="contact-list__win-btn contact-list__win-btn--close" onClick={() => window.electronAPI?.close()} onMouseDown={stopDrag} title="关闭" aria-label="关闭窗口">
             <CloseIcon size={12} />
           </button>
         </div>
@@ -94,6 +94,15 @@ function ContactListItem({ session, selected, onClick }: {
     <div
       className={`contact-list__item ${selected ? 'contact-list__item--selected' : ''}`}
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      aria-current={selected ? 'true' : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
     >
       <div className="contact-list__item-avatar">
         {isImage ? (

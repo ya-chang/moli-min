@@ -1,6 +1,6 @@
 [package]
 name = "moli-min-tauri"
-version = "1.0.7"
+version = "1.0.8"
 description = "Moli minimal port - Tauri 2 shell with Rust engine"
 authors = ["Moli"]
 license = "MIT"
