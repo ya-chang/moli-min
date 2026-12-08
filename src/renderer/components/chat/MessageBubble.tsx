@@ -138,6 +138,10 @@ export function MessageBubble({
           <div
             className={`message-bubble ${isUser ? 'message-bubble--self' : 'message-bubble--other'} ${status === 'error' ? 'message-bubble--error' : ''}`}
             onContextMenu={(e) => {
+              // 审计修复：原先无条件 preventDefault 把右键菜单吃掉，用户连「复制」都用不了。
+              // 已经选中文字时放开系统菜单；空白处右键才当作「引用这条消息」。
+              const selection = window.getSelection()
+              if (selection && selection.toString().trim().length > 0) return
               e.preventDefault()
               onQuote?.(id)
             }}

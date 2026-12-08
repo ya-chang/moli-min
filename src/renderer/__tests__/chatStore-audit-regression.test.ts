@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useChatStore, type Message } from '../stores/chatStore'
-import { useChat } from '../hooks/useChat'
+import { useChat, invalidateCharacterConfigCache } from '../hooks/useChat'
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -16,6 +16,8 @@ const chunkHandlers: Record<string, (...args: unknown[]) => void> = {}
 
 beforeEach(() => {
   vi.useFakeTimers()
+  // 角色配置缓存是模块级的，不清会把上一个用例的 list 带进来
+  invalidateCharacterConfigCache()
   mocks.invoke.mockReset()
   mocks.invoke.mockImplementation(async (channel: string) => {
     if (channel === 'character:list') return []

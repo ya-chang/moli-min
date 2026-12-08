@@ -8,7 +8,9 @@ import { useChatStore } from '../../stores/chatStore'
 import { useUnreadStore } from '../../stores/unreadStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { buildPersona } from '../../services/character'
+import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { kvSetSync } from '../../ipc/storage'
 import { SearchIcon } from '../icons/Icons'
 import './ChatList.css'
 
@@ -38,19 +40,14 @@ export function ChatList(): React.JSX.Element {
     void window.electronAPI?.invoke('character:switch', { id: session.id }).catch((error) => {
       console.warn('[ChatList] character:switch failed:', error)
     })
-
-    // 同步最新消息到聊天列表
-    const chatData = useChatStore.getState().messagesByCharacter[session.id]
-    if (chatData && chatData.length > 0) {
-      const lastMsg = chatData[chatData.length - 1]
-      const content = lastMsg.content.length > 20
-        ? lastMsg.content.slice(0, 20) + '...'
-        : lastMsg.content
-      useChatListStore.getState().updateLastMessage(session.id, content)
-    }
+    // 审计修复：这里原先用 updateLastMessage 回填预览，副作用是把会话时间刷成「现在」，
+    // 每次点开旧会话，列表时间都跳到当前时刻，时间线全乱。启动时 primeSession 已经
+    // 给出真实时间，发送/接收消息也会更新时间，这里不需要再写。
   }, [setCurrentSession, setCurrentCharacter, markRead])
 
   const handleCharacterCreated = useCallback((char: { id: string; name: string; avatar: string }): void => {
+    // 新建角色后立刻让发消息时的配置缓存失效，否则 5 秒内第一条消息读不到人设/模型
+    invalidateCharacterConfigCache()
     useChatListStore.getState().addSession({
       id: char.id,
       name: char.name,
@@ -143,12 +140,6 @@ const BASE_URL_MAP: Record<string, string> = {}
 for (const [key, config] of Object.entries(PROVIDERS)) {
   MODEL_OPTIONS[key] = config.models
   BASE_URL_MAP[key] = config.baseUrl
-}
-
-const TEMPLATE_LABELS: Record<string, string> = {
-  gentle: '温柔体贴',
-  funny: '活泼搞笑',
-  tsundere: '高冷傲娇'
 }
 
 // 性格模板 — 点击追加到性格特点（不覆盖）
@@ -272,14 +263,13 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
       if (result && typeof result === 'object' && 'id' in result) {
         const charResult = result as { id: string; name: string; avatar: string }
 
-        // 如果是自定义头像，保存到后端文件系统
+        // 如果是自定义头像，保存到后端文件系统 + kv（列表/标题栏读的是 kv）
         if (avatar.startsWith('data:')) {
           await window.electronAPI?.invoke('avatar:save', { id: charResult.id, dataUrl: avatar })
-          // 更新角色配置中的 avatar 字段为 data URL
-          await window.electronAPI?.invoke('character:update', {
-            id: charResult.id,
-            updates: { avatar }
-          })
+          // 审计修复：原先会把整段 base64 再写进 config.yaml 的 avatar 字段，
+          // character:list 因此每次都要背着几十 KB 图片（发消息前都会调一次）。
+          // config 保留 emoji 兜底，图片只走文件 + kv。
+          kvSetSync(`char-avatar-${charResult.id}`, avatar)
         }
 
         // 后端 active 跟着新建的角色走，重启后仍停在这个新角色上

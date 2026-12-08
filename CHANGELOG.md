@@ -2,6 +2,38 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.9] - 2026-12-08
+
+Third audit pass: storage path performance, avatar data placement, interaction details, and an editable character detail page. No new npm dependency, no scope change; `knowledge` / `data/` untouched. Verified with 90 rust tests (`--test-threads=1`), 82 vitest tests, clean typecheck and build.
+
+### Added
+
+- **Character detail is editable:** name, model service, model, API key, base URL (custom relays), traits, catchphrase and persona can now be changed from 对象详情 instead of being read-only. Saving invalidates the 5 s config cache, updates the chat-list and open session name, and rewrites the old name inside the persona so the model stops calling itself by its previous name. API key is masked by default and cleared with `null` (not an empty string).
+
+### Fixed
+
+- **kv.json was parsed on every read:** `kv:get` read and parsed the whole file each call, and the chat list calls it once per conversation (`char-avatar-<id>`); with base64 backgrounds the file can reach several MB. Reads now use a process-wide snapshot keyed by `(size, mtime)`, so external writers are still detected while repeated reads stay in memory.
+- **Inline avatars in `config.yaml`:** character avatars were saved as full base64 into the config, so `character:list` carried the images on every call — including the one made before each message send. Avatars now live in `avatars/` plus kv; existing configs are migrated on startup (file write + kv copy + emoji fallback), and the role manager reads the kv avatar so cards are unchanged.
+- **Character list pulled before every send:** the config lookup is cached for 5 s and invalidated on create/delete.
+- **Deleted characters could resurrect their history:** a 500 ms pending save still held the character's messages; flushing after delete wrote them back to disk. Pending saves are dropped with the conversation, and history writes no longer leave unhandled rejections.
+- **webp / gif avatars loaded as broken images:** `avatar:load` labelled everything but jpeg as `image/png`. Mime now follows the stored extension.
+- **Avatar and pat-suffix bled across characters:** switching A→B quickly let A's slower kv read overwrite B's state; responses are cancelled on switch.
+- **User avatars stored as originals:** the title bar and side nav were the only two upload paths still reading the raw file (multi-MB base64 into kv). Both now compress to 256 px and reset the file input so re-picking the same image works.
+
+### Improved
+
+- Right-click on a bubble no longer swallows the system menu when text is selected — copy works again; right-clicking empty space still quotes.
+- Opening an old conversation no longer rewrites its list timestamp to "now".
+- Font-size slider writes are merged into one settings write per 300 ms instead of one per pixel.
+- Character dialogs: removed a duplicate Esc handler that could close the dialog mid-create; operation notices auto-dismiss.
+- Deleting a character that fails now shows an inline notice instead of only logging.
+- Delete mode exits on Esc.
+- Error messages distinguish insufficient balance (402), missing model (404) and context overflow, instead of dumping raw provider JSON.
+- Update dialog can skip a version, and shows download progress instead of a static "installing".
+- Search trims the keyword consistently, skips placeholder messages and reports when results are truncated.
+- Dark theme: remaining hardcoded light hover backgrounds replaced with tokens; pink theme no longer shows green primary buttons; added `--text-link` / `--typing-color`.
+- Settings "about" section replaced the development-era copy with version, local-only data note and repository link.
+
 ## [1.0.8] - 2026-12-08
 
 Two audit passes over backend, renderer, layout and interaction (37 fixes total). No new npm dependency, no scope change; `knowledge` / `data/` untouched.

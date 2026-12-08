@@ -38,18 +38,21 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
   }, [visible])
 
   const handleSearch = useCallback((): void => {
-    if (!keyword.trim()) return
+    // 审计修复：判空用 trim 后的关键词，匹配却用原串，输入「 你好 」时一条也搜不到
+    const kw = keyword.trim().toLowerCase()
+    if (!kw) return
 
     const messages = useChatStore.getState().messages
-    const kw = keyword.toLowerCase()
-    const matched = messages.filter((m) =>
-      m.content.toLowerCase().includes(kw)
-    ).map((m) => ({
-      id: m.id,
-      content: m.content,
-      role: m.role,
-      timestamp: m.timestamp
-    }))
+    const matched = messages
+      // 表情包/拍一拍/红包的正文只是 [emoji:xxx] 之类占位符，搜到也没有跳转意义
+      .filter((m) => (!m.type || m.type === 'text') && !m.content.startsWith('[emoji:'))
+      .filter((m) => m.content.toLowerCase().includes(kw))
+      .map((m) => ({
+        id: m.id,
+        content: m.content,
+        role: m.role,
+        timestamp: m.timestamp
+      }))
 
     setResults(matched)
     setHasSearched(true)
@@ -92,7 +95,10 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
         <div className="search-bar__results">
           {results.length > 0 ? (
             <>
-              <div className="search-bar__count">找到 {results.length} 条结果</div>
+              <div className="search-bar__count">
+                找到 {results.length} 条结果
+                {results.length > 20 && <span className="search-bar__count-hint">（只显示前 20 条）</span>}
+              </div>
               {results.slice(0, 20).map((r) => (
                 <div key={r.id} className="search-bar__result">
                   <div className="search-bar__result-time">

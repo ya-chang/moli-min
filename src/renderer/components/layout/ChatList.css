@@ -261,13 +261,13 @@
 }
 
 .create-template:hover {
-  border-color: #07C160;
+  border-color: var(--primary-color);
 }
 
 .create-template--active {
-  background: #07C160;
-  color: white;
-  border-color: #07C160;
+  background: var(--primary-color);
+  color: var(--text-white);
+  border-color: var(--primary-color);
 }
 
 /* 性格模板按钮组 */
@@ -290,12 +290,12 @@
 }
 
 .create-personality-btn:hover {
-  border-color: #07C160;
-  color: #07C160;
+  border-color: var(--primary-color);
+  color: var(--primary-color);
 }
 
 .create-personality-btn--active {
-  background: rgba(7, 193, 96, 0.12);
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   color: var(--primary-color);
   border-color: var(--primary-color);
 }
@@ -391,15 +391,16 @@
 }
 
 .create-btn--ok {
-  background: #07C160;
-  color: white;
+  background: var(--primary-color);
+  color: var(--text-white);
 }
 
 .create-btn--ok:hover {
-  background: #06AD56;
+  background: var(--primary-hover);
 }
 
 .create-btn--ok:disabled {
-  background: #CCC;
+  background: var(--border-color);
+  color: var(--text-secondary);
   cursor: not-allowed;
 }

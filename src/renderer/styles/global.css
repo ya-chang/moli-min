@@ -64,6 +64,9 @@
   --bg-nav-active: #3A3A3A;
   --text-primary: #E5E5E5;
   --text-secondary: #808080;
+  /* 深色底上原始链接蓝（#576B95）对比度不足，提亮一档 */
+  --text-link: #7A90BE;
+  --typing-color: #808080;
   --border-color: #3A3A3A;
   --scrollbar-thumb: #555555;
   --scrollbar-thumb-hover: #777777;
@@ -87,6 +90,7 @@
   --bg-nav-active: #C94068;
   --text-primary: #333333;
   --text-secondary: #999999;
+  --typing-color: #999999;
   --border-color: #FFD6E0;
   --scrollbar-thumb: #E0A0B5;
   --scrollbar-thumb-hover: #D4809C;

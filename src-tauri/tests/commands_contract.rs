@@ -392,7 +392,6 @@ async fn avatar_oversized_image_is_written_without_panic() {
 // ---------------------------------------------------------------------------
 // extra
 // ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn extra_emoji_and_notification_commands_roundtrip() {
     init_test_paths();
@@ -421,3 +420,61 @@ async fn extra_emoji_and_notification_commands_roundtrip() {
         .expect("clicked"));
     assert!(notification_hidden(json!({})).await.expect("hidden"));
 }
+
+// ---------------------------------------------------------------------------
+// 第三轮审计回归：头像回读 mime、kv 快照缓存
+// ---------------------------------------------------------------------------
+
+/// 审计回归：webp / gif 头像存进去再读回来，dataUrl 的 mime 必须对得上。
+/// 修复前除 jpg 外一律标成 image/png，页面里是空白。
+#[tokio::test]
+async fn avatar_webp_and_gif_roundtrip_keep_mime() {
+    init_test_paths();
+    use base64::Engine;
+    let engine = base64::engine::general_purpose::STANDARD;
+
+    for (mime, expected_prefix) in [
+        ("gif", "data:image/gif;base64,"),
+        ("webp", "data:image/webp;base64,"),
+    ] {
+        let id = unique("avatar-mime");
+        avatar_save(json!({
+            "id": &id,
+            "dataUrl": format!("data:image/{};base64,{}", mime, engine.encode(b"bytes"))
+        }))
+        .await
+        .expect("save");
+        let loaded = avatar_load(json!({ "id": &id })).await.expect("load");
+        assert!(
+            loaded["dataUrl"].as_str().unwrap().starts_with(expected_prefix),
+            "{} 头像回读的 mime 不对：{}",
+            mime,
+            loaded["dataUrl"]
+        );
+    }
+}
+
+/// 审计回归：kv 改成进程内快照后，(1) 自己写完立刻能读到新值，
+/// (2) 外部进程改了 kv.json 也要能感知（靠长度/mtime 指纹，不能读成死缓存）。
+#[tokio::test]
+async fn kv_snapshot_sees_own_writes_and_external_changes() {
+    init_test_paths();
+    let key = unique("kv-cache");
+    kv_set(key.clone(), json!({ "version": 1 }))
+        .await
+        .expect("set");
+    assert_eq!(kv_get(key.clone()).await.expect("get")["version"], 1);
+
+    // 外部写入（模拟旧 Electron 版共用同一份 kv.json）：长度变化必须让缓存失效
+    let mut store: Value =
+        serde_json::from_slice(&fs::read(paths::kv_path()).expect("kv file")).unwrap();
+    store[key.clone()] = json!({ "version": 2, "note": "written outside" });
+    write_json(&paths::kv_path(), &store);
+
+    assert_eq!(
+        kv_get(key.clone()).await.expect("get after external write")["version"],
+        2,
+        "外部改动后仍读到旧快照，说明缓存没有做失效"
+    );
+}
+

@@ -140,6 +140,29 @@ fn save_active(active_id: Option<&str>) {
     let _ = crate::store::json_store::write(&paths::active_character_path(), &value);
 }
 
+/// 把 config.yaml 里内联的 base64 头像迁到 avatars/ 目录，并在 kv 里补一份。
+///
+/// 背景：早期版本把整段 dataUrl 写进 avatar 字段，导致 `character:list` 每次都要
+/// 序列化并传输几十 KB 的 base64（发每条消息前都会调一次 list）。迁移后 config 只留
+/// emoji 兜底，图片走文件；列表页/聊天窗口读 kv 的 char-avatar-<id>，显示不变。
+/// 落盘失败时保留原值，绝不为了「干净」丢用户头像。
+fn migrate_inline_avatar(mut config: CharacterConfig) -> CharacterConfig {
+    if !config.avatar.starts_with("data:image/") {
+        return config;
+    }
+    let data_url = config.avatar.clone();
+    if crate::commands::avatar::write_data_url(&config.id, &data_url).is_err() {
+        return config;
+    }
+    let _ = crate::store::json_store::set_kv(
+        &format!("char-avatar-{}", config.id),
+        &json!(data_url),
+    );
+    config.avatar = "🌸".to_string();
+    let _ = save_config(&config);
+    config
+}
+
 impl CharacterStore {
     fn ensure_initialized(&self) -> Result<(), String> {
         let mut inner = self.inner.lock().map_err(|error| error.to_string())?;
@@ -160,6 +183,7 @@ impl CharacterStore {
             match fs::read_to_string(&config_path) {
                 Ok(text) => match serde_yaml::from_str::<CharacterConfig>(&text) {
                     Ok(config) if !config.id.is_empty() && !config.name.is_empty() => {
+                        let config = migrate_inline_avatar(config);
                         inner.characters.insert(config.id.clone(), config);
                     }
                     _ => continue,
@@ -372,5 +396,65 @@ fn target_immutable_id(merged: &mut Value, id: &str, created_at: &str) {
         map.insert("id".to_string(), json!(id));
         map.insert("createdAt".to_string(), json!(created_at));
         map.insert("updatedAt".to_string(), json!(now()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::json_store;
+
+    fn temp_root(tag: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "moli-char-store-{}-{}-{}",
+            tag,
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ))
+    }
+
+    /// 审计回归：旧版把整段 base64 写在 config.yaml 的 avatar 里，
+    /// character:list 每次都要背着图片走 IPC。启动时应迁到 avatars/ + kv。
+    #[test]
+    fn inline_avatar_is_migrated_to_file_and_kv() {
+        let root = temp_root("migrate");
+        let _ = fs::create_dir_all(root.join("global"));
+        paths::init(&root);
+        let base = paths::base();
+
+        let mut config = CharacterConfig::default();
+        config.id = "char_migrate_test".to_string();
+        config.name = "迁移测试".to_string();
+        config.avatar = "data:image/png;base64,iVBORw0KGgo=".to_string();
+
+        let migrated = migrate_inline_avatar(config);
+        assert!(
+            !migrated.avatar.starts_with("data:image/"),
+            "迁移后 config 里不应再留 base64"
+        );
+        assert!(
+            base.join("avatars").join("char_migrate_test.png").is_file(),
+            "头像必须落到 avatars/ 目录"
+        );
+        let kv = json_store::get_kv("char-avatar-char_migrate_test");
+        assert!(
+            kv.as_str()
+                .map(|value| value.starts_with("data:image/png"))
+                .unwrap_or(false),
+            "kv 里要补一份头像，聊天列表才能显示"
+        );
+    }
+
+    /// emoji 头像不是内联图片，迁移必须原样放过，不能把「🌸」洗掉。
+    #[test]
+    fn emoji_avatar_is_left_untouched() {
+        let mut config = CharacterConfig::default();
+        config.id = "char_emoji_test".to_string();
+        config.name = "emoji".to_string();
+        config.avatar = "🌸".to_string();
+        assert_eq!(migrate_inline_avatar(config).avatar, "🌸");
     }
 }

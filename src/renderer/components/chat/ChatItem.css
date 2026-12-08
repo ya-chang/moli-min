@@ -12,7 +12,7 @@
 }
 
 .chat-item:hover {
-  background: #E9E9E9;
+  background: var(--bg-hover, #E9E9E9);
 }
 
 .chat-item--selected {

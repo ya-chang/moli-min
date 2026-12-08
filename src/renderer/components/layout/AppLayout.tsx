@@ -53,7 +53,8 @@ export function AppLayout(): React.JSX.Element {
       {currentView === 'moments' && (
         <div className="app-layout__placeholder">
           <div className="app-layout__placeholder-icon"><CameraIcon size={44} /></div>
-          <div className="app-layout__placeholder-text">朋友圈</div>
+          <div className="app-layout__placeholder-text">朋友圈还没上线</div>
+          <div className="app-layout__placeholder-sub">这个入口先留着，当前版本专注把聊天体验做稳</div>
         </div>
       )}
     </div>

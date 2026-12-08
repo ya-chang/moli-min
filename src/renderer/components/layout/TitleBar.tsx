@@ -3,6 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
+import { fileToCompressedDataUrl } from '../../lib/image'
 import './TitleBar.css'
 
 interface TitleBarProps {
@@ -105,15 +106,19 @@ export function TitleBar({
     avatarInputRef.current?.click()
   }
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
+    // 重置 value：不清空时选同一张图不会触发 change，用户会以为「点了没反应」
+    e.target.value = ''
     if (!file || !onAvatarChange) return
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string
-      if (dataUrl) onAvatarChange(dataUrl)
+    try {
+      // 审计修复：这里原先直接 FileReader 原图，几 MB 的 base64 全写进 kv.json；
+      // 其余入口都压到 256px，只有标题栏漏了，导致 kv 被单张照片撑大。
+      onAvatarChange(await fileToCompressedDataUrl(file, { size: 256, square: true }))
+    } catch (error) {
+      console.warn('[TitleBar] avatar compress failed:', error)
+      showToast('头像处理失败，请换一张图片')
     }
-    reader.readAsDataURL(file)
   }
 
   const handleDelete = (): void => {

@@ -10,12 +10,15 @@ import { useChatStore } from './stores/chatStore'
 import { useChatListStore } from './stores/chatListStore'
 import { useChatSessionStore } from './stores/chatSessionStore'
 import { loadCharactersAndSessions, type CharacterRecord } from './services/character'
-import { kvGet } from './ipc/storage'
+import { kvGet, kvSet } from './ipc/storage'
 
 interface AppSettings {
   theme?: string
   fontSize?: number
 }
+
+/** 用户点过「跳过此版本」后记录的版本号，同版本不再重复弹窗 */
+const SKIPPED_VERSION_KEY = 'skipped-update-version'
 
 /** 启动时应用设置：设置面板写的是 settings.json，不是 kv。 */
 async function applySettings(): Promise<void> {
@@ -61,7 +64,24 @@ function App(): React.JSX.Element {
   const loadAll = useUserStore((s) => s.loadAll)
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null)
 
-  useEffect(() => scheduleStartupUpdateCheck(5000, setUpdateInfo), [])
+  useEffect(() => {
+    // 审计修复：原先发现新版本就弹，用户点了「稍后再说」下次启动还会弹同一个版本。
+    // 现在记住被跳过的版本号，只有更新的版本才再打扰。
+    return scheduleStartupUpdateCheck(5000, (info) => {
+      if (!info) return
+      void kvGet<string>(SKIPPED_VERSION_KEY)
+        .then((skipped) => {
+          if (skipped === info.version) return
+          setUpdateInfo(info)
+        })
+        .catch(() => setUpdateInfo(info))
+    })
+  }, [])
+
+  const handleSkipVersion = (version: string): void => {
+    setUpdateInfo(null)
+    void kvSet(SKIPPED_VERSION_KEY, version)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -86,7 +106,11 @@ function App(): React.JSX.Element {
   return (
     <>
       <AppLayout />
-      <UpdateDialog info={updateInfo} onDismiss={() => setUpdateInfo(null)} />
+      <UpdateDialog
+        info={updateInfo}
+        onDismiss={() => setUpdateInfo(null)}
+        onSkip={handleSkipVersion}
+      />
     </>
   )
 }

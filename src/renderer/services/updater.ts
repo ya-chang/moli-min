@@ -18,6 +18,8 @@ interface CheckOptions {
   silent?: boolean
   /** 检查超时，毫秒 */
   timeout?: number
+  /** 下载进度回调：安装 6~7 MB 的包通常要几秒，没有进度用户会以为卡死 */
+  onProgress?: (progress: { downloaded: number; total: number | null }) => void
 }
 
 let checking = false
@@ -44,10 +46,18 @@ export async function checkForUpdates(options: CheckOptions = {}): Promise<Updat
       return { version, notes, installed: false }
     }
 
+    let downloaded = 0
+    let total: number | null = null
     await update.downloadAndInstall(
       (event) => {
-        // 进度事件预留：当前弹窗只显示 installing 状态，不渲染百分比。
-        if (event.event === 'Progress') void event.data.chunkLength
+        if (event.event === 'Started') {
+          total = event.data.contentLength ?? null
+          downloaded = 0
+          options.onProgress?.({ downloaded, total })
+        } else if (event.event === 'Progress') {
+          downloaded += event.data.chunkLength
+          options.onProgress?.({ downloaded, total })
+        }
       },
       { restartAfterInstall: false }
     )

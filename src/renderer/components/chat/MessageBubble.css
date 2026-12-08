@@ -82,7 +82,7 @@
   justify-content: center;
   overflow: hidden;
   cursor: pointer;
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
 }
 
 .message-avatar img {

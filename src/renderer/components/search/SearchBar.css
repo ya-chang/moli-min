@@ -48,7 +48,7 @@
 }
 
 .search-bar__close:hover {
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
 }
 
 .search-bar__results {
@@ -62,6 +62,11 @@
   font-size: 12px;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-color);
+}
+
+.search-bar__count-hint {
+  margin-left: 4px;
+  opacity: 0.75;
 }
 
 .search-bar__result {

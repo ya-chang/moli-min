@@ -84,4 +84,39 @@ describe('更新弹窗', () => {
     const { container } = render(<UpdateDialog info={null} onDismiss={vi.fn()} />)
     expect(container.querySelector('[role="dialog"]')).toBeNull()
   })
+
+  it('跳过此版本把版本号交给调用方，且不触发下载', () => {
+    const onDismiss = vi.fn()
+    const onSkip = vi.fn()
+    render(<UpdateDialog info={info} onDismiss={onDismiss} onSkip={onSkip} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '跳过此版本' }))
+    expect(onSkip).toHaveBeenCalledWith('1.0.4')
+    expect(onDismiss).not.toHaveBeenCalled()
+    expect(mocks.downloadAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('下载过程中显示进度，而不是只有「正在安装」', async () => {
+    const onDismiss = vi.fn()
+    let reportProgress: ((event: unknown) => void) | null = null
+    let finishDownload: (() => void) | null = null
+    mocks.downloadAndInstall.mockImplementation(
+      (onEvent: (event: unknown) => void) =>
+        new Promise<void>((resolve) => {
+          reportProgress = onEvent
+          finishDownload = resolve
+        })
+    )
+    render(<UpdateDialog info={info} onDismiss={onDismiss} onSkip={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '立即更新' }))
+    await waitFor(() => expect(reportProgress).not.toBeNull())
+    reportProgress!({ event: 'Started', data: { contentLength: 1000 } })
+    reportProgress!({ event: 'Progress', data: { chunkLength: 500 } })
+    await waitFor(() => expect(screen.getByText('正在下载 50%')).toBeTruthy())
+
+    // 收尾：让安装流程结束，避免测试结束后还有 setState
+    finishDownload!()
+    await waitFor(() => expect(onDismiss).toHaveBeenCalled())
+  })
 })

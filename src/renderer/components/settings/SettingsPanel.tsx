@@ -46,9 +46,30 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const currentSession = useChatSessionStore((s) => s.currentSession)
   const chatBgStore = useChatBgStore()
   const bgInputRef = useRef<HTMLInputElement>(null)
+  // 字号滑块拖动一次会触发几十次 onChange，每一次都是一次整文件读-改-写 settings.json。
+  // 合并成 300ms 内的最后一次写入，拖动时不再反复打盘。
+  const saveTimerRef = useRef<number | null>(null)
+  const pendingSettingsRef = useRef<LoadedSettings>({})
+
+  const flushSettings = (): void => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    const patch = { ...pendingSettingsRef.current }
+    pendingSettingsRef.current = {}
+    if (patch.theme === undefined && patch.fontSize === undefined) return
+    window.electronAPI?.invoke('settings:update', patch).catch((error) => {
+      console.warn('[settings] settings:update failed:', error)
+    })
+  }
+
+  useEffect(() => () => flushSettings(), [])
 
   useEffect(() => {
+    let cancelled = false
     window.electronAPI?.invoke('settings:get').then((result) => {
+      if (cancelled) return
       const settings = result as LoadedSettings | null
       if (!settings) return
       const nextTheme = typeof settings.theme === 'string' ? settings.theme : 'default'
@@ -58,15 +79,20 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       applyTheme(nextTheme)
       document.documentElement.style.setProperty('--font-size-base', `${nextFontSize}px`)
     }).catch((error) => {
+      if (cancelled) return
       console.warn('[settings] settings:get failed:', error)
     })
 
     if (currentSession?.id) {
       const sessionId = currentSession.id
       void chatBgStore.loadBg(sessionId).then(() => {
+        if (cancelled) return
         setChatBg(useChatBgStore.getState().getBg(sessionId))
       })
       setChatBg(chatBgStore.getBg(sessionId))
+    }
+    return () => {
+      cancelled = true
     }
   }, [currentSession?.id])
 
@@ -89,9 +115,12 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   }, [onClose])
 
   const saveSettings = (updates: LoadedSettings): void => {
-    window.electronAPI?.invoke('settings:update', updates).catch((error) => {
-      console.warn('[settings] settings:update failed:', error)
-    })
+    Object.assign(pendingSettingsRef.current, updates)
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null
+      flushSettings()
+    }, 300)
   }
 
   const handleThemeChange = (nextTheme: string): void => {
@@ -216,11 +245,15 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
                 <span className="settings-about__value">{APP_VERSION}</span>
               </div>
               <div className="settings-about__item">
-                <span className="settings-about__label">范围</span>
-                <span className="settings-about__value">前端 UI + 对话系统最小移植</span>
+                <span className="settings-about__label">数据存储</span>
+                <span className="settings-about__value">仅本机，聊天记录不上传云端</span>
+              </div>
+              <div className="settings-about__item">
+                <span className="settings-about__label">项目地址</span>
+                <span className="settings-about__value">github.com/ya-chang/moli-min</span>
               </div>
             </div>
-            <p className="settings-about__desc">其余系统由重写版后续接入。</p>
+            <p className="settings-about__desc">对话由你配置的模型服务直接生成，消息只在本机保存。</p>
           </div>
         </div>
       </div>

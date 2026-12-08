@@ -146,7 +146,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
   margin: 0 auto 12px;
   overflow: hidden;
   cursor: pointer;

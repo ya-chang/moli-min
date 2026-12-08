@@ -33,3 +33,9 @@
   font-size: var(--font-size-lg);
   color: var(--text-secondary);
 }
+
+.app-layout__placeholder-sub {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  opacity: 0.75;
+}

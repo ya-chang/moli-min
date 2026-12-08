@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useUIStore, type ViewType } from '../../stores/uiStore'
 import { useUserStore } from '../../stores/userStore'
 import { SettingsPanel } from '../settings/SettingsPanel'
+import { fileToCompressedDataUrl } from '../../lib/image'
 import { ChatIcon, ContactsIcon, CameraIcon, SettingsIcon, SparklesIcon } from '../icons/Icons'
 import './SideNav.css'
 
@@ -53,18 +54,18 @@ export function SideNav({ unreadCount = 0 }: SideNavProps): React.JSX.Element {
     setShowProfile(!showProfile)
   }
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0]
+    // 同一张图重选要能再次触发 change
+    e.target.value = ''
     if (!file) return
-
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string
-      if (dataUrl) {
-        setUserAvatar(dataUrl)
-      }
+    try {
+      // 审计修复：原先原图直传，手机照片的 base64 会把 kv.json 撑到数 MB。
+      // 用户头像同样按 256px 方图压缩，与角色头像保持同一套规则。
+      setUserAvatar(await fileToCompressedDataUrl(file, { size: 256, square: true }))
+    } catch (error) {
+      console.warn('[SideNav] avatar compress failed:', error)
     }
-    reader.readAsDataURL(file)
   }
 
   const isImage = userAvatar && userAvatar.startsWith('data:image')

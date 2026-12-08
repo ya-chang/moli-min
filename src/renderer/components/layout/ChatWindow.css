@@ -141,3 +141,18 @@
 .chat-window__delete-btn--warning:hover:not(:disabled) {
   background: rgba(243, 156, 18, 0.14);
 }
+
+/* 操作失败提示条：轻量、不遮挡消息，3 秒后自动消失 */
+.chat-window__notice {
+  padding: 7px 16px;
+  background: rgba(250, 81, 81, 0.12);
+  border-bottom: 1px solid rgba(250, 81, 81, 0.25);
+  color: var(--unread-badge);
+  font-size: var(--font-size-xs);
+  animation: chat-window-notice-in 0.16s ease-out;
+}
+
+@keyframes chat-window-notice-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

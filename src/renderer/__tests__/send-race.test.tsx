@@ -4,7 +4,7 @@
 // assistantIdRef 指向后一条，前一条流的 chunk 全部串到后一条。
 
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { useChat } from '../hooks/useChat'
+import { useChat, invalidateCharacterConfigCache } from '../hooks/useChat'
 import { useChatStore } from '../stores/chatStore'
 import { useChatSessionStore } from '../stores/chatSessionStore'
 import { renderHook } from '@testing-library/react'
@@ -12,6 +12,8 @@ import { renderHook } from '@testing-library/react'
 const invoke = vi.fn()
 beforeEach(() => {
   invoke.mockReset()
+  // 角色配置有 5 秒进程内缓存，测试之间必须清掉，否则会读到上一个用例的模型/人设
+  invalidateCharacterConfigCache()
   invoke.mockImplementation(async (channel: string) => {
     if (channel === 'character:list') return []
     if (channel === 'chat:send') return { success: true, data: { content: 'ok', model: 'test' } }

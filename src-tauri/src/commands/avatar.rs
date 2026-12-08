@@ -7,7 +7,7 @@ use std::path::Path;
 
 use crate::store::paths;
 
-fn parse_data_url(data_url: &str) -> Option<(String, String)> {
+pub(crate) fn parse_data_url(data_url: &str) -> Option<(String, String)> {
     let rest = data_url.strip_prefix("data:image/")?;
     let separator = rest.find(";base64,")?;
     let mime = &rest[..separator];
@@ -28,6 +28,31 @@ fn extension_for_mime(mime: &str) -> Option<&'static str> {
         "gif" => Some("gif"),
         "webp" => Some("webp"),
         _ => None,
+    }
+}
+
+/// 把 dataUrl 落成 avatars/<safe_id>.<ext>，返回写入路径。
+/// `avatar_save` 与角色配置迁移共用这一条路径，避免两套 mime/扩展名规则漂移。
+pub(crate) fn write_data_url(id: &str, data_url: &str) -> Result<std::path::PathBuf, String> {
+    let (mime, payload) = parse_data_url(data_url).ok_or_else(|| "无效的图片格式".to_string())?;
+    let ext = extension_for_mime(&mime)
+        .ok_or_else(|| format!("不支持的图片格式: {}（仅支持 png/jpeg/gif/webp）", mime))?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(payload.as_bytes())
+        .map_err(|error| format!("头像解码失败: {}", error))?;
+    let path = paths::avatars_dir().join(format!("{}.{}", paths::safe_id(id), ext));
+    fs::write(&path, bytes).map_err(|error| error.to_string())?;
+    Ok(path)
+}
+
+/// 文件扩展名 → 回读时的 mime。审计修复：原先除 jpg 外一律标成 image/png，
+/// webp/gif 头像读回来是坏图（页面空白）。
+fn mime_for_ext(ext: &str) -> &'static str {
+    match ext.to_ascii_lowercase().as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        _ => "image/png",
     }
 }
 
@@ -53,16 +78,8 @@ pub async fn avatar_save(params: Value) -> Result<Value, String> {
         .get("dataUrl")
         .and_then(Value::as_str)
         .ok_or_else(|| "缺少头像数据".to_string())?;
-    let (mime, payload) = parse_data_url(data_url).ok_or_else(|| "无效的图片格式".to_string())?;
-    let ext = extension_for_mime(&mime)
-        .ok_or_else(|| format!("不支持的图片格式: {}（仅支持 png/jpeg/gif/webp）", mime))?;
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(payload.as_bytes())
-        .map_err(|error| format!("头像解码失败: {}", error))?;
-    let dir = paths::avatars_dir();
-    // 审计修复：路径穿越防护，与 character/history/memory 路径统一走 safe_id
-    let path = dir.join(format!("{}.{}", paths::safe_id(id), ext));
-    fs::write(&path, bytes).map_err(|error| error.to_string())?;
+    // 路径穿越防护：id 经 safe_id 净化后拼在 avatars 目录内，与 write_data_url 统一
+    let path = write_data_url(id, data_url)?;
     Ok(json!({ "success": true, "path": path.to_string_lossy() }))
 }
 
@@ -75,11 +92,7 @@ pub async fn avatar_load(params: Value) -> Result<Value, String> {
     let (ext, path) = find_avatar(id).ok_or_else(|| "头像文件不存在".to_string())?;
     let bytes = fs::read(Path::new(&path)).map_err(|error| error.to_string())?;
     let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
-    let mime = if ext == "jpg" {
-        "image/jpeg"
-    } else {
-        "image/png"
-    };
+    let mime = mime_for_ext(&ext);
     let data_url = format!("data:{};base64,{}", mime, encoded);
     Ok(json!({ "success": true, "dataUrl": data_url }))
 }
@@ -128,5 +141,16 @@ mod tests {
             let ext = extension_for_mime(mime).unwrap();
             assert!(!ext.contains('/') && !ext.contains('\\') && !ext.contains(".."));
         }
+    }
+
+    /// 审计回归：回读时的 mime 必须跟扩展名一致，否则 webp/gif 头像在页面里是空白。
+    #[test]
+    fn stored_extension_maps_back_to_correct_mime() {
+        assert_eq!(mime_for_ext("png"), "image/png");
+        assert_eq!(mime_for_ext("jpg"), "image/jpeg");
+        assert_eq!(mime_for_ext("jpeg"), "image/jpeg");
+        assert_eq!(mime_for_ext("gif"), "image/gif");
+        assert_eq!(mime_for_ext("webp"), "image/webp");
+        assert_eq!(mime_for_ext("JPEG"), "image/jpeg");
     }
 }

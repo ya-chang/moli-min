@@ -50,7 +50,7 @@
 }
 
 .contact-list__win-btn:hover {
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
 }
 
 .contact-list__win-btn:active {
@@ -126,7 +126,7 @@
 }
 
 .contact-list__item:hover {
-  background: #E9E9E9;
+  background: var(--bg-hover, #E9E9E9);
 }
 
 .contact-list__item--selected {
@@ -138,7 +138,7 @@
   width: 40px;
   height: 40px;
   border-radius: 6px;
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -269,7 +269,7 @@
 }
 
 .contact-detail__win-btn:hover {
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
 }
 
 .contact-detail__win-btn:active {
@@ -310,7 +310,7 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: #E8E8E8;
+  background: var(--bg-hover, #E8E8E8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -521,9 +521,66 @@ select.contact-detail__input {
   padding: 4px 0;
 }
 
-/* 保存按钮 */
-.contact-detail__save-btn {
+/* 编辑资料入口（标题栏右侧） */
+.contact-detail__edit-btn {
+  margin-left: 12px;
+  padding: 3px 12px;
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--primary-color);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background-color 0.15s ease;
+}
+
+.contact-detail__edit-btn:hover {
+  background: var(--bg-hover);
+}
+
+/* 编辑表单：label 在上、控件在下，行间距比只读态略大 */
+.contact-detail__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.contact-detail__field-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.contact-detail__field .contact-detail__input {
   width: 100%;
+}
+
+.contact-detail__textarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.6;
+  font-family: inherit;
+}
+
+/* 保存 / 取消 */
+.contact-detail__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 8px;
+}
+
+.contact-detail__error {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--unread-badge);
+  word-break: break-all;
+}
+
+.contact-detail__save-btn {
+  flex: 1;
   padding: 8px 16px;
   background: var(--primary-color);
   color: white;
@@ -534,8 +591,34 @@ select.contact-detail__input {
   transition: background 0.2s;
 }
 
-.contact-detail__save-btn:hover {
+.contact-detail__save-btn:hover:not(:disabled) {
   background: var(--primary-hover);
+}
+
+.contact-detail__save-btn:disabled {
+  background: var(--border-color);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.contact-detail__cancel-btn {
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.contact-detail__cancel-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.contact-detail__cancel-btn:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
 }
 
 /* 主动消息设置 - 时间输入 */

@@ -21,8 +21,55 @@ static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
 /// kv / settings 是「整文件读-改-写」：两个 command 并发时后写者会用旧快照覆盖前者。
 /// 审计修复：前端切角色会同时写 char-avatar / patSuffix / chatBg 三个键，
 /// 原先偶尔只剩最后一个键。这里用进程级互斥把读改写串成一串。
-static KV_LOCK: Mutex<()> = Mutex::new(());
 static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
+
+/// kv 的内存快照。
+///
+/// 审计修复：kv:get 原先每次都把整个 kv.json 读盘 + JSON.parse 一遍。聊天列表每个会话
+/// 都要读一次 char-avatar，20 个角色就是 20 次全文件解析；kv.json 里还存着头像/背景的
+/// base64，文件可能到几 MB，启动和新建角色后明显卡顿。
+/// 现在进程内只解析一次，并用 (长度, mtime) 指纹兜住「外部改了文件」的情况
+/// （旧 Electron 版共用同一份 kv.json 时仍能读到新值）。
+struct KvState {
+    value: Value,
+    stamp: Option<(u64, u128)>,
+    loaded: bool,
+}
+
+static KV_STATE: Mutex<KvState> = Mutex::new(KvState {
+    value: Value::Null,
+    stamp: None,
+    loaded: false,
+});
+
+fn file_stamp(path: &Path) -> Option<(u64, u128)> {
+    let meta = fs::metadata(path).ok()?;
+    let modified = meta.modified().ok()?;
+    let nanos = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+    Some((meta.len(), nanos))
+}
+
+/// 取当前 kv 快照；指纹变了才重新读盘。调用方必须已持有 KV_STATE 锁。
+fn kv_value_locked(state: &mut KvState) -> Value {
+    let path = crate::store::paths::kv_path();
+    let stamp = file_stamp(&path);
+    if state.loaded && state.stamp == stamp {
+        return state.value.clone();
+    }
+    let value = read_value(&path);
+    state.value = value.clone();
+    state.stamp = stamp;
+    state.loaded = true;
+    value
+}
+
+fn persist_kv_locked(state: &mut KvState) -> Result<(), String> {
+    let path = crate::store::paths::kv_path();
+    write(&path, &state.value).map_err(|error| error.to_string())?;
+    state.stamp = file_stamp(&path);
+    state.loaded = true;
+    Ok(())
+}
 
 
 pub fn read<T: DeserializeOwned + Default>(path: &Path) -> T {
@@ -116,13 +163,20 @@ pub fn update_settings(patch: &Value) -> Result<Value, String> {
 }
 
 pub fn get_kv(key: &str) -> Value {
-    let store = read_value(&crate::store::paths::kv_path());
+    let Ok(mut state) = KV_STATE.lock() else {
+        // 锁中毒时退化为直接读盘，宁可慢一点也不能让读接口失效
+        return read_value(&crate::store::paths::kv_path())
+            .get(key)
+            .cloned()
+            .unwrap_or(Value::Null);
+    };
+    let store = kv_value_locked(&mut state);
     store.get(key).cloned().unwrap_or(Value::Null)
 }
 
-/// value 为 null 时删除该键；其余情况写入。调用方已持有 KV_LOCK 时用这个内部版本。
-fn set_kv_locked(key: &str, value: &Value) -> Result<bool, String> {
-    let mut store = read_value(&crate::store::paths::kv_path());
+/// value 为 null 时删除该键；其余情况写入。调用方已持有 KV_STATE 锁时用这个内部版本。
+fn set_kv_locked(state: &mut KvState, key: &str, value: &Value) -> Result<bool, String> {
+    let mut store = kv_value_locked(state);
     if !store.is_object() {
         store = Value::Object(serde_json::Map::new());
     }
@@ -133,30 +187,31 @@ fn set_kv_locked(key: &str, value: &Value) -> Result<bool, String> {
             map.insert(key.to_string(), value.clone());
         }
     }
-    write(&crate::store::paths::kv_path(), &store).map_err(|error| error.to_string())?;
+    state.value = store;
+    persist_kv_locked(state)?;
     Ok(true)
 }
 
 /// value 为 null 时删除该键；其余情况写入。
 pub fn set_kv(key: &str, value: &Value) -> Result<bool, String> {
-    let _guard = KV_LOCK.lock().map_err(|error| error.to_string())?;
-    set_kv_locked(key, value)
+    let mut state = KV_STATE.lock().map_err(|error| error.to_string())?;
+    set_kv_locked(&mut state, key, value)
 }
 
 /// 对某个对象型键做原子「读-改-写」，返回写入后的值。
 /// 用于 userProfile 这类多字段合并：拆成 get + set 两步时并发会互相覆盖。
 pub fn mutate_kv<F: FnOnce(&mut Value)>(key: &str, mutate: F) -> Result<Value, String> {
-    let _guard = KV_LOCK.lock().map_err(|error| error.to_string())?;
-    let mut current = get_kv(key);
+    let mut state = KV_STATE.lock().map_err(|error| error.to_string())?;
+    let mut current = kv_value_locked(&mut state).get(key).cloned().unwrap_or(Value::Null);
     if !current.is_object() {
         current = Value::Object(serde_json::Map::new());
     }
     mutate(&mut current);
     if current.is_object() && current.as_object().map(|map| map.is_empty()).unwrap_or(false) {
-        set_kv_locked(key, &Value::Null)?;
+        set_kv_locked(&mut state, key, &Value::Null)?;
         return Ok(Value::Null);
     }
-    set_kv_locked(key, &current)?;
+    set_kv_locked(&mut state, key, &current)?;
     Ok(current)
 }
 

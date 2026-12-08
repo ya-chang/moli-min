@@ -50,7 +50,10 @@ const pendingSaves = new Map<string, Message[]>()
 
 const flushAllPending = (): void => {
   for (const [characterId, messages] of pendingSaves) {
-    window.electronAPI?.invoke('chat:history', { characterId, messages })
+    // 后端 Err 是 reject：原先没有 catch，退出/切角色时会留下未处理拒绝
+    void window.electronAPI?.invoke('chat:history', { characterId, messages }).catch((error) => {
+      console.warn('[chatStore] 保存消息失败:', characterId, error)
+    })
   }
   pendingSaves.clear()
 }
@@ -241,12 +244,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const newData = { ...state.messagesByCharacter }
     delete newData[characterId]
 
+    // 审计修复：切角色/发消息后 500ms 内删除角色时，pendingSaves 里还压着这个角色的旧消息，
+    // 定时器一 flush 就把刚清空的历史写回磁盘（角色目录已经被 purge，等于凭空复活聊天记录）。
+    pendingSaves.delete(characterId)
+
     set({
       messagesByCharacter: newData,
       messages: state.currentCharacterId === characterId ? [] : state.messages
     })
 
     // 通过 chat:history 写入空历史
-    window.electronAPI?.invoke('chat:history', { characterId, messages: [] })
+    void window.electronAPI?.invoke('chat:history', { characterId, messages: [] }).catch((error) => {
+      console.warn('[chatStore] 清空历史失败:', characterId, error)
+    })
   }
 }))

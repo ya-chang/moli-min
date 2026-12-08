@@ -24,6 +24,8 @@ interface ChatListState {
   primeSession: (id: string, lastMessage: string, time: string) => void
   /** 与后端角色列表对齐：保留已有会话状态，补新角色，删已不存在的角色 */
   syncWithCharacters: (characters: Array<{ id: string; name: string; avatar?: string }>) => void
+  /** 角色详情改名后同步列表，否则列表和聊天窗口会停在旧名字 */
+  updateSessionInfo: (id: string, patch: { name?: string; avatar?: string }) => void
   removeSession: (id: string) => void
   addUnread: (id: string) => void
   getTotalUnread: () => number
@@ -92,6 +94,14 @@ export const useChatListStore = create<ChatListState>((set, get) => ({
 
   removeSession: (id: string) => {
     set((state) => ({ sessions: state.sessions.filter((session) => session.id !== id) }))
+  },
+
+  updateSessionInfo: (id, patch) => {
+    set((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === id ? { ...session, ...patch } : session
+      )
+    }))
   },
 
   addUnread: (id: string) => {

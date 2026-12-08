@@ -6,9 +6,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PROVIDERS, isCustomProvider } from '@shared/constants'
 import { buildPersona } from '../../services/character'
+import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useChatListStore } from '../../stores/chatListStore'
+import { kvGet } from '../../ipc/storage'
 import {
   SparklesIcon,
   CloseIcon,
@@ -49,14 +51,9 @@ const TEMPLATE_TRAITS: Record<string, string[]> = {
   intellectual: ['知性', '文艺', '有深度'],
 }
 
-const PROVIDER_LABELS: Record<string, string> = {
-  deepseek: 'DeepSeek',
-  siliconflow: '硅基流动',
-  mimo: 'MiMo',
-  zhipu: '智谱AI',
-  openai: 'OpenAI',
-  ollama: 'Ollama',
-}
+const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(PROVIDERS).map(([key, cfg]) => [key, cfg.name])
+)
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object'
@@ -76,6 +73,9 @@ export function CharacterSelector(): React.JSX.Element {
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<CharacterConfig | null>(null)
   const [notice, setNotice] = useState('')
+  // 自定义头像存在 kv（char-avatar-<id>）而不是 config.yaml：
+  // 后端启动时会把旧版内联 base64 迁出去，这里读回来保持卡片头像不变。
+  const [avatarMap, setAvatarMap] = useState<Record<string, string>>({})
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true)
@@ -85,6 +85,14 @@ export function CharacterSelector(): React.JSX.Element {
         ? list.map(toCharacter).filter((c): c is CharacterConfig => c !== null)
         : []
       setCharacters(items)
+      const avatars = await Promise.all(
+        items.map(async (item) => [item.id, await kvGet<string>(`char-avatar-${item.id}`)] as const)
+      )
+      const nextAvatars: Record<string, string> = {}
+      for (const [id, dataUrl] of avatars) {
+        if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image')) nextAvatars[id] = dataUrl
+      }
+      setAvatarMap(nextAvatars)
       // 让聊天列表跟着角色列表走：新建的角色立刻出现，删掉的角色立刻消失
       useChatListStore.getState().syncWithCharacters(
         items.map((item) => ({ id: item.id, name: item.name, avatar: item.avatar }))
@@ -103,6 +111,13 @@ export function CharacterSelector(): React.JSX.Element {
   useEffect(() => {
     void load()
   }, [load])
+
+  // 操作反馈自动淡出：原先必须手动点一下提示条才会消失
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 4000)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   const handleSwitch = async (char: CharacterConfig): Promise<void> => {
     if (char.id === activeId) return
@@ -161,6 +176,7 @@ export function CharacterSelector(): React.JSX.Element {
     }
 
     // 审计修复：删除后聊天列表里还留着这个角色，点进去能发消息但后端已经没有配置。
+    invalidateCharacterConfigCache()
     useChatStore.getState().clearCharacterMessages(deleted.id)
     useChatListStore.getState().removeSession(deleted.id)
     if (useChatSessionStore.getState().currentSession?.id === deleted.id) {
@@ -211,7 +227,8 @@ export function CharacterSelector(): React.JSX.Element {
           </div>
         )}
         {characters.map((char) => {
-          const isImage = typeof char.avatar === 'string' && char.avatar.startsWith('data:image')
+          const avatarSrc = avatarMap[char.id] || char.avatar
+          const isImage = typeof avatarSrc === 'string' && avatarSrc.startsWith('data:image')
           const isActive = char.id === activeId
           return (
             <div
@@ -229,9 +246,9 @@ export function CharacterSelector(): React.JSX.Element {
             >
               <div className="char-selector__avatar">
                 {isImage ? (
-                  <img src={char.avatar} alt="" />
+                  <img src={avatarSrc} alt="" />
                 ) : (
-                  <span>{char.avatar || '🌸'}</span>
+                  <span>{avatarSrc || '🌸'}</span>
                 )}
               </div>
               <div className="char-selector__info">
@@ -270,6 +287,7 @@ export function CharacterSelector(): React.JSX.Element {
           onCreated={() => {
             setShowCreate(false)
             setNotice('角色已创建')
+            invalidateCharacterConfigCache()
             void load()
           }}
         />
@@ -314,7 +332,9 @@ function CreateCharacterDialog({ onClose, onCreated }: {
   const [createError, setCreateError] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
 
-  // Esc 关闭创建弹窗（创建中不允许打断）
+  // Esc 关闭创建弹窗（创建中不允许打断）。
+  // 审计修复：这里原先还挂了第二个 Esc 监听，绕过了 creating 判断，
+  // 创建请求进行中按 Esc 会把弹窗关掉，按钮一直停在「创建中…」且看不到错误提示。
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && !creating) onClose()
@@ -322,14 +342,6 @@ function CreateCharacterDialog({ onClose, onCreated }: {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [creating, onClose])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const handleProviderChange = (next: string): void => {
     setProvider(next)

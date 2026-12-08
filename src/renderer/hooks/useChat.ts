@@ -51,6 +51,27 @@ const DEFAULT_CHAR = {
   model: 'deepseek-v4-flash'
 }
 
+// 角色配置缓存。
+// 审计修复：原先每发一条消息都 invoke 一次 character:list，而 list 会序列化全部角色
+// （历史版本还把头像 base64 写在 config.yaml 里）。配置在几秒内不会变，缓存 5 秒，
+// 既保住「改了 key 立刻生效」的手感，也不再每条消息都拉一遍全量。
+const CONFIG_TTL_MS = 5000
+let configCache: { at: number; list: Array<Record<string, unknown>> } | null = null
+
+async function loadCharacterConfigList(): Promise<Array<Record<string, unknown>>> {
+  const now = Date.now()
+  if (configCache && now - configCache.at < CONFIG_TTL_MS) return configCache.list
+  const raw = await window.electronAPI?.invoke('character:list')
+  const list = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : []
+  configCache = { at: now, list }
+  return list
+}
+
+/** 创建/删除角色、改配置后调用，避免 5 秒内读到旧列表 */
+export function invalidateCharacterConfigCache(): void {
+  configCache = null
+}
+
 /**
  * 拼装发给模型的历史。
  * - 丢掉报错气泡：错误文案不是 AI 说过的话，带上去会污染上下文；
@@ -194,10 +215,8 @@ export const useChat = (): {
     let configError = ''
 
     try {
-      const charList = (await window.electronAPI?.invoke('character:list')) as
-        | Array<Record<string, unknown>>
-        | null
-      const charConfig = charList?.find((item) => item.id === charId)
+      const charList = await loadCharacterConfigList()
+      const charConfig = charList.find((item) => item.id === charId)
       if (charConfig) {
         if (charConfig.provider) provider = charConfig.provider as string
         if (charConfig.model) model = charConfig.model as string
@@ -285,10 +304,18 @@ export const useChat = (): {
         // 解析具体错误原因
         let errorMsg = '消息发送失败，请重试'
         const err = response?.error || ''
+        const lower = err.toLowerCase()
         if (err.includes('401') || err.includes('Unauthorized')) {
           errorMsg = 'API Key 无效或已过期，请检查角色配置'
-        } else if (err.includes('429') || err.includes('rate')) {
+        } else if (err.includes('402') || lower.includes('insufficient') || lower.includes('balance') || lower.includes('quota')) {
+          // 余额不足是最高频的「看起来像程序坏了」的报错，必须说人话
+          errorMsg = '账户余额不足或额度用尽，请到模型服务商后台充值后重试'
+        } else if (err.includes('429') || lower.includes('rate')) {
           errorMsg = '请求过于频繁，请稍后再试'
+        } else if (lower.includes('context_length') || lower.includes('maximum context') || err.includes('413')) {
+          errorMsg = '对话超出了模型上下文长度，试试清理一些较早的聊天记录'
+        } else if (err.includes('404') || lower.includes('model_not_found') || lower.includes('does not exist')) {
+          errorMsg = '模型不存在或不可用，请检查角色设置里的模型名称'
         } else if (err.includes('timeout') || err.includes('超时')) {
           errorMsg = 'AI 响应超时，请稍后再试'
         } else if (err.includes('500') || err.includes('502') || err.includes('503')) {

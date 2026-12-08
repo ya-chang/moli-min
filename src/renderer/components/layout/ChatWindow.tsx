@@ -10,6 +10,7 @@ import { useChatStore } from '../../stores/chatStore'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { useChatListStore } from '../../stores/chatListStore'
+import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
 import { EmptyChatIcon, WaveIcon } from '../icons/Icons'
 import './ChatWindow.css'
@@ -34,12 +35,24 @@ export function ChatWindow(): React.JSX.Element {
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null)
   const [deleteMode, setDeleteMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  // 操作失败的一次性提示（删除角色失败原先只进 console，界面上完全没反应）
+  const [actionError, setActionError] = useState('')
   // 定时器统一登记，切角色 / 卸载时清掉，避免对已卸载组件 setState
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollFrameRef = useRef<number | null>(null)
+  const actionErrorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const showActionError = useCallback((text: string): void => {
+    setActionError(text)
+    if (actionErrorTimerRef.current) clearTimeout(actionErrorTimerRef.current)
+    actionErrorTimerRef.current = setTimeout(() => {
+      actionErrorTimerRef.current = null
+      setActionError('')
+    }, 3200)
+  }, [])
 
   useEffect(() => () => {
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+    if (actionErrorTimerRef.current) clearTimeout(actionErrorTimerRef.current)
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current)
   }, [])
 
@@ -54,6 +67,19 @@ export function ChatWindow(): React.JSX.Element {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
+
+  // Esc 退出删除模式：进入后只能点标题栏菜单才能出来，键盘用户会被困住
+  useEffect(() => {
+    if (!deleteMode) return
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        setDeleteMode(false)
+        setSelectedIds(new Set())
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [deleteMode])
 
   // 跳转到消息：全部消息都在 DOM 里，直接滚动即可
   const handleJumpToMessage = useCallback((messageId: string): void => {
@@ -101,32 +127,44 @@ export function ChatWindow(): React.JSX.Element {
 
   // 切换角色：清掉上一段会话的临时 UI 状态并回读该角色的背景/头像/拍一拍后缀
   useEffect(() => {
+    // 快速 A→B 连切时，A 的 kvGet 可能晚于 B 返回并覆盖 B 的头像/后缀
+    let cancelled = false
     setIsAutoScroll(true)
     setQuoteMessage(null)
     setDeleteMode(false)
     setSelectedIds(new Set())
     setHighlightMessageId(null)
+    setActionError('')
 
     const charId = currentSession?.id
     if (!charId) {
       setPatSuffixState('小脑袋')
       setObjectAvatar(null)
-      return
+      return () => {
+        cancelled = true
+      }
     }
 
     void useChatBgStore.getState().loadBg(charId)
     kvGet<string>(`patSuffix-${charId}`).then((saved) => {
-      setPatSuffixState(saved || '小脑袋')
-    }).catch(() => setPatSuffixState('小脑袋'))
+      if (!cancelled) setPatSuffixState(saved || '小脑袋')
+    }).catch(() => {
+      if (!cancelled) setPatSuffixState('小脑袋')
+    })
     kvGet<string>(`char-avatar-${charId}`).then((saved) => {
-      setObjectAvatar(saved && saved.startsWith('data:image') ? saved : null)
-    }).catch(() => setObjectAvatar(null))
+      if (!cancelled) setObjectAvatar(saved && saved.startsWith('data:image') ? saved : null)
+    }).catch(() => {
+      if (!cancelled) setObjectAvatar(null)
+    })
 
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current)
     scrollFrameRef.current = requestAnimationFrame(() => {
       scrollFrameRef.current = null
       messagesEndRef.current?.scrollIntoView({ behavior: 'auto' })
     })
+    return () => {
+      cancelled = true
+    }
   }, [currentSession?.id])
   const chatBg = currentSession?.id ? chatBgStore.getBg(currentSession.id) : '#FFFFFF'
 
@@ -176,6 +214,7 @@ export function ChatWindow(): React.JSX.Element {
 
     try {
       await window.electronAPI?.invoke('character:delete', { id: deletedId })
+      invalidateCharacterConfigCache()
 
       kvDeleteSync(`char-data-${deletedId}`)
       kvDeleteSync(`char-avatar-${deletedId}`)
@@ -205,8 +244,10 @@ export function ChatWindow(): React.JSX.Element {
       }
     } catch (error) {
       console.error('删除角色失败:', error)
+      const message = error instanceof Error ? error.message : String(error)
+      showActionError(`删除失败：${message.slice(0, 60)}`)
     }
-  }, [currentSession])
+  }, [currentSession, showActionError])
 
   const handleClearQuote = useCallback((): void => {
     setQuoteMessage(null)
@@ -290,6 +331,10 @@ export function ChatWindow(): React.JSX.Element {
         onClose={() => setShowSearch(false)}
         onJumpTo={handleJumpToMessage}
       />
+
+      {actionError && (
+        <div className="chat-window__notice" role="alert">{actionError}</div>
+      )}
 
       {/* 删除模式工具栏 */}
       {deleteMode && (

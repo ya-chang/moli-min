@@ -20,7 +20,7 @@
 }
 
 .red-packet--opened {
-  background: #E8E8E8;
+  background: var(--bg-secondary, #E8E8E8);
   color: var(--text-primary);
 }
 
