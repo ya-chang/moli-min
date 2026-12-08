@@ -184,9 +184,6 @@
   color: var(--primary-color);
 }
 
-.titlebar__btn--vision-active {
-  color: #f39c12;
-}
 
 .titlebar__btn--close:hover {
   background: var(--unread-badge);

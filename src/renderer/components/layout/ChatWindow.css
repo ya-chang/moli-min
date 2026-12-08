@@ -10,6 +10,9 @@
   flex-direction: column;
   position: relative;
   overflow: hidden;
+  /* 左侧分隔线：由内容区持有，主题变量联动。
+     原先仅依赖 .chat-list 的 border-right，列表状态变化时线会消失。 */
+  border-left: 1px solid var(--border-color);
 }
 
 /* 消息列表区域 */

@@ -2,7 +2,7 @@
 // 流程顺序原样保留：
 // 规则分析 → 情感桩 → 记忆桩(空) → 人设强化 → system prompt 组装 →
 // 采样 → 模型调用 → 质检 → 禁词桩 → 返回。
-// 15 个桩调用行全部保留，未删除任何一行。
+// 14 个桩调用行保留（proactive 已按用户要求删除）。
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -13,7 +13,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use crate::engine::{humanizer, intent, quality, router, sampling, splitter, stubs};
 use crate::engine::stubs::{
     AwarenessStub, BackupStub, EmojisStub, EmotionStub, FilterStub, KnowledgeStub,
-    LearningStub, MemoryStub, MusicStub, NotificationStub, PluginsStub, ProactiveStub,
+    LearningStub, MemoryStub, MusicStub, NotificationStub, PluginsStub,
     SocialStub, StoreStub, TtsStub,
 };
 use crate::store::models;
@@ -45,11 +45,6 @@ pub struct SendParams {
     pub base_url: Option<String>,
     pub quote_content: Option<String>,
     pub user_name: Option<String>,
-    pub images: Vec<String>,
-    pub vision_provider: Option<String>,
-    pub vision_model: Option<String>,
-    pub vision_api_key: Option<String>,
-    pub vision_base_url: Option<String>,
 }
 
 fn optional_string(params: &Value, key: &str) -> Option<String> {
@@ -77,18 +72,6 @@ impl SendParams {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let images = params
-            .get("images")
-            .and_then(Value::as_array)
-            .map(|values| {
-                values
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(|value| value.to_string())
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
-
         Ok(Self {
             content,
             character_id,
@@ -101,11 +84,6 @@ impl SendParams {
             base_url: optional_string(params, "baseUrl"),
             quote_content: optional_string(params, "quoteContent"),
             user_name: optional_string(params, "userName"),
-            images,
-            vision_provider: optional_string(params, "visionProvider"),
-            vision_model: optional_string(params, "visionModel"),
-            vision_api_key: optional_string(params, "visionApiKey"),
-            vision_base_url: optional_string(params, "visionBaseUrl"),
         })
     }
 }
@@ -310,22 +288,7 @@ impl ChatEngine {
             messages.push(json!({ "role": role, "content": content }));
         }
 
-        if params.images.is_empty() {
-            messages.push(json!({ "role": "user", "content": params.content }));
-        } else {
-            let mut parts: Vec<Value> = params
-                .images
-                .iter()
-                .map(|url| {
-                    json!({
-                        "type": "image_url",
-                        "image_url": { "url": url }
-                    })
-                })
-                .collect();
-            parts.push(json!({ "type": "text", "text": params.content }));
-            messages.push(json!({ "role": "user", "content": parts }));
-        }
+        messages.push(json!({ "role": "user", "content": params.content }));
         messages
     }
 
@@ -348,27 +311,10 @@ impl ChatEngine {
             .map(|item| item.default.max_tokens)
             .unwrap_or(1024);
 
-        let has_images = !params.images.is_empty();
-        let use_provider = if has_images && params.vision_provider.is_some() {
-            params.vision_provider.clone().unwrap()
-        } else {
-            params.provider.clone().unwrap_or(default_provider)
-        };
-        let use_model = if has_images && params.vision_model.is_some() {
-            params.vision_model.clone().unwrap()
-        } else {
-            params.model.clone().unwrap_or(default_model)
-        };
-        let use_api_key = if has_images && params.vision_api_key.is_some() {
-            params.vision_api_key.clone()
-        } else {
-            params.api_key.clone()
-        };
-        let use_base_url = if has_images && params.vision_base_url.is_some() {
-            params.vision_base_url.clone()
-        } else {
-            params.base_url.clone()
-        };
+        let use_provider = params.provider.clone().unwrap_or(default_provider);
+        let use_model = params.model.clone().unwrap_or(default_model);
+        let use_api_key = params.api_key.clone();
+        let use_base_url = params.base_url.clone();
         let _ = default_temperature;
 
         router::ChatRequest {
@@ -536,7 +482,7 @@ impl ChatEngine {
             Some(content_changed),
         );
 
-        // 剩余 15 系统桩调用行：全部保留，均为空实现
+        // 剩余 14 系统桩调用行：均为空实现
         // 6 music
         self.stubs.music.build_context(&stubs::SongInfo::default());
         // 8 tts
@@ -547,8 +493,6 @@ impl ChatEngine {
         let _ = self.stubs.emojis.should_send(&params.character_id);
         let _ = self.stubs.emojis.select(&params.character_id, &params.content);
         self.stubs.emojis.update_usage(&params.character_id, "none");
-        // 11 proactive
-        self.stubs.proactive.tick(&params.character_id);
         // 12 social
         self.stubs.social.observe(&params.character_id, &params.content);
         // 13 backup
@@ -575,8 +519,7 @@ mod tests {
                 "content": "你好",
                 "characterId": "e2e",
                 "apiKey": "e2e-key",
-                "baseUrl": "http://127.0.0.1:45999/v1",
-                "images": ["data:image/png;base64,AA=="]
+                "baseUrl": "http://127.0.0.1:45999/v1"
             }),
             "msg_1".to_string(),
         ).unwrap();
@@ -584,7 +527,6 @@ mod tests {
         assert_eq!(params.character_id, "e2e");
         assert_eq!(params.api_key.as_deref(), Some("e2e-key"));
         assert_eq!(params.base_url.as_deref(), Some("http://127.0.0.1:45999/v1"));
-        assert_eq!(params.images.len(), 1);
     }
 
     #[tokio::test]

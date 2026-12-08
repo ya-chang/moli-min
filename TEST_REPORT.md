@@ -50,7 +50,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --test concurrency_contract
 - `commands/settings.rs`：settings 往返、缺字段处理、损坏 JSON 回退 Null、非对象 patch 拒绝、KV 键越界不落盘为文件、userProfile 往返。
 - `commands/avatar.rs`：png/jpeg base64 往返、非法 dataUrl、非法 base64、10 MiB+1 超大图、父目录不存在的穿越路径被拒、缺失头像。
 - `commands/extra.rs`：emoji 配置默认值/更新/读取、通知设置持久化、clicked/hidden 返回。
-- `engine/stubs.rs`：15 个桩默认方法调用不 panic；memory/emotion 真实现角色隔离。
+- `engine/stubs.rs`：14 个桩默认方法调用不 panic；memory/emotion 真实现角色隔离。
 - 六条 bug 回归：时钟跨轮转单调、豆包三态机与 hint 跨重启、共情 hint 进 system prompt、摘要全量注入、情感原子写无临时文件残留、relevant 单条截断不超 120 字符且不丢命中。
 - 流式链路：SSE 分片保序、END 最后、残留先 flush、multipart 保序、接收端断开不 panic。
 - 并发：RwLock 多写多读无损、原子写无半截 JSON、双角色不串状态、`paths::init` 并发安全。
@@ -83,7 +83,7 @@ npm run build:renderer
 
 | 项 | 结果 |
 |---|---|
-| vitest | **27/27 通过**（4 个测试文件） |
+| vitest | **35/35 通过**（4 个测试文件） |
 | typecheck | exit 0 |
 | build:renderer | exit 0，88 模块，330.00 kB / gzip 99.16 kB |
 
@@ -108,7 +108,7 @@ npm run build:renderer
 |---|---:|---|
 | `components/chat/InputArea.tsx` | 43.85% | 图片选择/FileReader/大图提示未测 |
 | `components/chat/SearchBar.tsx` | 43.16% | 搜索与跳转高亮未测 |
-| `components/layout/TitleBar.tsx` | 53.94% | 菜单、头像上传、拍一拍后缀、视觉开关未测 |
+| `components/layout/TitleBar.tsx` | 53.94% | 菜单、头像上传、拍一拍后缀未测；视觉开关已在 1.0.2 移除 |
 | `components/layout/ChatWindow.tsx` | 61.35% | 引用/拍一拍/删除模式/搜索跳转未测 |
 | `components/icons/Icons.tsx` | 55.58% | 仅测到被引用图标 |
 | `stores/chatStore.ts` | 低 | 225 行，仅通过 ChatWindow 间接加载 |
@@ -151,7 +151,7 @@ Cargo.toml 内部 package version 仍为 0.1.0（历史遗留），bundle 版本
 
 - `relevant` 命中永不裁剪，只做单条 120 字符截断。
 - `quality::check` 只打印日志，不拦截回复。
-- 13 个系统仍为空桩；knowledge 与 data/ 为待定区。
+- 12 个系统仍为空桩；knowledge 与 data/ 为待定区；1.0.2 已移除 vision 与 proactive 两项。
 - 情感 `apply_decay` 只衰减 5 维、沉默惩罚双算，与上游一致。
 
 ## 7. 验收门槛逐项判定
@@ -160,7 +160,7 @@ Cargo.toml 内部 package version 仍为 0.1.0（历史遗留），bundle 版本
 |---|---|---|
 | cargo test 全过且数量 ≥ 42 | **FAIL** | 数量 42 达标，但 1 个基线时间依赖用例失败；产品测试代码按硬边界未改 |
 | 新增后端测试全过 | PASS | 28/28 |
-| vitest 全过且产出覆盖率 | PASS | 27/27，覆盖率 67.21% |
+| vitest 全过且产出覆盖率 | PASS | 35/35，覆盖率随新增断言更新 |
 | typecheck / build:renderer exit 0 | PASS | 均 exit 0 |
 | 签名 NSIS 构建 exit 0 | PASS | 6.79 MiB setup.exe + .sig，`tmp/nsis-build.log` |
 | ACCEPTANCE.md 每项有结论和证据 | PASS | 8 项均有 PASS + 日志路径 |

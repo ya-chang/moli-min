@@ -312,7 +312,7 @@
 }
 
 .settings-source-input:focus {
-  border-color: var(--primary-color);
+  border-color: var(--focus-border, #B8C4CE);
 }
 
 .settings-source-status {
@@ -382,7 +382,7 @@
 }
 
 .settings-input-sm:focus {
-  border-color: var(--primary-color);
+  border-color: var(--focus-border, #B8C4CE);
 }
 
 .settings-unit {
@@ -401,7 +401,7 @@
 }
 
 .settings-color-input:focus {
-  border-color: var(--primary-color);
+  border-color: var(--focus-border, #B8C4CE);
 }
 
 .settings-toggle {

@@ -26,7 +26,9 @@
   /* 滚动条 */
   --scrollbar-thumb: #C8C8C8;
   --scrollbar-thumb-hover: #A8A8A8;
-  --focus-ring: rgba(7, 193, 96, 0.45);
+  /* 焦点环改中性灰蓝：输入类控件聚焦时不再出现绿色轮廓 */
+  --focus-ring: rgba(184, 196, 206, 0.75);
+  --focus-border: #B8C4CE;
 
   /* 气泡色 */
   --bubble-self: #95EC69;
@@ -65,7 +67,8 @@
   --border-color: #3A3A3A;
   --scrollbar-thumb: #555555;
   --scrollbar-thumb-hover: #777777;
-  --focus-ring: rgba(7, 193, 96, 0.55);
+  --focus-ring: rgba(120, 140, 158, 0.75);
+  --focus-border: #788C9E;
   --bubble-self: #3EB575;
   --bubble-other: #3A3A3A;
   --unread-badge: #FA5151;
@@ -87,7 +90,9 @@
   --border-color: #FFD6E0;
   --scrollbar-thumb: #E0A0B5;
   --scrollbar-thumb-hover: #D4809C;
-  --focus-ring: rgba(255, 107, 157, 0.45);
+  /* 粉色主题同样使用中性焦点，避免输入框绿色/粉色轮廓 */
+  --focus-ring: rgba(150, 150, 158, 0.6);
+  --focus-border: #96969E;
   --bubble-self: #FFB3D1;
   --bubble-other: #FFFFFF;
   --unread-badge: #FA5151;
@@ -176,6 +181,44 @@ textarea::selection,
 [data-theme="dark"] textarea::selection {
   background: #4A5560;
   color: #F0F0F0;
+}
+
+/* ===== 输入类控件聚焦：统一中性边框，杜绝绿色轮廓/绿色底色 =====
+   放在 global.css 末尾，依靠源码顺序覆盖各组件内散落的
+   border-color: var(--primary-color) / #07C160 绿色焦点规则。
+   仅作用于文本输入类控件；发送按钮、列表 active 条、主题选中态等功能标识绿保留。 */
+input[type="text"]:focus,
+input[type="search"]:focus,
+input:not([type]):focus,
+textarea:focus,
+select:focus,
+[class*="__input"]:focus,
+[class*="__textarea"]:focus,
+[class*="-input"]:focus,
+[class*="__search"]:focus,
+.titlebar__suffix-input:focus,
+.side-nav__profile-input:focus,
+.chat-list__search-input:focus,
+.contact-list__search-input:focus,
+.contact-detail__input:focus,
+.contact-detail__time-input__number:focus,
+.search-bar__input:focus,
+.settings-source-input:focus,
+.settings-input-sm:focus,
+.settings-color-input:focus,
+.create-input:focus,
+.create-textarea:focus {
+  border-color: var(--focus-border) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 键盘焦点环也用中性色（覆盖 :focus-visible 里的 --focus-ring，双保险） */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px;
 }
 
 /* 减少动画偏好：尊重系统设置 */

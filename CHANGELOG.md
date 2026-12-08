@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.2] - 2026-12-08
+
+Ungoing cleanup release: removed two deferred subsystems and fixed focus/interaction polish.
+
+### Removed
+
+- Vision (image understanding): backend `image_url` request branch, `SendParams` image/vision fields, character config vision fields, and the whole frontend chain (image picker, `ImageMessage` component, `image` message type, eye toggle in TitleBar, vision settings in ContactDetail). No image sending anymore.
+- Proactive messaging: `ProactiveStub` trait/impl/aggregate field/tick call in Rust, proactive settings UI in ContactDetail, and the stale Electron-era `src/main`/`src/preload` dead code that still referenced both subsystems. Stub system count: 15 -> 14.
+
+### Fixed
+
+- Input focus ring: neutral grey-blue `--focus-ring` / `--focus-border` across all themes; text inputs, textareas and search boxes no longer show a green outline or green border on focus. Send button keeps its primary green as a functional marker.
+- Missing left divider: content panes (`.chat-window`, `.contact-detail`, `.app-layout__placeholder`) now own `border-left: 1px solid var(--border-color)`; message bubble left tail got a border-colour outline so it stays visible in every theme.
+- Interaction audit: unified button `active` / `focus-visible` states, added `overscroll-behavior: contain` to all remaining scroll containers.
+
+### Added
+
+- `INSTALL_AND_DATA.md`: verified coverage-install / data-inheritance behaviour with real NSIS tests.
+- Static audit tests: assert no `vision` / `proactive` references remain in shipped source.
+
 ## [1.0.0] - 2026-12-07
 
 First release candidate of the lightweight port. Tauri 2 + Rust shell with the

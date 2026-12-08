@@ -286,8 +286,8 @@
 
 .char-selector__field input:focus,
 .char-selector__field select:focus {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 2px var(--focus-ring);
+  border-color: var(--focus-border, #B8C4CE);
+  box-shadow: none;
 }
 
 .char-selector__avatar-row {

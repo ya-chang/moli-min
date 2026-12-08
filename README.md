@@ -1,6 +1,6 @@
 # Moli Min
 
-Moli 最小版：保留 Fluent 风格聊天界面与对话系统，用 Tauri 2 (Rust + WebView2) 替代 Electron 运行时壳。相对于上游 `moli-upstream` 的完整版（含音乐、插件、TTS、通知、社交等 15 个系统），本仓库只实现 UI + 对话链路，其余系统全部以空桩保留接口位置。
+Moli 最小版：保留 Fluent 风格聊天界面与对话系统，用 Tauri 2 (Rust + WebView2) 替代 Electron 运行时壳。相对于上游 `moli-upstream` 的完整版（含音乐、插件、TTS、通知、社交等 15 个系统），本仓库只实现 UI + 对话链路，其余系统全部以空桩保留接口位置；1.0.2 起移除 vision（视觉模型）与 proactive（主动消息）两项。
 
 ## 技术栈
 
@@ -88,17 +88,19 @@ moli-min/
 └── vite.config.ts           # 前端构建配置（outDir = out/renderer）
 ```
 
-## 15 个空桩系统
+## 14 个空桩系统
 
 以下系统在 `src-tauri/src/engine/stubs.rs` 中只有类型与 trait 默认实现，调用方（`chat_engine.rs`）的桩调用行保持原样，不实现、不重写、不补全：
 
-`memory`、`learning`、`emotion`、`knowledge`、`filter`、`music`、`awareness`、`tts`、`plugins`、`emojis`、`proactive`、`social`、`backup`、`store`、`notification`。
+`memory`、`learning`、`emotion`、`knowledge`、`filter`、`music`、`awareness`、`tts`、`plugins`、`emojis`、`social`、`backup`、`store`、`notification`。
+
+> 1.0.2 已移除 `vision`（前端图片理解 UI + 后端 image_url 分支）与 `proactive`（主动消息 UI + tick 桩），两项功能不再提供。
 
 对应的前端入口（音乐、插件、TTS、emoji、通知等组件）在先前死代码清理中已移除；与主对话链路无关。若将来要启用某个系统，替换 `stubs.rs` 中对应 impl 即可，`chat_engine.rs` 无需改动。
 
 ## 轻量化基线（2026-12-07 本机实测）
 
-Moli Min（Tauri 2）与 moli-upstream v1.7.0（Electron 33）在本机同环境对比。两版功能范围不同：upstream 是完整版（音乐 / 插件 / TTS / 通知 / 社交等 15 系统齐全），本仓库仅 UI + 对话链路（15 系统为空桩），因此差值不等于纯换壳收益。
+Moli Min（Tauri 2）与 moli-upstream v1.7.0（Electron 33）在本机同环境对比。两版功能范围不同：upstream 是完整版（音乐 / 插件 / TTS / 通知 / 社交等 15 系统齐全），本仓库仅 UI + 对话链路（14 系统为空桩），因此差值不等于纯换壳收益。
 
 | 指标 | Moli Min（Tauri 2） | moli-upstream（Electron 33） | 来源 |
 |---|---|---|---|

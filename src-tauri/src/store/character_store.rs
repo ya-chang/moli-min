@@ -1,5 +1,5 @@
 // 角色配置读写：YAML config.yaml 保持原格式，字段与 CharacterManager.ts 的 CharacterConfig 一致。
-// 未识别字段经 flatten 保留，避免角色 update 后丢失 proactiveSettings 等扩展配置。
+// 未识别字段经 flatten 保留，避免角色 update 后丢失扩展配置。
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -37,18 +37,6 @@ pub struct CharacterConfig {
     pub temperature: f64,
     #[serde(default = "default_max_tokens")]
     pub max_tokens: u64,
-    #[serde(default)]
-    pub proactive_enabled: bool,
-    #[serde(default)]
-    pub vision_enabled: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vision_provider: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vision_model: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vision_api_key: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vision_base_url: Option<String>,
     #[serde(default)]
     pub tts_enabled: bool,
     #[serde(default)]
@@ -101,12 +89,6 @@ impl Default for CharacterConfig {
             base_url: None,
             temperature: default_temperature(),
             max_tokens: default_max_tokens(),
-            proactive_enabled: false,
-            vision_enabled: false,
-            vision_provider: None,
-            vision_model: None,
-            vision_api_key: None,
-            vision_base_url: None,
             tts_enabled: false,
             tts_voice: String::new(),
             tts_voice_name: String::new(),
@@ -241,13 +223,8 @@ impl CharacterStore {
             model: string("model").unwrap_or_else(default_model),
             api_key: string("apiKey"),
             base_url: string("baseUrl"),
-            vision_provider: string("visionProvider"),
-            vision_model: string("visionModel"),
-            vision_api_key: string("visionApiKey"),
-            vision_base_url: string("visionBaseUrl"),
             ..CharacterConfig::default()
         };
-        config.vision_enabled = config.vision_provider.is_some() && config.vision_model.is_some();
         Ok(config)
     }
 

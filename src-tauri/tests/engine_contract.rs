@@ -9,7 +9,7 @@ use moli_min_tauri_lib::engine::memory::{
 };
 use moli_min_tauri_lib::engine::stubs::{
     AwarenessStub, BackupStub, EmojisStub, FilterStub, KnowledgeStub, LearningStub, MemoryStub,
-    MusicStub, NotificationStub, PluginsStub, ProactiveStub, SocialStub, StoreStub, Stubs, TtsStub,
+    MusicStub, NotificationStub, PluginsStub, SocialStub, StoreStub, Stubs, TtsStub,
 };
 use moli_min_tauri_lib::store::paths;
 use serde_json::{json, Value};
@@ -145,8 +145,8 @@ async fn collect_events(
 // ---------------------------------------------------------------------------
 
 #[test]
-fn all_fifteen_stub_systems_default_methods_do_not_panic() {
-    assert_eq!(Stubs::system_names().len(), 15);
+fn all_fourteen_stub_systems_default_methods_do_not_panic() {
+    assert_eq!(Stubs::system_names().len(), 14);
     let stubs = Stubs::default();
 
     let learning = stubs.learning.analyze_message("我今天有点难过");
@@ -171,7 +171,6 @@ fn all_fifteen_stub_systems_default_methods_do_not_panic() {
     assert!(!stubs.emojis.should_send("c1"));
     assert!(stubs.emojis.select("c1", "hi").is_none());
     stubs.emojis.update_usage("c1", "emoji_1");
-    stubs.proactive.tick("c1");
     stubs.social.observe("c1", "hi");
     stubs.backup.snapshot();
     assert!(stubs.store.get("key").is_none());

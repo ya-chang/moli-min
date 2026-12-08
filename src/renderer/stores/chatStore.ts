@@ -8,7 +8,7 @@ export interface Message {
   characterId: string
   role: 'user' | 'assistant' | 'system'
   content: string
-  type: 'text' | 'pat' | 'red_packet' | 'emoji' | 'image'
+  type: 'text' | 'pat' | 'red_packet' | 'emoji'
   timestamp: number
   status: 'sending' | 'sent' | 'error'
   error?: string

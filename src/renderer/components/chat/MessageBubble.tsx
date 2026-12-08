@@ -5,7 +5,6 @@ import { useRef } from 'react'
 import { QuoteMessage } from './QuoteMessage'
 import { PatMessage } from './PatMessage'
 import { RedPacket } from './RedPacket'
-import { ImageMessage } from './ImageMessage'
 import { useUserStore } from '../../stores/userStore'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
 import { WarningIcon } from '../icons/Icons'
@@ -134,12 +133,6 @@ export function MessageBubble({
             amount={(metadata as unknown as RedPacketMeta).amount}
             message={(metadata as unknown as RedPacketMeta).message}
             opened={(metadata as unknown as RedPacketMeta).opened}
-          />
-        ) : type === 'image' && metadata?.images ? (
-          <ImageMessage
-            images={metadata.images as string[]}
-            content={content}
-            isUser={isUser}
           />
         ) : (
           <div

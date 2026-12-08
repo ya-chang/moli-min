@@ -208,7 +208,7 @@
 }
 
 .side-nav__profile-input:focus {
-  border-color: var(--primary-color);
+  border-color: var(--focus-border, #B8C4CE);
 }
 
 .side-nav__profile-hint {

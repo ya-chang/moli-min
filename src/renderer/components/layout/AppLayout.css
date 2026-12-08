@@ -13,6 +13,7 @@
 /* 占位视图 */
 .app-layout__placeholder {
   flex: 1;
+  border-left: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -44,7 +44,7 @@ const DEFAULT_CHAR = {
 export const useChat = (): {
   messages: Message[]
   isLoading: boolean
-  sendMessage: (content: string, quoteMessageId?: string, images?: string[]) => Promise<void>
+  sendMessage: (content: string, quoteMessageId?: string) => Promise<void>
   sendEmojiMessage: (emojiId: string, filePath: string) => void
   clearMessages: () => void
 } => {
@@ -142,7 +142,7 @@ export const useChat = (): {
     }
   }, []) // 空依赖，只注册一次
 
-  const sendMessage = async (content: string, quoteMessageId?: string, images?: string[]): Promise<void> => {
+  const sendMessage = async (content: string, quoteMessageId?: string): Promise<void> => {
     if (!content.trim() || isLoading) return
     // 立即锁定，防止快速连发穿透
     setLoading(true)
@@ -198,13 +198,11 @@ export const useChat = (): {
       content: m.role === 'assistant' ? deduplicateText(m.content) : m.content
     }))
 
-    // 有图片时保存为 image 类型
-    const hasImages = images && images.length > 0
     addMessage({
       role: 'user',
       content,
-      type: hasImages ? 'image' : 'text',
-      metadata: hasImages ? { ...quoteMeta, images } : quoteMeta
+      type: 'text',
+      metadata: quoteMeta
     })
 
     const assistantId = addMessage({
@@ -233,8 +231,7 @@ export const useChat = (): {
         history,
         persona,
         quoteContent: quoteMeta?.quotedContent as string | undefined,
-        userName: useUserStore.getState().name || undefined,
-        images
+        userName: useUserStore.getState().name || undefined
       })
 
       const response = result as {

@@ -2,7 +2,7 @@
 // 聊天窗口标题栏 — "⋯"菜单 + 语音合成按钮
 
 import { useState, useRef, useEffect } from 'react'
-import { EyeIcon, EyeOffIcon, MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
+import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './TitleBar.css'
 
 interface TitleBarProps {
@@ -37,7 +37,6 @@ export function TitleBar({
   const [showMenu, setShowMenu] = useState(false)
   const [showSuffixInput, setShowSuffixInput] = useState(false)
   const [suffixValue, setSuffixValue] = useState(currentPatSuffix || '小脑袋')
-  const [visionEnabled, setVisionEnabled] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const suffixInputRef = useRef<HTMLInputElement>(null)
@@ -49,32 +48,6 @@ export function TitleBar({
   useEffect(() => {
     setSuffixValue(currentPatSuffix || '小脑袋')
   }, [currentPatSuffix])
-
-  // 加载视觉模型状态
-  useEffect(() => {
-    if (!characterId) return
-    const loadVisionState = async (): Promise<void> => {
-      try {
-        const charList = await window.electronAPI?.invoke('character:list') as Array<Record<string, unknown>> | null
-        const charData = charList?.find(c => c.id === characterId)
-        if (charData) {
-          setVisionEnabled(!!charData.visionEnabled)
-        }
-      } catch { /* ignore */ }
-    }
-    loadVisionState()
-  }, [characterId])
-
-  // 切换视觉模型
-  const handleToggleVision = async (): Promise<void> => {
-    if (!characterId) return
-    const newState = !visionEnabled
-    setVisionEnabled(newState)
-    await window.electronAPI?.invoke('character:update', {
-      id: characterId,
-      updates: { visionEnabled: newState }
-    })
-  }
 
   useEffect(() => {
     if (!showMenu) return
@@ -218,16 +191,6 @@ export function TitleBar({
       </div>
 
       <div className="titlebar__right">
-        {/* 视觉模型按钮 */}
-        <button
-          className={`titlebar__btn ${visionEnabled ? 'titlebar__btn--vision-active' : ''}`}
-          title={visionEnabled ? '图片理解已启用' : '启用图片理解'}
-          onClick={handleToggleVision}
-          onMouseDown={stopDrag}
-        >
-          {visionEnabled ? <EyeIcon size={17} /> : <EyeOffIcon size={17} />}
-        </button>
-
         <button className="titlebar__btn" onClick={() => window.electronAPI?.minimize()} onMouseDown={stopDrag} title="最小化">
           <MinimizeIcon size={12} />
         </button>

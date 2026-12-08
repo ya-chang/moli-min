@@ -33,7 +33,7 @@
 }
 
 .search-bar__input:focus {
-  border-color: var(--primary-color);
+  border-color: var(--focus-border, #B8C4CE);
 }
 
 .search-bar__close {
@@ -54,6 +54,7 @@
 .search-bar__results {
   max-height: 300px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .search-bar__count {

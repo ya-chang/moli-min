@@ -1,5 +1,5 @@
 // src/main/engine/stubs.ts → stubs.rs
-// 15 个不移植系统的统一桩层：trait + 默认空实现。
+// 14 个不移植系统的统一桩层：trait + 默认空实现（已移除 vision/proactive）。
 // 每个 impl 上方保留 "// 此处后续由重写版 X 系统替换"。
 // 禁止在 ChatEngine 中删除任何桩调用行。
 
@@ -68,7 +68,7 @@ pub struct EmojiConfig {
 
 // 1. memory
 pub trait MemoryStub {
-    /// 由 ChatEngine 在 send 流程开头绑定当前角色；其余 14 个实现走默认空实现。
+    /// 由 ChatEngine 在 send 流程开头绑定当前角色；其余 13 个实现走默认空实现。
     fn set_character(&self, _id: &str) {}
     fn add_message(&self, _role: &str, _content: &str) {}
     fn get_context(&self, _query: &str) -> MemoryContext {
@@ -93,7 +93,7 @@ impl LearningStub for Learning {}
 
 // 3. emotion
 pub trait EmotionStub {
-    /// 由 ChatEngine 在 send 流程开头绑定当前角色；其余 14 个实现走默认空实现。
+    /// 由 ChatEngine 在 send 流程开头绑定当前角色；其余 13 个实现走默认空实现。
     fn set_character(&self, _id: &str) {}
     fn process_message(&self, _content: &str, _emotion: &EmotionalState) -> EmotionalState {
         EmotionalState::default()
@@ -216,15 +216,6 @@ pub struct Emojis;
 // 此处后续由重写版 emojis 系统替换
 impl EmojisStub for Emojis {}
 
-// 11. proactive
-pub trait ProactiveStub {
-    fn tick(&self, _character_id: &str) {}
-}
-pub struct Proactive;
-
-// 此处后续由重写版 proactive 系统替换
-impl ProactiveStub for Proactive {}
-
 // 12. social
 pub trait SocialStub {
     fn observe(&self, _character_id: &str, _content: &str) {}
@@ -275,7 +266,6 @@ pub struct Stubs {
     pub tts: Tts,
     pub plugins: Plugins,
     pub emojis: Emojis,
-    pub proactive: Proactive,
     pub social: Social,
     pub backup: Backup,
     pub store: Store,
@@ -295,7 +285,6 @@ impl Stubs {
             tts: Tts,
             plugins: Plugins,
             emojis: Emojis,
-            proactive: Proactive,
             social: Social,
             backup: Backup,
             store: Store,
@@ -303,8 +292,8 @@ impl Stubs {
         }
     }
 
-    /// 仅供对账/自检：返回 15 个系统名，与 stubs.ts 清单一致。
-    pub fn system_names() -> [&'static str; 15] {
+    /// 仅供对账/自检：返回 14 个系统名（已移除 vision/proactive）。
+    pub fn system_names() -> [&'static str; 14] {
         [
             "memory",
             "learning",
@@ -316,7 +305,6 @@ impl Stubs {
             "tts",
             "plugins",
             "emojis",
-            "proactive",
             "social",
             "backup",
             "store",
