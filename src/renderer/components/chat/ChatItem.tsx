@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from 'react'
 import { kvGetSync, kvGet } from '../../ipc/storage'
-import { useDragReorder } from '../../anim/usePageMotion'
 import './ChatItem.css'
 
 interface ChatItemProps {
@@ -18,11 +17,6 @@ interface ChatItemProps {
   selected: boolean
   onClick: () => void
   avatarVersion?: number
-  /** p24 拖拽排序：索引/总数/行高/重排回调 */
-  sortIndex?: number
-  sortCount?: number
-  itemHeight?: number
-  onReorder?: (from: number, to: number) => void
 }
 
 export function ChatItem({
@@ -36,18 +30,10 @@ export function ChatItem({
   selected,
   onClick,
   avatarVersion,
-  sortIndex,
-  sortCount,
-  itemHeight = 64,
-  onReorder,
 }: ChatItemProps): React.JSX.Element {
   const [customAvatar, setCustomAvatar] = useState<string | null>(() => {
     return kvGetSync<string>(`char-avatar-${id}`)
   })
-
-  // p24 拖拽排序（长按 350ms / k320,c26）；仅在提供排序上下文时启用
-  const reorder = useDragReorder(sortIndex ?? 0, sortCount ?? 1, itemHeight, onReorder ?? (() => {}))
-  const sortEnabled = sortIndex !== undefined && !!onReorder
 
   useEffect(() => {
     kvGet<string>(`char-avatar-${id}`).then((saved) => {
@@ -60,13 +46,8 @@ export function ChatItem({
 
   return (
     <div
-      ref={sortEnabled ? reorder.ref : undefined}
-      className={`chat-item ${selected ? 'chat-item--selected' : ''} ${reorder.dragging ? 'chat-item--dragging' : ''}`}
+      className={`chat-item ${selected ? 'chat-item--selected' : ''}`}
       onClick={onClick}
-      onPointerDown={sortEnabled ? reorder.onPointerDown : undefined}
-      onPointerMove={sortEnabled ? reorder.onPointerMove : undefined}
-      onPointerUp={sortEnabled ? reorder.onPointerUp : undefined}
-      onPointerCancel={sortEnabled ? reorder.onPointerUp : undefined}
     >
       <div className="chat-item__avatar">
         <div className="chat-item__avatar-img">

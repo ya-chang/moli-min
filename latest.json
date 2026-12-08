@@ -1,11 +1,11 @@
 ﻿{
-    "version":  "1.0.6",
-    "notes":  "Moli Min 1.0.6 更新（内部版本号同步 + 覆盖安装不再询问卸载）",
-    "pub_date":  "2026-12-08T05:10:53.011Z",
+    "version":  "1.0.7",
+    "notes":  "Moli Min 1.0.7 更新（标本效果移除 + 交付前优化修复）",
+    "pub_date":  "2026-12-08T06:13:28.682Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOFRRNEJUZXJrTzRYY2w4QVdsV3NaM0ZrNDYva1FyTm5UY1FDQTFpbE1UUnhFMEhPNmNJTTd1Vi81dkFPREhHR2VTMjYzcGZjWW5FVk90K3p4OXd3MVFQa0FZY1dia3d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzA3NjI1CWZpbGU6TW9saSBNaW5fMS4wLjZfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC42Cit1Q1ZRQ1JEa092dmF5Z3ZJVGcyamRwWGFZY09tblN0em5uVmxRcHlDSlN4UDRyV3RrdFBwNk9CVFJVU3JhMlJab2YybXdDWklETGxhN0NENWdEcURRPT0K",
-                                             "url":  "https://github.com/ya-chang/moli-min/releases/download/v1.0.6/Moli-Setup-1.0.6.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOFRRNEJUZXJrTy92cTA1YlpTRUtDYUYwTEZJNnVsRnBEbDJ0MXhaNUdGdW81NjlWd2Z1LzhJcGQ5NzM2U2I1dHoyTlp1R0Y2K1RwM01hbitjK2JTM3VGZDk5VmFxUWdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzEwMzk5CWZpbGU6TW9saSBNaW5fMS4wLjdfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC43Ck1oVWNhV0F0NEJFbGdUaUtPTmlOOWVhRytXWE9DeVVYRzZBaGsyRVJ4MlJ5NytLTEFvSVh0MlNVT0VrOVM2a1p5aDhrR0Q2WnU1SkRCQThMdlZXTEJnPT0K",
+                                             "url":  "https://github.com/ya-chang/moli-min/releases/download/v1.0.7/Moli-Setup-1.0.7.exe"
                                          }
                   }
 }

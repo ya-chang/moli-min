@@ -19,8 +19,10 @@ fn parse_data_url(data_url: &str) -> Option<(String, String)> {
 }
 
 fn find_avatar(id: &str) -> Option<(String, String)> {
+    // 审计修复：id 必须经 safe_id 过滤，避免含路径分隔符时越出 avatars 目录
+    let safe = paths::safe_id(id);
     for ext in ["png", "jpg", "jpeg", "gif", "webp"] {
-        let path = paths::avatars_dir().join(format!("{}.{}", id, ext));
+        let path = paths::avatars_dir().join(format!("{}.{}", safe, ext));
         if path.is_file() {
             return Some((ext.to_string(), path.to_string_lossy().to_string()));
         }
@@ -44,7 +46,8 @@ pub async fn avatar_save(params: Value) -> Result<Value, String> {
         .map_err(|error| format!("头像解码失败: {}", error))?;
     let ext = if mime == "jpeg" { "jpg" } else { mime.as_str() };
     let dir = paths::avatars_dir();
-    let path = dir.join(format!("{}.{}", id, ext));
+    // 审计修复：路径穿越防护，与 character/history/memory 路径统一走 safe_id
+    let path = dir.join(format!("{}.{}", paths::safe_id(id), ext));
     fs::write(&path, bytes).map_err(|error| error.to_string())?;
     Ok(json!({ "success": true, "path": path.to_string_lossy() }))
 }
@@ -65,4 +68,31 @@ pub async fn avatar_load(params: Value) -> Result<Value, String> {
     };
     let data_url = format!("data:{};base64,{}", mime, encoded);
     Ok(json!({ "success": true, "dataUrl": data_url }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn avatar_id_cannot_escape_directory() {
+        // 审计修复回归：含路径分隔符的 id 必须被 safe_id 过滤
+        let malicious = "../../evil";
+        let safe = paths::safe_id(malicious);
+        assert!(!safe.contains('/'));
+        assert!(!safe.contains('\\'));
+        assert_eq!(safe, "______evil");
+        // 拼出的路径仍在 avatars 目录内
+        let path = paths::avatars_dir().join(format!("{}.png", safe));
+        assert_eq!(path.parent().unwrap(), paths::avatars_dir());
+    }
+
+    #[test]
+    fn parse_data_url_rejects_invalid() {
+        assert!(parse_data_url("not-a-data-url").is_none());
+        assert!(parse_data_url("data:image/png;base64,").is_none());
+        let (mime, payload) = parse_data_url("data:image/png;base64,aGVsbG8=").unwrap();
+        assert_eq!(mime, "png");
+        assert_eq!(payload, "aGVsbG8=");
+    }
 }

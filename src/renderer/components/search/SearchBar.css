@@ -2,46 +2,9 @@
 /* 搜索栏样式 */
 
 .search-bar {
-  position: relative;
   background: var(--bg-primary);
   border-bottom: 1px solid var(--border-color);
   z-index: 10;
-  overflow: hidden;
-  touch-action: pan-y;
-}
-
-/* p16 液态玻璃：WebGL2 画布铺满搜索栏，DOM 控件浮在玻璃之上 */
-.search-bar__glass {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 56px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.search-bar__header,
-.search-bar__results {
-  position: relative;
-  z-index: 1;
-}
-
-/* WebGL2 不可用降级：CSS backdrop 磨砂 + 圆角胶囊，视觉等价、逻辑不变 */
-.search-bar--glass-fallback .search-bar__header {
-  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  border-radius: 14px;
-  margin: 4px 8px;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-bar--glass-fallback .search-bar__header {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .search-bar__header {

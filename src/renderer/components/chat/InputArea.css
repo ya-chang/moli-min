@@ -2,71 +2,8 @@
 /* 聊天输入区域样式 - 微信PC端风格 */
 
 .input-area {
-  position: relative;
   border-top: 1px solid var(--border-color);
   background: var(--bg-primary);
-}
-
-/* p30 snackbar：贴在发送按钮上方，不挡正在用的按钮；一行文案 + 撤销，底部 5s 计时条 */
-.input-area__snackbar {
-  position: relative;
-  left: 12px;
-  right: 12px;
-  margin: 0 12px 6px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 13px;
-  border-radius: 10px;
-  background: var(--bg-nav);
-  color: var(--text-white);
-  overflow: hidden;
-  animation: snackbar-in 0.26s cubic-bezier(.2,.8,.2,1);
-}
-
-.input-area__snackbar-text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.input-area__snackbar-undo {
-  flex: none;
-  border: none;
-  background: transparent;
-  color: #7FB0FF;
-  font-weight: 600;
-  font-size: var(--font-size-xs);
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.input-area__snackbar-bar {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 2px;
-  background: #7FB0FF;
-  animation: snackbar-drain 5s linear forwards;
-}
-
-@keyframes snackbar-in {
-  from { transform: translateY(80px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes snackbar-drain {
-  from { width: 100%; }
-  to { width: 0%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .input-area__snackbar { animation: none; }
-  .input-area__snackbar-bar { animation: none; width: 0; }
 }
 
 /* 引用栏 */

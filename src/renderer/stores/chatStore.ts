@@ -66,8 +66,6 @@ interface ChatState {
   updateMessage: (id: string, updates: Partial<Message>, targetCharacterId?: string) => void
   setLoading: (loading: boolean) => void
   deleteMessages: (ids: string[]) => void
-  /** 按消息归属角色删除（手势撤销提交用）：绝不依赖 currentCharacterId，避免跨角色串台 */
-  removeMessagesForCharacter: (characterId: string, ids: string[]) => void
   clearMessages: () => void
   clearCharacterMessages: (characterId: string) => void
 }
@@ -110,7 +108,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }))
       }
     } catch (error) {
-      // 审计 1.0.5：不得空 catch 吞错——加载失败时保留旧缓存并显式告警
+      // 加载失败时保留旧缓存并显式告警，不静默吞错
       console.warn('[chatStore] 加载消息失败:', characterId, error)
     }
   },
@@ -200,20 +198,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     // 延迟保存到文件
     debouncedSave(characterId, updatedMessages)
-  },
-
-  removeMessagesForCharacter: (characterId: string, ids: string[]) => {
-    const state = get()
-    const list = state.messagesByCharacter[characterId] || []
-    const updated = list.filter((m) => !ids.includes(m.id))
-    const newData = { ...state.messagesByCharacter, [characterId]: updated }
-    set({
-      messagesByCharacter: newData,
-      // 只有当被删角色仍是当前角色时才改视图，避免串台
-      messages: state.currentCharacterId === characterId ? updated : state.messages
-    })
-    // 立即落盘到归属角色（不是当前角色）
-    void window.electronAPI?.invoke('chat:history', { characterId, messages: updated })
   },
 
   clearMessages: () => {

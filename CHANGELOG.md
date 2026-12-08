@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.7] - 2026-12-08
+
+Delivery cleanup: all six visual-specimen effects removed, three pre-delivery P1 findings fixed.
+
+### Removed
+
+- All six visual specimens (p14/p16/p24/p25/p29/p30) and the `src/renderer/anim/` infrastructure were removed; the affected components and styles were restored to their 1.0.4 baseline. Net removal: 3,428 lines. Bundle size dropped from 365 KB to 324 KB (JS) and 69 KB to 59 KB (CSS).
+- Specimen-only tests (`specimens-motion.test.ts`, `audit-125-regression.test.tsx`) removed.
+- Non-specimen fixes are kept: version auto-derivation from `package.json`, NSIS reinstall without uninstall prompt, and the settings-panel drag-region isolation.
+
+### Fixed (pre-delivery audit)
+
+- **P1 — rapid-send race:** `useChat.sendMessage` checked the `isLoading` value captured in the render closure. Two clicks in the same frame both passed and issued two `chat:send` calls, leaving `assistantIdRef` pointing at the second message. Now reads `useChatStore.getState().isLoading` at call time.
+- **P1 — avatar path traversal:** `avatar_save`/`find_avatar` joined a raw id into the avatars path. Both now go through `paths::safe_id()`, consistent with character/history/memory paths.
+- **P1 — character config mix-up:** provider/model were read using `actualCharId` (session id) while persona was read using `charId` (store id). Both now use `actualCharId`.
+
+### Verification
+
+- cargo test (serial): 72 passed; vitest 57/57; typecheck exit 0; build exit 0.
+- Backup `tmp/remove-specimens-backup/`, diff `remove-specimens.diff`, rollback in `ROLLBACK.md` §11.
+
 ## [1.0.6] - 2026-12-08
 
 Independent audit of the 1.0.5 specimen landing (separate session, no prior conclusions trusted). Six issues found, all fixed with a POC regression suite (7 tests: 7 failed before the fix, 7 passed after).

@@ -5,7 +5,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PROVIDERS, isCustomProvider } from '@shared/constants'
-import { useOverlay, useEscapeStack } from '../../anim/useOverlay'
 import {
   SparklesIcon,
   CloseIcon,
@@ -73,13 +72,6 @@ export function CharacterSelector(): React.JSX.Element {
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<CharacterConfig | null>(null)
   const [notice, setNotice] = useState('')
-  const overlay = useOverlay()
-  const deleteTriggerRef = useRef<HTMLElement | null>(null)
-
-  const cancelDelete = useCallback(() => {
-    overlay.close(() => setConfirmDelete(null))
-  }, [overlay])
-  useEscapeStack(!!confirmDelete, cancelDelete)
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true)
@@ -193,10 +185,8 @@ export function CharacterSelector(): React.JSX.Element {
                 className="char-selector__delete"
                 title={`删除「${char.name}」`}
                 aria-label={`删除 ${char.name}`}
-                ref={(el) => { if (el && confirmDelete?.id === char.id) deleteTriggerRef.current = el }}
                 onClick={(e) => {
                   e.stopPropagation()
-                  deleteTriggerRef.current = e.currentTarget
                   setConfirmDelete(char)
                 }}
               >
@@ -219,21 +209,17 @@ export function CharacterSelector(): React.JSX.Element {
       )}
 
       {confirmDelete && (
-        <div className="char-selector__overlay" onClick={cancelDelete}>
-          {/* p30 action sheet：危险操作卡 + 取消单独一张卡 */}
-          <div className="char-selector__action-wrap" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true">
-            <div className="char-selector__action-card">
-              <div className="char-selector__confirm-icon"><WarningIcon size={20} /></div>
-              <div className="char-selector__confirm-title">删除角色</div>
-              <div className="char-selector__confirm-text">
-                确定删除「{confirmDelete.name}」吗？该角色的对话与记忆数据也会一并移除，此操作不可撤销。
-              </div>
-              <button
-                className="char-selector__action-item char-selector__action-item--danger"
-                onClick={() => void handleDelete()}
-              >删除</button>
+        <div className="char-selector__overlay" onClick={() => setConfirmDelete(null)}>
+          <div className="char-selector__confirm" onClick={(e) => e.stopPropagation()}>
+            <div className="char-selector__confirm-icon"><WarningIcon size={20} /></div>
+            <div className="char-selector__confirm-title">删除角色</div>
+            <div className="char-selector__confirm-text">
+              确定删除「{confirmDelete.name}」吗？该角色的对话与记忆数据也会一并移除，此操作不可撤销。
             </div>
-            <button className="char-selector__action-cancel" onClick={cancelDelete}>取消</button>
+            <div className="char-selector__confirm-actions">
+              <button className="char-selector__btn" onClick={() => setConfirmDelete(null)}>取消</button>
+              <button className="char-selector__btn char-selector__btn--danger" onClick={() => void handleDelete()}>删除</button>
+            </div>
           </div>
         </div>
       )}

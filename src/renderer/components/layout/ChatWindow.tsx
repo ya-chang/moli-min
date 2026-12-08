@@ -12,9 +12,6 @@ import { useChatBgStore } from '../../stores/chatBgStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { kvGetSync, kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
 import { EmptyChatIcon, WaveIcon } from '../icons/Icons'
-import { useTitleShrink, useEdgeBack } from '../../anim/useChatWindowMotion'
-import { createGenTimer } from '../../anim/timers'
-import type { Message } from '../../stores/chatStore'
 import './ChatWindow.css'
 
 interface QuoteTarget {
@@ -43,16 +40,6 @@ export function ChatWindow(): React.JSX.Element {
   const [highlightMessageId, setHighlightMessageId] = useState<string | null>(null)
   const [deleteMode, setDeleteMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  // p24 大标题滚动收缩：p=scrollTop/150
-  const titleShrink = useTitleShrink()
-  // p24 侧滑返回视差：左边缘拖动跟手，上一页 -(宽-x)/3（用容器宽度近似）
-  const edgeBack = useEdgeBack(120)
-
-  // p29/p24-07 单条滑动删除 + 5s 撤销：暂存消息副本，5s 后真正提交，撤销则原序恢复
-  const pendingDelete = useRef<{ message: Message; index: number; characterId: string } | null>(null)
-  const undoGen = useRef(createGenTimer())
-  const [showUndo, setShowUndo] = useState(false)
-  useEffect(() => () => undoGen.current.clear(), [])
 
   // Ctrl+F 打开搜索
   useEffect(() => {
@@ -111,8 +98,6 @@ export function ChatWindow(): React.JSX.Element {
       // 是否在底部附近（100px内）
       const nearBottom = scrollHeight - scrollTop - clientHeight < 100
       setIsAutoScroll(nearBottom)
-      // p24 大标题滚动收缩（与虚拟滚动共用同一次 scroll 事件）
-      titleShrink.onScroll(scrollTop)
 
       // 计算可见范围（虚拟滚动优化）
       const itemHeight = MESSAGE_HEIGHT_ESTIMATE
@@ -123,7 +108,7 @@ export function ChatWindow(): React.JSX.Element {
 
     container.addEventListener('scroll', handleScroll, { passive: true })
     return () => container.removeEventListener('scroll', handleScroll)
-  }, [messages.length, titleShrink])
+  }, [messages.length])
 
   // 消息变化时自动滚到底部
   useEffect(() => {
@@ -255,58 +240,6 @@ export function ChatWindow(): React.JSX.Element {
     setQuoteMessage(null)
   }, [])
 
-  // p29 —— 手势删除：按「归属角色」软删除 + 5s 撤销；提交/撤销都按归属角色写回，绝不串台。
-  // 审计 1.0.5 修复：原实现只改 messages 视图、5s 后 deleteMessages() 用 currentCharacterId，
-  // 期间切角色会把 A 的删除落到 B，A 的消息永久残留、B 的消息被误删。
-  const handleRequestDelete = useCallback((msgId: string, _mode: 'dust' | 'element' | 'swipe'): void => {
-    const store = useChatStore.getState()
-    const ownerId = store.findMessageCharacter(msgId)
-    if (!ownerId) return
-    const idx = store.messages.findIndex((m) => m.id === msgId)
-    if (idx < 0) return
-    const message = store.messages[idx]
-    pendingDelete.current = { message, index: idx, characterId: ownerId }
-
-    // 软删除：只从当前视图移除，messagesByCharacter 保留原样供撤销恢复
-    useChatStore.setState((s) => ({ messages: s.messages.filter((m) => m.id !== msgId) }))
-    setShowUndo(true)
-    undoGen.current.reset()
-    undoGen.current.after(() => {
-      const pending = pendingDelete.current
-      pendingDelete.current = null
-      setShowUndo(false)
-      if (!pending) return
-      // 关键：按归属角色提交，落盘到 A 而不是当前角色
-      useChatStore.getState().removeMessagesForCharacter(pending.characterId, [pending.message.id])
-    }, 5000)
-  }, [])
-
-  const handleUndoDelete = useCallback((): void => {
-    const pending = pendingDelete.current
-    pendingDelete.current = null
-    undoGen.current.reset()
-    setShowUndo(false)
-    if (!pending) return
-    useChatStore.setState((s) => {
-      // 仅在仍停留归属角色时恢复可见视图；数据本体一直在 messagesByCharacter[pending.characterId] 中
-      if (s.currentCharacterId !== pending.characterId) return s
-      const next = s.messages.slice()
-      if (next.some((m) => m.id === pending.message.id)) return s
-      next.splice(Math.min(pending.index, next.length), 0, pending.message)
-      return { messages: next }
-    })
-  }, [])
-
-  // 切角色时撤销窗口作废：未提交的软删除按归属角色落地，避免把删除带到新角色
-  useEffect(() => {
-    const pending = pendingDelete.current
-    if (!pending || pending.characterId === currentSession?.id) return
-    undoGen.current.reset()
-    pendingDelete.current = null
-    setShowUndo(false)
-    useChatStore.getState().removeMessagesForCharacter(pending.characterId, [pending.message.id])
-  }, [currentSession?.id])
-
   // 删除模式相关函数
   const toggleDeleteMode = useCallback((): void => {
     setDeleteMode(prev => !prev)
@@ -365,15 +298,6 @@ export function ChatWindow(): React.JSX.Element {
 
   return (
     <div className="chat-window">
-      {/* p24 侧滑返回视差热区（左边缘 24px） */}
-      <div
-        className="chat-window__edge-back"
-        onPointerDown={edgeBack.onPointerDown}
-        onPointerMove={edgeBack.onPointerMove}
-        onPointerUp={edgeBack.onPointerUp}
-        onPointerCancel={edgeBack.onPointerUp}
-        aria-hidden="true"
-      />
       <TitleBar
         name={displayName}
         avatar={objectAvatar || displayAvatar}
@@ -387,7 +311,6 @@ export function ChatWindow(): React.JSX.Element {
         onToggleDeleteMode={toggleDeleteMode}
         deleteMode={deleteMode}
         characterId={currentSession?.id}
-        titleShrink={titleShrink.p}
       />
 
       <SearchBar
@@ -429,15 +352,7 @@ export function ChatWindow(): React.JSX.Element {
         </div>
       )}
 
-      <div
-        className="chat-window__messages"
-        ref={containerRef}
-        style={{
-          ...bgStyle,
-          transform: edgeBack.x > 0 ? `translateX(${edgeBack.x}px)` : undefined,
-          transition: edgeBack.x > 0 ? 'none' : 'transform .32s cubic-bezier(.2,.9,.3,1)'
-        }}
-      >
+      <div className="chat-window__messages" ref={containerRef} style={bgStyle}>
         {!currentSession ? (
           <div className="chat-window__empty">
             <div className="chat-window__empty-icon"><EmptyChatIcon size={56} /></div>
@@ -477,8 +392,6 @@ export function ChatWindow(): React.JSX.Element {
                 selectMode={deleteMode}
                 selected={selectedIds.has(msg.id)}
                 onSelect={handleSelectMessage}
-                gestureDelete={!deleteMode}
-                onRequestDelete={handleRequestDelete}
               />
             ))}
 
@@ -491,15 +404,6 @@ export function ChatWindow(): React.JSX.Element {
           </>
         )}
       </div>
-
-      {/* p29 5s 撤销条（undo-line drain 5s） */}
-      {showUndo && (
-        <div className="chat-window__undo" role="status" aria-live="polite">
-          <span>已删除 1 条消息</span>
-          <button type="button" onClick={handleUndoDelete}>撤销</button>
-          <i className="chat-window__undo-line" />
-        </div>
-      )}
 
       <InputArea
         quoteMessage={quoteMessage}

@@ -367,71 +367,7 @@
 .char-selector__btn--danger { background: var(--unread-badge); color: #fff; border-color: var(--unread-badge); }
 .char-selector__btn--danger:hover { opacity: 0.88; }
 
-/* p30 action sheet：危险操作卡 + 取消单独卡（遮罩只覆盖所属面板） */
-.char-selector__action-wrap {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  width: min(360px, calc(100% - 28px));
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 2;
-  animation: char-action-in 0.28s cubic-bezier(.2,.8,.2,1);
-}
-
-.char-selector__action-card {
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  padding: 16px 16px 8px;
-  text-align: center;
-  box-shadow: var(--shadow-medium);
-}
-
-.char-selector__action-item {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 12px;
-  border: none;
-  border-top: 1px solid var(--border-color);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--font-size-base);
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.char-selector__action-item--danger {
-  color: #FF3B30;
-  font-weight: 600;
-}
-
-.char-selector__action-cancel {
-  min-height: 44px;
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-size: var(--font-size-base);
-  font-family: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: var(--shadow-light);
-}
-
-@keyframes char-action-in {
-  from { transform: translate(-50%, 110%); }
-  to { transform: translate(-50%, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .char-selector__action-wrap { animation: none; }
-}
-
-/* 删除确认（兼容旧快照） */
+/* 删除确认 */
 .char-selector__confirm { width: 380px; text-align: center; }
 .char-selector__confirm-icon {
   display: flex;

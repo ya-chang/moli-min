@@ -4,7 +4,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useChatStore } from '../../stores/chatStore'
 import { SearchIcon, NotFoundIcon } from '../icons/Icons'
-import { useSearchGlass } from './useSearchGlass'
 import './SearchBar.css'
 
 interface SearchResult {
@@ -26,34 +25,14 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
   const [hasSearched, setHasSearched] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // p16 液态玻璃视觉层：WebGL2 不可用时 CSS 降级；手势在移动端从顶部下拉成形
-  const glass = useSearchGlass(visible)
-  const pullStart = useRef<number | null>(null)
-
-  const handlePullStart = useCallback((e: React.PointerEvent): void => {
-    if (!visible) return
-    pullStart.current = e.clientY
-  }, [visible])
-
-  const handlePullMove = useCallback((e: React.PointerEvent): void => {
-    if (pullStart.current === null) return
-    glass.pull((e.clientY - pullStart.current) / 120)
-  }, [glass])
-
-  const handlePullEnd = useCallback((): void => {
-    if (pullStart.current === null) return
-    pullStart.current = null
-    glass.release()
-  }, [glass])
-
   useEffect(() => {
     if (visible) {
-      const timer = window.setTimeout(() => inputRef.current?.focus(), 100)
-      return () => window.clearTimeout(timer)
+      setTimeout(() => inputRef.current?.focus(), 100)
+    } else {
+      setKeyword('')
+      setResults([])
+      setHasSearched(false)
     }
-    setKeyword('')
-    setResults([])
-    setHasSearched(false)
   }, [visible])
 
   const handleSearch = useCallback((): void => {
@@ -92,14 +71,7 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
   if (!visible) return null
 
   return (
-    <div
-      className={`search-bar ${glass.supported ? 'search-bar--glass' : 'search-bar--glass-fallback'}`}
-      onPointerDown={handlePullStart}
-      onPointerMove={handlePullMove}
-      onPointerUp={handlePullEnd}
-      onPointerCancel={handlePullEnd}
-    >
-      <canvas ref={glass.canvasRef} className="search-bar__glass" aria-hidden="true" />
+    <div className="search-bar">
       <div className="search-bar__header">
         <span className="search-bar__icon"><SearchIcon size={16} /></span>
         <input

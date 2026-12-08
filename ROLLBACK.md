@@ -235,3 +235,36 @@ for f in src/renderer/anim/useChatWindowMotion.ts src/renderer/anim/useDeleteFx.
 rm -f src/renderer/anim/useMorphGlass.ts src/renderer/__tests__/audit-125-regression.test.tsx
 npm run test && npm run typecheck && npm run build:renderer
 ```
+
+---
+
+## 第 11 节：删除六标本 + 交付前优化（2026-12-08 13:55–14:06）
+
+### 改动清单
+- **删除 p14/p16/p24/p25/p29/p30 全部标本效果**：`src/renderer/anim/` 整目录（14 模块）、`useSearchGlass.ts`/`useEdgeGlow.ts`、标本测试（`specimens-motion.test.ts`/`audit-125-regression.test.tsx`）、18 个组件及 CSS 恢复 1.0.4 基线。
+- **保留的非标本修复**：内部版本号自动派生（vite/vitest/constants/app-version.test）、NSIS 覆盖安装不弹卸载（`nsis/` 模板）、设置面板拖动隔离、chatStore 空 catch 修复。
+- **交付前审计修复 3 项 P1**：
+  1. `useChat.sendMessage` 用闭包旧 `isLoading`，同帧连发穿透 → 改 `useChatStore.getState().isLoading` 实时读 + 同步置位。
+  2. `avatar_save`/`find_avatar` 的 id 未走 safe_id，路径穿越风险 → 统一 `paths::safe_id`，更新契约测试断言。
+  3. 角色配置读取用 `actualCharId`，人设却用 `charId`，两者不一致时模型/人设混用 → 统一 `actualCharId`。
+- 新增 `send-race.test.tsx`（3 项）、avatar 路径安全单测（2 项）。
+
+### 备份与 DIFF
+- 原件备份：`tmp/remove-specimens-backup/`（58 文件）
+- 统一 diff：`tmp/remove-specimens-backup/remove-specimens.diff`（163327 字节）
+
+### 验证
+- cargo test 串行：44+12+4+12 = 72 passed（含新增头像测试）
+- vitest：57/57（10 文件）；typecheck exit 0；build exit 0
+- 产物体积：JS 365.05→323.94 kB、CSS 68.95→59.29 kB（标本代码净删除 3428 行）
+
+### 一键回滚（回到 d73bebc 的 1.0.6 含标本态）
+```bash
+cd C:/Users/admin/Desktop/moli/moli-min
+git checkout d73bebc -- src/renderer/anim src/renderer/components src/renderer/stores/chatStore.ts \
+  src/renderer/__tests__/specimens-motion.test.ts src/renderer/__tests__/audit-125-regression.test.tsx \
+  src-tauri/src/commands/avatar.rs src-tauri/tests/commands_contract.rs
+git clean -fd src/renderer/anim
+rm -f src/renderer/__tests__/send-race.test.tsx
+npm run test && npm run typecheck && npm run build:renderer
+```

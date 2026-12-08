@@ -315,18 +315,21 @@ async fn avatar_rejects_invalid_payloads_and_traversal_parent() {
             .is_err(),
         "非法 base64 必须报错"
     );
-    // 父目录不存在的穿越路径：写盘失败并返回 Err，不 panic。
+    // 路径穿越防护：id 经 safe_id 净化后写入 avatars 目录内，不越界、不 panic。
+    // 审计修复前裸 id 会拼出 ../ 路径；修复后统一 safe_id，因此这里断言成功但落点在目录内。
     let traversal = "../moli-traversal-missing/avatar";
-    assert!(
-        avatar_save(json!({
-            "id": traversal,
-            "dataUrl": "data:image/png;base64,AAAA"
-        }))
-        .await
-        .is_err(),
-        "路径穿越到不存在的父目录时必须被拒绝"
-    );
+    let result = avatar_save(json!({
+        "id": traversal,
+        "dataUrl": "data:image/png;base64,AAAA"
+    }))
+    .await;
+    assert!(result.is_ok(), "净化后的 id 应能正常写入");
     assert!(!base.parent().unwrap().join("moli-traversal-missing").exists());
+    // 净化后的文件必须落在 avatars 目录里，而不是父目录
+    let avatars_dir = base.join("avatars");
+    let escaped = paths::safe_id(traversal);
+    assert!(avatars_dir.join(format!("{}.png", escaped)).is_file());
+    assert!(!base.join(format!("{}.png", traversal)).exists());
     assert!(
         avatar_load(json!({ "id": unique("no-such-avatar") }))
             .await

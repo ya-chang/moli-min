@@ -143,8 +143,10 @@ export const useChat = (): {
   }, []) // 空依赖，只注册一次
 
   const sendMessage = async (content: string, quoteMessageId?: string): Promise<void> => {
-    if (!content.trim() || isLoading) return
-    // 立即锁定，防止快速连发穿透
+    // 审计修复：用 getState() 实时读锁，不用渲染闭包里的旧 isLoading。
+    // 同一帧内两次点击时闭包值都是 false，原实现会连发两条并让 chunk 串台。
+    if (!content.trim() || useChatStore.getState().isLoading) return
+    // 立即同步置位，第二次调用在同一个 tick 内就能看到锁
     setLoading(true)
 
     const charId = useChatStore.getState().currentCharacterId || DEFAULT_CHAR.id
@@ -230,7 +232,9 @@ export const useChat = (): {
       let persona = ''
       try {
         const charList = await window.electronAPI?.invoke('character:list') as Array<Record<string, unknown>> | null
-        const charConfig = charList?.find(c => c.id === charId)
+        // 审计修复：与上方 provider/model 用同一个 actualCharId，避免
+        // currentCharacterId 与 currentSession.id 不一致时人设与模型来自不同角色
+        const charConfig = charList?.find(c => c.id === actualCharId)
         if (charConfig?.persona) persona = charConfig.persona as string
       } catch (error) {
         // 人设缺失只影响 prompt 质量，记录后继续；不会再静默吞掉。

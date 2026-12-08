@@ -12,20 +12,9 @@ Moli 最小版：保留 Fluent 风格聊天界面与对话系统，用 Tauri 2 (
 | 窗口 | WebView2（Windows 系统组件） |
 | 数据 | 本地 JSON（角色配置、消息、KV），无外部数据库 |
 
-## 视觉标本落地（1.0.5 起）
+## 视觉标本实验（已于 1.0.7 移除）
 
-六个标本来自工作区 `tmp/specimens-source/repo/packs/`（p14/p16/p24/p25/p29/p30），**以标本真实 HTML / `.frag` / `.js` / 片段目录源码为准，`AI提示词.md` 仅作背景说明**；与提示词冲突处一律取源码，冲突清单见 `CHANGELOG.md` 与交付报告。所有几何/弹簧/着色器参数都在 `src/renderer/__tests__/specimens-motion.test.ts` 中逐项断言。
-
-| 标本 | 源码依据 | 落地组件 |
-|---|---|---|
-| p14 液态玻璃形变菜单 | `液态玻璃形变菜单实验台.html:81-126,145-168` + `片段/` | `TitleBar.tsx` ⋮ 下拉：`openGeo`/`closeGeo` 分段帧、smin k=40、spring(t/30,190,15)、飞行拉长 0.28、末 30% 清模糊 |
-| p16 液态玻璃搜索框 | `液态玻璃搜索框_加背景版.html:24,8296-8441,8557` | `SearchBar.tsx` + `anim/searchGlass.ts`：WebGL2 玻璃 shader 分层裁剪、DPR≤2、CSS 降级；Ctrl+F 与搜索 IPC 不变 |
-| p24 PageMotion 八动效 | `PageMotion-Pack/demo/index.html:147-157,209-412` | `ChatList`/`ChatItem`（下拉刷新 `d=150(1−e^(−raw/190))`、骨架屏 1.3s/0.45s、拖拽排序 k320/c26）、`ChatWindow`（标题收缩 `p=scrollTop/150`、侧滑视差）、`MessageBubble`（滑动删除+撤销） |
-| p25 边缘光 | `edge-glow.frag:1-64` + `index.html:167-229` | `UpdateDialog.tsx` 与 `TitleBar.tsx` 状态提示：`perim()`/`pal()`/四层高斯/波前，`premultipliedAlpha:true`，DPR≤2 |
-| p29 删除四法 | `删除的四种手法/index.html:300-347,429-817` | `MessageBubble.tsx`/`ChatItem.tsx`：长按 480ms(8px 取消)、灰飞 `rng(7)`/5px/8%/五色/600–900ms、720 星尘、左滑 160/阈值 70/红 `#FF3B30`、合拢 k280/c22、撤销 k260/c16、undo-line 5s |
-| p30 弹窗七法 | `弹窗与抽屉七法/index.html:231-288,609-850,1018-1028` | `SettingsPanel`（底部 sheet+未保存确认）、`UpdateDialog`（居中 alert）、`CharacterSelector`（action sheet+取消单独卡）、`InputArea`（snackbar 5s+撤销）；遮罩仅覆盖所属面板，Esc 关最上层并回焦 |
-
-公共动画基础设施统一在 `src/renderer/anim/`：全局唯一 `Spring` 类 + 唯一 rAF loop（idle 即停）、`prefers-reduced-motion` 守卫、Canvas DPR≤2、带代次编号的 `setTimeout`。鼠标与触控都成立，切视图不串状态。设置面板"一滑整窗移动"的根因是 overlay 未阻断 mousedown/pointerdown 导致事件穿透到下层 `data-tauri-drag-region`，已在 1.0.5 修复。
+1.0.5 曾在 TitleBar / SearchBar / ChatList / ChatWindow / MessageBubble / SettingsPanel 等组件落地六个视觉标本（p14/p16/p24/p25/p29/p30），配套 src/renderer/anim/ 动画基础设施。2026-12-08 按交付精简要求**全部移除**，组件恢复到 1.0.4 基线；仅保留与该实验无关的三项修复：内部版本号自动派生、NSIS 覆盖安装不弹卸载询问、设置面板滑动不拖动整窗。标本源码仍保留在工作区 tmp/specimens-source/repo/packs/ 供参考，不参与构建。
 
 ## 环境要求
 

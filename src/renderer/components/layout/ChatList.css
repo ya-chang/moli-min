@@ -143,86 +143,13 @@
   color: var(--text-primary);
 }
 
-/* p24 弹性下拉刷新 */
-.chat-list__pull {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
-  transition: height 0.12s ease-out;
-}
-
-.chat-list__pull-icon {
-  display: inline-block;
-  font-size: 18px;
-  color: var(--primary-color);
-}
-
-.chat-list__pull-icon--spin {
-  animation: chat-pull-spin 0.7s linear infinite;
-}
-
-@keyframes chat-pull-spin { to { transform: rotate(360deg) !important; } }
-
-/* p24 骨架屏：1.3s 扫光 + 0.45s 交叉淡入，位置与真实行一致不跳版 */
+/* 对话列表 */
 .chat-list__items {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  touch-action: pan-y;
-}
-
-.chat-list__skeleton {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  height: 64px;
-  box-sizing: border-box;
-  opacity: 1;
-  transition: opacity 0.45s ease;
-}
-
-.chat-list__skeleton-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  flex: none;
-  background: var(--bg-hover);
-}
-
-.chat-list__skeleton-lines {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.chat-list__skeleton-lines i {
-  height: 12px;
-  border-radius: 6px;
-  background: var(--bg-hover) linear-gradient(100deg, transparent 30%, rgba(255,255,255,.85) 50%, transparent 70%) no-repeat;
-  background-size: 260px 100%;
-  animation: chat-skeleton-shimmer 1.3s linear infinite;
-  animation-delay: calc(var(--sk-i) * 90ms);
-}
-
-.chat-list__skeleton-lines i:last-child { width: 60%; }
-
-@keyframes chat-skeleton-shimmer {
-  from { background-position-x: -260px; }
-  to { background-position-x: 260px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chat-list__pull,
-  .chat-list__skeleton-lines i { animation: none; transition: none; }
 }
 
 /* ==================== */
