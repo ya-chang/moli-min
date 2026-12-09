@@ -3,7 +3,8 @@
 // 安全边界（必须写在代码里）：
 // 1. 只接受 theme / prompt 两类插件，未知类型拒装。
 // 2. zip 解压防 zip-slip；包内只允许固定文件名与 assets/ 一层文件。
-// 3. 单图 ≤ 2 MB、字体 ≤ 3 MB；扩展名白名单 png/jpg/jpeg/webp/woff2。
+// 3. 单图 ≤ 2 MB、字体 ≤ 3 MB；扩展名白名单 png/jpg/jpeg/webp/gif 与 ttf/otf/woff/woff2，
+//    资源文件放根目录或 assets/ 一层子目录（与 xuyu-plugins 的校验脚本、manifest-spec 一致）。
 // 4. 安装先解到 .staging-*，全部校验通过才替换正式目录；失败回滚不留半装目录。
 // 5. 卸载提示词包前检查角色引用，被引用就拦下并列出角色名。
 
@@ -428,10 +429,13 @@ fn remove_plugin_dir(dir: &Path) {
     let _ = fs::remove_dir(dir);
 }
 
+/// 包内资源文件的扩展名白名单（主题包的背景图/气泡图/字体），与 xuyu-plugins 校验脚本一致。
+const RESOURCE_EXTS: [&str; 9] = ["png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "woff", "woff2"];
+
 fn entry_limit(name: &str) -> u64 {
     match extension_of(Path::new(name)).as_str() {
-        "png" | "jpg" | "jpeg" | "webp" => MAX_IMAGE_BYTES,
-        "woff2" => MAX_FONT_BYTES,
+        "png" | "jpg" | "jpeg" | "webp" | "gif" => MAX_IMAGE_BYTES,
+        "woff2" | "woff" | "ttf" | "otf" => MAX_FONT_BYTES,
         "json" => MAX_JSON_BYTES,
         _ => 128 * 1024,
     }
@@ -441,11 +445,16 @@ fn check_archive_entry(name: &str) -> Result<(), String> {
     if name.contains('\\') {
         return Err(format!("插件包内路径不能用反斜杠：{}", name));
     }
-    let allowed = matches!(name, "plugin.json" | "theme.json" | "prompt.json" | "README.md")
-        || name
-            .strip_prefix("assets/")
-            .map(|rest| !rest.is_empty() && !rest.contains('/') && !rest.starts_with('.'))
-            .unwrap_or(false);
+    if matches!(name, "plugin.json" | "theme.json" | "prompt.json" | "README.md") {
+        return Ok(());
+    }
+    // 资源文件：根目录扁平放置，或 assets/ 一层子目录（如 assets/chat-bg.png）。
+    // 隐藏文件、多级目录与白名单之外的扩展名一律拒收。
+    let file_name = name.strip_prefix("assets/").unwrap_or(name);
+    let allowed = !file_name.is_empty()
+        && !file_name.contains('/')
+        && !file_name.starts_with('.')
+        && RESOURCE_EXTS.contains(&extension_of(Path::new(file_name)).as_str());
     if !allowed {
         return Err(format!("插件包内不允许的文件：{}", name));
     }
@@ -1177,6 +1186,40 @@ mod tests {
         assert!(theme::parse_and_validate(r#"{ "motion": { "cursor": "jelly" } }"#, &dir).is_err());
         assert!(theme::parse_and_validate(r#"{ "motion": { "bubble-enter": "bounce 1s" } }"#, &dir).is_err());
         assert!(theme::parse_and_validate(r#"{ "motion": { "toggle": "default;} body{" } }"#, &dir).is_err());
+    }
+
+    #[test]
+    fn theme_pack_with_root_assets_installs() {
+        // 回归用例：主题包的背景/气泡/字体放根目录必须能装（此前误只放行 assets/ 导致拒装）
+        let root = temp_root("rootassets");
+        let bytes = plugin_zip(&[
+            (
+                "plugin.json",
+                r#"{"id":"com.you.glass","name":"玻璃","version":"1.0.0","type":"theme","entry":{"theme":"theme.json"}}"#,
+            ),
+            (
+                "theme.json",
+                r#"{"name":"玻璃","colors":{"primary-color":"#5B6CE8"},"bubble":{"self":{"image":"bubble-self.png","slice":16,"width":24}},"background":{"chat":"chat-bg.jpg"},"font":{"family":"Sora","file":"font.woff2"}}"#,
+            ),
+            ("bubble-self.png", "fake-png"),
+            ("bubble-other.png", "fake-png"),
+            ("chat-bg.jpg", "fake-jpg"),
+            ("font.woff2", "fake-woff2"),
+            ("assets/extra.png", "fake-png"),
+        ]);
+        let info = install_zip_in(&root, &bytes).unwrap();
+        assert_eq!(info.kind, "theme");
+
+        // 白名单之外的文件仍然拒收：未知扩展名、隐藏文件、多级目录
+        for evil in ["payload.js", ".hidden.png", "assets/sub/x.png"] {
+            let bad = plugin_zip(&[
+                ("plugin.json", r#"{"id":"com.evil.pack","name":"坏","version":"1.0.0","type":"prompt"}"#),
+                ("prompt.json", r#"{"name":"x","rules":"y"}"#),
+                (evil, "pwned"),
+            ]);
+            let error = install_zip_in(&root, &bad).unwrap_err();
+            assert!(error.contains("不允许"), "{} 应被拒收，实际错误：{}", evil, error);
+        }
     }
 
     #[test]
