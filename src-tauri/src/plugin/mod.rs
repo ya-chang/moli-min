@@ -1161,6 +1161,25 @@ mod tests {
     }
 
     #[test]
+    fn theme_motion_accepts_presets_and_rejects_unknown() {
+        let dir = temp_root("motion");
+        let ok = r##"{ "motion": { "bubble-enter": "jelly", "toggle": "glass", "background-flow": "sheen", "speed": "slow" } }"##;
+        let payload = theme::parse_and_validate(ok, &dir).unwrap();
+        assert_eq!(payload.motion.get("bubble-enter").unwrap(), "jelly");
+        assert_eq!(payload.motion.get("toggle").unwrap(), "glass");
+        assert_eq!(payload.motion.get("speed").unwrap(), "slow");
+
+        // 向后兼容：没有 motion 字段 = 不带动效，旧包照常可装
+        let plain = theme::parse_and_validate(r#"{ "colors": {} }"#, &dir).unwrap();
+        assert!(plain.motion.is_empty());
+
+        // 未知键、未知预设、CSS 逃逸写法一律拒绝
+        assert!(theme::parse_and_validate(r#"{ "motion": { "cursor": "jelly" } }"#, &dir).is_err());
+        assert!(theme::parse_and_validate(r#"{ "motion": { "bubble-enter": "bounce 1s" } }"#, &dir).is_err());
+        assert!(theme::parse_and_validate(r#"{ "motion": { "toggle": "default;} body{" } }"#, &dir).is_err());
+    }
+
+    #[test]
     fn zip_slip_is_rejected_and_leaves_no_plugin_dir() {
         let root = temp_root("slip");
         let bytes = plugin_zip(&[

@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.1] - 2026-12-09
+
+主题预设包 + 主题动效规范：主题包新增 `motion` 字段（气泡浮现 / 开关微交互 / 背景流光 / 节奏四键白名单预设，只点名不写 CSS，旧包完全兼容），配套 xuyu-plugins 上架 4 套官方主题预设（液态玻璃 / 果冻 / 极简纸感 / 赛博霓虹），装前预览同步支持动效。验证：113 rust 用例（串行，含 1 个新增动效校验用例）、143 vitest（26 文件，含 5 个新增动效用例）、typecheck 干净、NSIS 签名构建通过。
+
+### Added
+
+- **主题动效规范（`theme.json` 的 `motion` 字段）**：`bubble-enter`（none / fade-rise / jelly / glass-float / pop）、`toggle`（default / apple / jelly / glass / metal / cyber）、`background-flow`（none / aurora / sheen / scan / drift）、`speed`（slow / normal / fast），全部为枚举预设名，后端白名单校验 + 前端二次过滤，绝不注入 CSS 文本；不写 `motion` 完全向后兼容，带 `minAppVersion: 1.4.1` 的动效主题在旧版上会被友好拒装。CSS 动画气质参考夏夏动效库（MIT）的果冻弹跳 / 液态玻璃 / 极简苹果 / 金属拨杆 / 全息赛博开关，以纯 CSS keyframes 重新演绎。
+- **市场装前预览支持动效**：registry `preview` 快照新增 `motion`，「试一试」临时套色时同步演示动效，退出预览一并恢复。
+- **4 套官方主题预设包**（xuyu-plugins）：液态玻璃（磨砂玻璃气泡 + 流光）、果冻（糖果色 + Q弹压扁回弹）、极简纸感（暖米纸面 + 纸片落位，无背景流光）、赛博霓虹（深空霓虹 + 扫描线）；每套含 CSS 变量覆盖集、气泡九宫格、聊天背景、OFL 开源字体与动效适配，registry 条目内嵌 preview 色板与动效快照。
+
+### Changed
+
+- xuyu-plugins `validate-plugin.ps1` / `build-registry.ps1` 同步动效白名单（三处一致），气泡资源检查适配 `bubble.self/other` 格式；`docs/manifest-spec.md` 补 motion 字段与九宫格规范说明。
+
 ## [1.4.0] - 2026-12-09
 
 分享包 + 碰一碰彩蛋：角色一键导出 `.xuyu-share` 分享包（人设+头像+提示词包，绝不外带服务商配置与密钥），双击头像「碰一碰」对方会碰回来、小概率掉稀有彩蛋。随版本附带插件市场源切换到 GitHub Pages（raw 兜底）。验证：112 rust 用例（串行，含 5 个新增分享包校验用例）、138 vitest（26 文件）、typecheck 干净、NSIS 签名构建通过。

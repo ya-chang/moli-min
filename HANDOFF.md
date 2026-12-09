@@ -5,13 +5,13 @@
 
 ## 当前状态
 
-- 版本：**1.4.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致），Release v1.4.0(id=474854680) 已附安装包+签名。
+- 版本：**1.4.1**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致），Release v1.4.1 已附安装包+签名。
+- **v1.4.1 = 主题预设包 + 主题动效规范已完成**：theme.json 新增 `motion` 字段（bubble-enter / toggle / background-flow / speed 四键白名单预设，只点名不写 CSS，旧包兼容；带 `minAppVersion: 1.4.1` 的动效主题旧版友好拒装），前端 `data-motion-*` + `styles/motion.css` 落地（气泡浮现 4 预设、开关微交互 5 预设、背景流光 4 预设，`prefers-reduced-motion` 守卫），registry `preview` 内嵌动效快照、装前预览同步演示。xuyu-plugins 新增 4 套官方主题预设（liquid-glass / jelly / paper-minimal / cyber-neon，各含 CSS 变量覆盖集 + 气泡九宫格 + 聊天背景 + OFL 字体 + 动效），Pages registry.json 已同步 8 个插件。动效气质参考 xiaxia-motion-library（MIT）第 25 期「一颗开关的 10 种性格」等，纯 CSS 重新演绎。测试基线：113 rust（串行）/ 143 vitest（26 文件）。
+- **v1.4.0 = 分享包 + 碰一碰彩蛋已完成**：角色分享包 `.xuyu-share`（`store/share_pack.rs` 校验核心 + `character_share_export/import` 命令，字段白名单、绝不外带 provider/model/baseUrl/apiKey，zip-slip/超限/非法 mime 拒收；角色卡「分享」+ 页面「导入分享包」）；碰一碰彩蛋（双击头像对方碰回来 ~45%、掉稀有彩蛋 ~10%，纯本地 `lib/patEgg.ts` 可测）。附带插件市场源切换 GitHub Pages + raw 兜底（`PluginCenter.tsx` 双源）。
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
-- **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）。
-- **v1.3.0 = 市场体验已完成**：市场搜索+分类页签、批量更新（全部更新 N，串行带进度）、主题装前实时预览（registry `preview` 色板 + 「试一试」临时套色 + 退出/安装横幅）。registry 构建脚本已为主题条目内嵌 preview 快照。
+- **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）+ 主题预设 4 个（见上）。registry 构建脚本为主题条目内嵌 preview 快照（色板+尺寸+动效）。
 - **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（安装包 7.1MB≈Electron 版 1/12、运行内存 156.9MB、数据目录 27.7KB 全本地、主题/插件市场能力清单，附复测方法）。
-- **v1.4.0 = 分享包 + 碰一碰彩蛋已完成**：角色分享包 `.xuyu-share`（`store/share_pack.rs` 校验核心 + `character_share_export/import` 命令，字段白名单、绝不外带 provider/model/baseUrl/apiKey，zip-slip/超限/非法 mime 拒收；角色卡「分享」+ 页面「导入分享包」）；碰一碰彩蛋（双击头像对方碰回来 ~45%、掉稀有彩蛋 ~10%，纯本地 `lib/patEgg.ts` 可测）。附带插件市场源切换 GitHub Pages + raw 兜底（`PluginCenter.tsx` 双源）。测试基线更新：112 rust（串行）/ 138 vitest（26 文件）。
-- 下一步（用户指定顺序）：#12 主题预设包（液态玻璃等，GitHub 调研 liquid glass/glassmorphism 项目，可参考 meta/astryx 的主题配色组织）。
+- 下一步：待用户指定（候选：演示动线素材、更多社区插件、跨平台技术验证继续）。
 
 ## 已经做完的（1.1.x）
 
@@ -46,8 +46,8 @@
 
 ## 已知欠账
 
-1. **CHANGELOG 没有 1.1.0 / 1.1.1 / 1.1.2 的记录**，顶部还停在 `[1.0.9]`。下一轮开工先补。
-2. 1.1.x 的测试基线未记录在 `TEST_REPORT.md`（仍是 1.0.9 的 90 rust / 82 vitest）。跑一遍实测再写。
+1. ~~CHANGELOG 没有 1.1.0 / 1.1.1 / 1.1.2 的记录~~（已补，1.1.x 与 1.2.0~1.4.1 均有记录）。
+2. ~~1.1.x 的测试基线未记录在 `TEST_REPORT.md`~~（已补，最新基线 1.4.1：113 rust / 143 vitest）。
 3. `README.md` 与 `INSTALL_AND_DATA.md` 里可能还没有插件系统的说明。
 
 ## 下一步候选（按性价比）
@@ -85,7 +85,7 @@ $env:PATH="C:\Users\admin\Desktop\moli\moli-min\src-tauri\.cargo\toolchain\bin;C
 - 不递归删目录、不用通配符删除
 - 不动 `knowledge` 与 `data/` 目录
 - Git 提交前不要 push 未经确认的内容；发布等用户明确指令
-- 数据目录 `%APPDATA%\com.moli.min\`
+- 数据目录 `%APPDATA%\app.xuyu.desktop\`（1.2.0 起；旧 `com.moli.min` 会自动迁移）
 
 ## 文档索引
 

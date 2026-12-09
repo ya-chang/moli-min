@@ -23,6 +23,17 @@ export const THEME_COLOR_KEYS = [
 
 export const THEME_METRIC_KEYS = ['message-gap', 'bubble-radius', 'bubble-padding'] as const
 
+/** 动效白名单：与 theme.rs 的 MOTION_PRESETS 一致。值只是预设名枚举，映射到内置 keyframes，不注入 CSS 文本。 */
+export const THEME_MOTION_PRESETS: Record<string, readonly string[]> = {
+  'bubble-enter': ['none', 'fade-rise', 'jelly', 'glass-float', 'pop'],
+  toggle: ['default', 'apple', 'jelly', 'glass', 'metal', 'cyber'],
+  'background-flow': ['none', 'aurora', 'sheen', 'scan', 'drift'],
+  speed: ['slow', 'normal', 'fast']
+}
+
+/** speed 预设 → 动画时长倍率（CSS calc 乘数），越小越快。 */
+const MOTION_SPEED_FACTOR: Record<string, string> = { slow: '1.5', normal: '1', fast: '0.7' }
+
 export interface ThemeBubbleSpec {
   image: string
   slice: number
@@ -33,6 +44,7 @@ export interface ThemePayload {
   name?: string
   colors?: Record<string, string>
   metrics?: Record<string, string>
+  motion?: Record<string, string>
   backgroundChat?: string
   bubbleSelf?: ThemeBubbleSpec
   bubbleOther?: ThemeBubbleSpec
@@ -64,6 +76,7 @@ interface ThemeCache {
   themeId: string
   colors: Record<string, string>
   metrics: Record<string, string>
+  motion: Record<string, string>
   plugin: boolean
 }
 
@@ -102,6 +115,40 @@ function sanitizeMetrics(source: unknown): Record<string, string> {
   return result
 }
 
+/** 动效只接受白名单预设名，任意自由文本都会被丢弃（与后端校验双保险）。 */
+function sanitizeMotion(source: unknown): Record<string, string> {
+  if (!source || typeof source !== 'object') return {}
+  const result: Record<string, string> = {}
+  for (const [key, allowed] of Object.entries(THEME_MOTION_PRESETS)) {
+    const value = (source as Record<string, unknown>)[key]
+    if (typeof value !== 'string') continue
+    const trimmed = value.trim()
+    if (!allowed.includes(trimmed)) continue
+    result[key] = trimmed
+  }
+  return result
+}
+
+/** 写动效：预设名 → data-motion-* 属性（CSS 按属性选内置 keyframes），speed 另写时长倍率变量。 */
+function applyMotion(motion: Record<string, string>): void {
+  const el = root()
+  const clean = sanitizeMotion(motion)
+  for (const key of Object.keys(THEME_MOTION_PRESETS)) {
+    const value = clean[key]
+    if (value) el.setAttribute(`data-motion-${key}`, value)
+    else el.removeAttribute(`data-motion-${key}`)
+  }
+  const factor = clean['speed'] ? MOTION_SPEED_FACTOR[clean['speed']] : undefined
+  if (factor) el.style.setProperty('--motion-speed', factor)
+  else el.style.removeProperty('--motion-speed')
+}
+
+function removeMotion(): void {
+  const el = root()
+  for (const key of Object.keys(THEME_MOTION_PRESETS)) el.removeAttribute(`data-motion-${key}`)
+  el.style.removeProperty('--motion-speed')
+}
+
 /** 内置主题：default 靠「没有 data-theme」表达，与 App/SettingsPanel 保持同一规则。 */
 export function applyBuiltinTheme(themeId: string): void {
   const el = root()
@@ -111,12 +158,13 @@ export function applyBuiltinTheme(themeId: string): void {
   el.removeAttribute('data-theme-plugin')
   removeBubbleImages()
   removePluginFont()
+  removeMotion()
   if (themeId === 'dark' || themeId === 'pink') {
     el.setAttribute('data-theme', themeId)
   } else {
     el.removeAttribute('data-theme')
   }
-  cacheTheme({ themeId, colors: {}, metrics: {}, plugin: false })
+  cacheTheme({ themeId, colors: {}, metrics: {}, motion: {}, plugin: false })
 }
 
 /** 插件主题：清掉内置 data-theme，再把白名单变量写成内联覆盖。 */
@@ -137,6 +185,8 @@ export function applyPluginTheme(themeId: string, payload: ThemePayload): void {
   for (const [key, value] of Object.entries(metrics)) {
     if (/^\d{1,3}(\.\d{1,2})?px$/.test(value)) el.style.setProperty(CSS_VAR[key], value)
   }
+  const motion = sanitizeMotion(payload.motion)
+  applyMotion(motion)
 
   if (payload.backgroundChat && /^data:image\/(png|jpeg|webp);base64,/.test(payload.backgroundChat)) {
     el.style.setProperty('--chat-bg-image', `url("${payload.backgroundChat}")`)
@@ -155,7 +205,7 @@ export function applyPluginTheme(themeId: string, payload: ThemePayload): void {
   }
 
   applyBubbleImages(null, null)
-  cacheTheme({ themeId, colors, metrics, plugin: true })
+  cacheTheme({ themeId, colors, metrics, motion, plugin: true })
 }
 
 /**
@@ -195,12 +245,13 @@ function removePluginFont(): void {
 }
 
 /**
- * 市场「装前预览」：只把颜色/尺寸数据值临时写进 CSS 变量，不写缓存、不动气泡图和字体。
+ * 市场「装前预览」：只把颜色/尺寸/动效的预设数据值临时写进 DOM，不写缓存、不动气泡图和字体。
  * 退出预览由调用方走 store.applyActiveTheme() 恢复正式主题。
  */
 export function applyThemePreview(payload: {
   colors?: Record<string, unknown>
   metrics?: Record<string, unknown>
+  motion?: Record<string, unknown>
 }): void {
   const el = root()
   el.removeAttribute('data-theme')
@@ -214,6 +265,7 @@ export function applyThemePreview(payload: {
   for (const [key, value] of Object.entries(metrics)) {
     el.style.setProperty(CSS_VAR[key], value)
   }
+  applyMotion(sanitizeMotion(payload.motion))
 }
 
 function cacheTheme(cache: ThemeCache): void {
@@ -241,6 +293,7 @@ export function bootstrapThemeFromCache(): void {
   if (!cache.plugin) {
     el.removeAttribute('data-theme-plugin')
     for (const key of Object.keys(CSS_VAR)) el.style.removeProperty(CSS_VAR[key])
+    removeMotion()
     if (cache.themeId === 'dark' || cache.themeId === 'pink') {
       el.setAttribute('data-theme', cache.themeId)
     } else {
@@ -256,4 +309,5 @@ export function bootstrapThemeFromCache(): void {
   for (const [key, value] of Object.entries(metrics)) {
     if (/^\d{1,3}(\.\d{1,2})?px$/.test(value)) el.style.setProperty(CSS_VAR[key], value)
   }
+  applyMotion(sanitizeMotion(cache.motion))
 }

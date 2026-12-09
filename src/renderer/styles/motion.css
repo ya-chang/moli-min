@@ -1,0 +1,450 @@
+/* src/renderer/styles/motion.css
+   主题动效（theme.json 的 motion 字段落地）。
+   数据流：theme.rs 白名单校验 → pluginTheme.ts 映射成 data-motion-* 属性 → 本文件按属性选内置 keyframes。
+   绝不注入主题包自带的 CSS 文本；全部动画由本文件预先定义，主题只能「点名」预设。
+   动效气质参考夏夏动效库（MIT）的果冻弹跳 / 液态玻璃 / 极简苹果 / 金属拨杆 / 全息赛博开关。 */
+
+:root {
+  /* speed 预设由 pluginTheme.ts 写入时长倍率（slow 1.5 / normal 1 / fast 0.7） */
+  --motion-speed: 1;
+}
+
+/* ============================================================
+   一、气泡浮现（bubble-enter）
+   挂在 .message-content 上，避免和 .message-row--highlight 的高亮动画抢 animation 属性。
+   ============================================================ */
+
+[data-motion-bubble-enter='fade-rise'] .message-content {
+  animation: xuyu-fade-rise calc(360ms * var(--motion-speed)) ease-out both;
+}
+
+[data-motion-bubble-enter='jelly'] .message-content {
+  animation: xuyu-jelly-in calc(560ms * var(--motion-speed)) both;
+}
+
+[data-motion-bubble-enter='glass-float'] .message-content {
+  animation: xuyu-glass-float calc(620ms * var(--motion-speed)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-motion-bubble-enter='pop'] .message-content {
+  animation: xuyu-pop-in calc(400ms * var(--motion-speed)) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* 极简纸感：安静地上浮一点，像纸片落位 */
+@keyframes xuyu-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 果冻弹跳：体积守恒的压扁-回弹（撞壁 Q 弹） */
+@keyframes xuyu-jelly-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.55, 0.75);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.12, 0.9);
+  }
+  65% {
+    transform: scale(0.93, 1.07);
+  }
+  82% {
+    transform: scale(1.04, 0.97);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+/* 液态玻璃：轻盈浮起，透光渐显 */
+@keyframes xuyu-glass-float {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 赛博：干脆弹出，带一点过冲 */
+@keyframes xuyu-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ============================================================
+   二、切换开关（toggle）
+   统一覆盖三处滑动开关（设置面板 / 联系人详情 / 通知设置）的滑轨与旋钮性格。
+   ============================================================ */
+
+/* —— 极简苹果：高阻尼弹簧回弹 + 柔光呼吸 —— */
+[data-motion-toggle='apple'] .settings-toggle-slider,
+[data-motion-toggle='apple'] .contact-detail__toggle-slider,
+[data-motion-toggle='apple'] .notification-settings-toggle-slider {
+  transition: background 0.35s ease;
+}
+
+[data-motion-toggle='apple'] .settings-toggle-slider::before,
+[data-motion-toggle='apple'] .contact-detail__toggle-slider::before,
+[data-motion-toggle='apple'] .notification-settings-toggle-slider::before {
+  transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.5, 1), box-shadow 0.35s ease;
+}
+
+[data-motion-toggle='apple'] .settings-toggle input:checked + .settings-toggle-slider::before,
+[data-motion-toggle='apple'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider::before,
+[data-motion-toggle='apple'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
+  animation: xuyu-knob-press calc(520ms * var(--motion-speed)) both;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15), 0 0 10px color-mix(in srgb, var(--primary-color) 45%, transparent);
+}
+
+[data-motion-toggle='apple'] .settings-toggle input:checked + .settings-toggle-slider,
+[data-motion-toggle='apple'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider,
+[data-motion-toggle='apple'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  animation: xuyu-track-breathe calc(2.8s * var(--motion-speed)) ease-in-out infinite;
+}
+
+/* 按压微拉伸后回弹 */
+@keyframes xuyu-knob-press {
+  0% {
+    transform: translateX(0) scale(1.18, 0.86);
+  }
+  55% {
+    transform: translateX(18px) scale(0.92, 1.1);
+  }
+  75% {
+    transform: translateX(18px) scale(1.06, 0.95);
+  }
+  100% {
+    transform: translateX(18px) scale(1, 1);
+  }
+}
+
+/* 柔和环境光呼吸 */
+@keyframes xuyu-track-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary-color) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 8px 1px color-mix(in srgb, var(--primary-color) 35%, transparent);
+  }
+}
+
+/* —— 果冻：撞壁压扁 + 水润回弹 —— */
+[data-motion-toggle='jelly'] .settings-toggle input:checked + .settings-toggle-slider::before,
+[data-motion-toggle='jelly'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider::before,
+[data-motion-toggle='jelly'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
+  animation: xuyu-knob-jelly calc(560ms * var(--motion-speed)) both;
+}
+
+[data-motion-toggle='jelly'] .settings-toggle input:checked + .settings-toggle-slider,
+[data-motion-toggle='jelly'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider,
+[data-motion-toggle='jelly'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  animation: xuyu-track-squish calc(420ms * var(--motion-speed)) both;
+}
+
+@keyframes xuyu-knob-jelly {
+  0% {
+    transform: translateX(0) scale(1, 1);
+  }
+  35% {
+    transform: translateX(18px) scale(1.35, 0.72);
+  }
+  60% {
+    transform: translateX(18px) scale(0.82, 1.22);
+  }
+  80% {
+    transform: translateX(18px) scale(1.1, 0.94);
+  }
+  100% {
+    transform: translateX(18px) scale(1, 1);
+  }
+}
+
+/* 轨道被撞的一瞬轻微外扩 */
+@keyframes xuyu-track-squish {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  40% {
+    transform: scale(1.06, 0.94);
+  }
+  70% {
+    transform: scale(0.98, 1.03);
+  }
+}
+
+/* —— 液态玻璃：磨砂轨道 + 掠过的高光 —— */
+[data-motion-toggle='glass'] .settings-toggle-slider,
+[data-motion-toggle='glass'] .contact-detail__toggle-slider,
+[data-motion-toggle='glass'] .notification-settings-toggle-slider {
+  background: linear-gradient(135deg, rgba(120, 140, 200, 0.35), rgba(120, 140, 200, 0.18));
+  overflow: hidden;
+}
+
+[data-motion-toggle='glass'] .settings-toggle input:checked + .settings-toggle-slider,
+[data-motion-toggle='glass'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider,
+[data-motion-toggle='glass'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  background: linear-gradient(135deg, var(--primary-color), color-mix(in srgb, var(--primary-color) 55%, #7ec8ff));
+}
+
+/* 高光带扫过轨道（游走焦散高光的简化版） */
+[data-motion-toggle='glass'] .settings-toggle-slider::after,
+[data-motion-toggle='glass'] .contact-detail__toggle-slider::after,
+[data-motion-toggle='glass'] .notification-settings-toggle-slider::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 62%);
+  background-size: 220% 100%;
+  background-position: 130% 0;
+  pointer-events: none;
+}
+
+[data-motion-toggle='glass'] .settings-toggle input:checked + .settings-toggle-slider::after,
+[data-motion-toggle='glass'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider::after,
+[data-motion-toggle='glass'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider::after {
+  animation: xuyu-sheen-sweep calc(900ms * var(--motion-speed)) ease-out both;
+}
+
+[data-motion-toggle='glass'] .settings-toggle-slider::before,
+[data-motion-toggle='glass'] .contact-detail__toggle-slider::before,
+[data-motion-toggle='glass'] .notification-settings-toggle-slider::before {
+  background: linear-gradient(160deg, #ffffff, rgba(255, 255, 255, 0.75));
+  box-shadow: 0 1px 4px rgba(30, 50, 90, 0.25);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes xuyu-sheen-sweep {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* —— 金属拨杆：清脆切档 + 高频回振 —— */
+[data-motion-toggle='metal'] .settings-toggle-slider,
+[data-motion-toggle='metal'] .contact-detail__toggle-slider,
+[data-motion-toggle='metal'] .notification-settings-toggle-slider {
+  background: linear-gradient(180deg, #b9c0c8, #8a929c);
+  transition: background 0.2s ease;
+}
+
+[data-motion-toggle='metal'] .settings-toggle-slider::before,
+[data-motion-toggle='metal'] .contact-detail__toggle-slider::before,
+[data-motion-toggle='metal'] .notification-settings-toggle-slider::before {
+  background: linear-gradient(180deg, #f4f6f8, #c9ced4);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+[data-motion-toggle='metal'] .settings-toggle input:checked + .settings-toggle-slider::before,
+[data-motion-toggle='metal'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider::before,
+[data-motion-toggle='metal'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
+  animation: xuyu-knob-snap calc(320ms * var(--motion-speed)) both;
+}
+
+[data-motion-toggle='metal'] .settings-toggle input:checked + .settings-toggle-slider,
+[data-motion-toggle='metal'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider,
+[data-motion-toggle='metal'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  background: linear-gradient(180deg, var(--primary-color), color-mix(in srgb, var(--primary-color) 70%, #1c2333));
+}
+
+@keyframes xuyu-knob-snap {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(21px);
+  }
+  45% {
+    transform: translateX(15px);
+  }
+  60% {
+    transform: translateX(20px);
+  }
+  75% {
+    transform: translateX(17px);
+  }
+  100% {
+    transform: translateX(18px);
+  }
+}
+
+/* —— 全息赛博：霓虹辉光 + 同心冲击波脉冲 —— */
+[data-motion-toggle='cyber'] .settings-toggle input:checked + .settings-toggle-slider,
+[data-motion-toggle='cyber'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider,
+[data-motion-toggle='cyber'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  animation: xuyu-cyber-glow calc(2.4s * var(--motion-speed)) ease-in-out infinite;
+}
+
+[data-motion-toggle='cyber'] .settings-toggle input:checked + .settings-toggle-slider::before,
+[data-motion-toggle='cyber'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider::before,
+[data-motion-toggle='cyber'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
+  animation: xuyu-knob-pulse calc(460ms * var(--motion-speed)) both;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.9), 0 0 18px rgba(255, 46, 136, 0.5);
+}
+
+@keyframes xuyu-cyber-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(0, 229, 255, 0.55), 0 0 2px rgba(255, 46, 136, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.9), 0 0 22px rgba(255, 46, 136, 0.6);
+  }
+}
+
+@keyframes xuyu-knob-pulse {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  40% {
+    transform: translateX(18px) scale(1.35);
+  }
+  60% {
+    transform: translateX(18px) scale(0.9);
+  }
+  100% {
+    transform: translateX(18px) scale(1);
+  }
+}
+
+/* ============================================================
+   三、背景流光（background-flow）
+   叠在 .chat-window 的背景图之上、内容之下，纯装饰不拦截指针。
+   ============================================================ */
+
+[data-motion-background-flow='aurora'] .chat-window::after,
+[data-motion-background-flow='sheen'] .chat-window::after,
+[data-motion-background-flow='scan'] .chat-window::after,
+[data-motion-background-flow='drift'] .chat-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+[data-motion-background-flow]:not([data-motion-background-flow='none']) .chat-window > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 极光：大块柔光缓慢游移 */
+[data-motion-background-flow='aurora'] .chat-window::after {
+  background:
+    radial-gradient(42% 55% at 18% 22%, rgba(108, 123, 240, 0.28), transparent 70%),
+    radial-gradient(50% 60% at 85% 30%, rgba(126, 200, 255, 0.22), transparent 72%),
+    radial-gradient(55% 65% at 55% 90%, rgba(160, 120, 255, 0.2), transparent 74%);
+  background-size: 160% 160%;
+  animation: xuyu-aurora-flow calc(26s * var(--motion-speed)) ease-in-out infinite alternate;
+}
+
+@keyframes xuyu-aurora-flow {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 80%;
+  }
+}
+
+/* 流光：一道斜向高光缓慢掠过 */
+[data-motion-background-flow='sheen'] .chat-window::after {
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.16) 46%,
+    rgba(255, 255, 255, 0.05) 56%,
+    transparent 68%
+  );
+  background-size: 240% 240%;
+  animation: xuyu-sheen-flow calc(14s * var(--motion-speed)) linear infinite;
+}
+
+@keyframes xuyu-sheen-flow {
+  from {
+    background-position: 130% 130%;
+  }
+  to {
+    background-position: -40% -40%;
+  }
+}
+
+/* 赛博扫描：霓虹扫描线缓慢下移 */
+[data-motion-background-flow='scan'] .chat-window::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.06) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, transparent 0%, rgba(0, 229, 255, 0.1) 48%, rgba(255, 46, 136, 0.08) 52%, transparent 100%);
+  background-size: 100% 100%, 100% 220%;
+  background-position: 0 0, 0 -120%;
+  animation: xuyu-scan-flow calc(11s * var(--motion-speed)) linear infinite;
+}
+
+@keyframes xuyu-scan-flow {
+  from {
+    background-position: 0 0, 0 -120%;
+  }
+  to {
+    background-position: 0 0, 0 120%;
+  }
+}
+
+/* 果冻漂浮：糖果色柔块轻轻晃 */
+[data-motion-background-flow='drift'] .chat-window::after {
+  background:
+    radial-gradient(45% 55% at 25% 30%, rgba(255, 133, 162, 0.18), transparent 70%),
+    radial-gradient(45% 55% at 78% 65%, rgba(127, 216, 196, 0.16), transparent 72%),
+    radial-gradient(50% 60% at 50% 100%, rgba(255, 205, 148, 0.14), transparent 74%);
+  background-size: 150% 150%;
+  animation: xuyu-drift-flow calc(22s * var(--motion-speed)) ease-in-out infinite alternate;
+}
+
+@keyframes xuyu-drift-flow {
+  from {
+    background-position: 10% 20%;
+  }
+  to {
+    background-position: 90% 70%;
+  }
+}
+
+/* ============================================================
+   四、可访问性：跟随系统的「减少动态效果」偏好时全部关闭。
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion-bubble-enter] .message-content,
+  [data-motion-toggle] .settings-toggle-slider,
+  [data-motion-toggle] .settings-toggle-slider::before,
+  [data-motion-toggle] .contact-detail__toggle-slider,
+  [data-motion-toggle] .contact-detail__toggle-slider::before,
+  [data-motion-toggle] .notification-settings-toggle-slider,
+  [data-motion-toggle] .notification-settings-toggle-slider::before,
+  [data-motion-background-flow] .chat-window::after {
+    animation: none !important;
+  }
+}

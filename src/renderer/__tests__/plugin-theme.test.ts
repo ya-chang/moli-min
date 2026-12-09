@@ -5,6 +5,7 @@ import {
   applyBuiltinTheme,
   applyBubbleImages,
   applyPluginTheme,
+  applyThemePreview,
   bootstrapThemeFromCache
 } from '../lib/pluginTheme'
 
@@ -13,6 +14,9 @@ const root = (): HTMLElement => document.documentElement
 function reset(): void {
   root().removeAttribute('data-theme')
   root().removeAttribute('data-theme-plugin')
+  for (const key of ['bubble-enter', 'toggle', 'background-flow', 'speed']) {
+    root().removeAttribute(`data-motion-${key}`)
+  }
   root().className = ''
   root().removeAttribute('style')
   document.getElementById('xuyu-plugin-font')?.remove()
@@ -118,5 +122,71 @@ describe('首屏预应用', () => {
     bootstrapThemeFromCache()
     expect(root().getAttribute('data-theme')).toBe('dark')
     expect(root().getAttribute('data-theme-plugin')).toBeNull()
+  })
+})
+
+describe('主题动效（motion）', () => {
+  it('白名单预设写成 data-motion-* 属性，speed 映射成时长倍率', () => {
+    applyPluginTheme('plugin:motion', {
+      motion: { 'bubble-enter': 'jelly', toggle: 'glass', 'background-flow': 'sheen', speed: 'slow' }
+    })
+    expect(root().getAttribute('data-motion-bubble-enter')).toBe('jelly')
+    expect(root().getAttribute('data-motion-toggle')).toBe('glass')
+    expect(root().getAttribute('data-motion-background-flow')).toBe('sheen')
+    expect(root().getAttribute('data-motion-speed')).toBe('slow')
+    expect(root().style.getPropertyValue('--motion-speed')).toBe('1.5')
+  })
+
+  it('未知键、未知预设与 CSS 逃逸写法都被丢弃，不进 DOM', () => {
+    applyPluginTheme('plugin:motion', {
+      motion: {
+        cursor: 'jelly',
+        'bubble-enter': 'bounce 1s; } body {',
+        toggle: 'default;}',
+        speed: 'turbo'
+      } as Record<string, string>
+    })
+    expect(root().getAttribute('data-motion-bubble-enter')).toBeNull()
+    expect(root().getAttribute('data-motion-toggle')).toBeNull()
+    expect(root().getAttribute('data-motion-speed')).toBeNull()
+    expect(root().style.getPropertyValue('--motion-speed')).toBe('')
+  })
+
+  it('没有 motion 字段 = 不动效；切回内置主题会清掉动效属性', () => {
+    applyPluginTheme('plugin:motion', { motion: { 'bubble-enter': 'pop', speed: 'fast' } })
+    expect(root().getAttribute('data-motion-bubble-enter')).toBe('pop')
+    applyPluginTheme('plugin:plain', { colors: { 'primary-color': '#123456' } })
+    expect(root().getAttribute('data-motion-bubble-enter')).toBeNull()
+    expect(root().style.getPropertyValue('--motion-speed')).toBe('')
+    applyPluginTheme('plugin:motion', { motion: { 'bubble-enter': 'pop' } })
+    applyBuiltinTheme('default')
+    expect(root().getAttribute('data-motion-bubble-enter')).toBeNull()
+  })
+
+  it('装前预览也会套用动效，但不进缓存', () => {
+    applyThemePreview({
+      colors: { 'primary-color': '#5B6CE8' },
+      motion: { 'background-flow': 'aurora', speed: 'fast' }
+    })
+    expect(root().getAttribute('data-motion-background-flow')).toBe('aurora')
+    expect(root().style.getPropertyValue('--motion-speed')).toBe('0.7')
+    const cache = JSON.parse(window.localStorage.getItem('xuyu-theme-cache-v1') ?? 'null')
+    expect(cache).toBeNull()
+  })
+
+  it('首屏预应用能恢复缓存里的动效', () => {
+    window.localStorage.setItem(
+      'xuyu-theme-cache-v1',
+      JSON.stringify({
+        themeId: 'plugin:motion',
+        colors: {},
+        metrics: {},
+        motion: { toggle: 'cyber', speed: 'normal' },
+        plugin: true
+      })
+    )
+    bootstrapThemeFromCache()
+    expect(root().getAttribute('data-motion-toggle')).toBe('cyber')
+    expect(root().style.getPropertyValue('--motion-speed')).toBe('1')
   })
 })

@@ -1,6 +1,8 @@
 # moli-min 1.0 上线前测试报告
 
-> **最新基线（2026-12-09，1.1.4）**：cargo test 串行（`--test-threads=1`）**104 passed**（68 lib + 3 audit + 15 commands + 6 concurrency + 12 engine）；vitest **124/124（24 文件）**；`tsc --noEmit` exit 0。覆盖 1.1.2 插件系统、1.1.3 token/上下文显示统一与导出过滤、1.1.4 去微信化（碰一碰改名含旧写法兼容用例、品牌色 token）与插件市场更新提示。明细见 CHANGELOG `[1.1.2]`~`[1.1.4]`。
+> **最新基线（2026-12-09，1.4.1）**：cargo test 串行（`--test-threads=1`）**113 passed**；vitest **143/143（26 文件）**；`tsc --noEmit` exit 0。覆盖至 1.4.1 主题动效规范（`motion` 白名单校验 1 rust + 5 vitest 用例）。明细见 CHANGELOG `[1.4.1]`。
+>
+> **1.1.4 基线（2026-12-09，1.1.4）**：cargo test 串行（`--test-threads=1`）**104 passed**（68 lib + 3 audit + 15 commands + 6 concurrency + 12 engine）；vitest **124/124（24 文件）**；`tsc --noEmit` exit 0。覆盖 1.1.2 插件系统、1.1.3 token/上下文显示统一与导出过滤、1.1.4 去微信化（碰一碰改名含旧写法兼容用例、品牌色 token）与插件市场更新提示。明细见 CHANGELOG `[1.1.2]`~`[1.1.4]`。
 >
 > **1.0.9 基线（2026-12-08 第三轮审计 + 角色详情编辑）**：cargo test 串行 **90 passed**（54 lib + 3 audit + 15 commands + 12 engine + 6 concurrency）；vitest **82/82（17 文件）**；typecheck / build:renderer exit 0。明细见 `AUDIT-2026-12-08-round3.md` 与 CHANGELOG `[1.0.9]`。
 

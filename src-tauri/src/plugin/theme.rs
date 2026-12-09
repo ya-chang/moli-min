@@ -33,6 +33,15 @@ pub const COLOR_KEYS: [&str; 16] = [
 /// 主题尺寸白名单：只允许这三个，值必须是「数字 + px」。
 pub const METRIC_KEYS: [&str; 3] = ["message-gap", "bubble-radius", "bubble-padding"];
 
+/// 主题动效白名单：键 → 允许的预设名。值只能是这些枚举字符串（数据值），
+/// 绝不接受自由 CSS 文本；前端按预设名映射到内置 keyframes，向后兼容（无 motion 字段 = 无动效）。
+pub const MOTION_PRESETS: [(&str, &[&str]); 4] = [
+    ("bubble-enter", &["none", "fade-rise", "jelly", "glass-float", "pop"]),
+    ("toggle", &["default", "apple", "jelly", "glass", "metal", "cyber"]),
+    ("background-flow", &["none", "aurora", "sheen", "scan", "drift"]),
+    ("speed", &["slow", "normal", "fast"]),
+];
+
 const MAX_IMAGE_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_FONT_BYTES: u64 = 3 * 1024 * 1024;
 
@@ -67,6 +76,8 @@ pub struct ThemePayload {
     pub name: String,
     pub colors: BTreeMap<String, String>,
     pub metrics: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub motion: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub background_chat: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -89,6 +100,8 @@ struct ThemeFile {
     colors: BTreeMap<String, String>,
     #[serde(default)]
     metrics: BTreeMap<String, String>,
+    #[serde(default)]
+    motion: BTreeMap<String, String>,
     #[serde(default)]
     background: Option<BackgroundFile>,
     #[serde(default)]
@@ -204,7 +217,16 @@ pub fn parse_and_validate(text: &str, dir: &Path) -> Result<ThemePayload, String
         serde_json::from_str(text).map_err(|error| format!("theme.json 不是合法 JSON：{}", error))?;
     ensure_no_unknown(
         &value,
-        &["name", "description", "colors", "metrics", "background", "bubble", "font"],
+        &[
+            "name",
+            "description",
+            "colors",
+            "metrics",
+            "motion",
+            "background",
+            "bubble",
+            "font",
+        ],
         "theme.json",
     )?;
     let theme: ThemeFile =
@@ -238,6 +260,29 @@ pub fn parse_and_validate(text: &str, dir: &Path) -> Result<ThemePayload, String
             return Err(format!("主题尺寸「{}」必须是数字 + px，实际为：{}", key, raw));
         }
         payload.metrics.insert(key.clone(), raw.trim().to_string());
+    }
+
+    for (key, raw) in &theme.motion {
+        let allowed = MOTION_PRESETS
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, presets)| *presets)
+            .ok_or_else(|| {
+                format!(
+                    "主题动效「{}」不支持（只允许 bubble-enter / toggle / background-flow / speed）",
+                    key
+                )
+            })?;
+        let value = raw.trim();
+        if !allowed.contains(&value) {
+            return Err(format!(
+                "主题动效「{}」的值「{}」不在预设内，可选：{}",
+                key,
+                value,
+                allowed.join(" / ")
+            ));
+        }
+        payload.motion.insert(key.clone(), value.to_string());
     }
 
     if let Some(background) = theme.background {

@@ -25,6 +25,7 @@ interface RegistryEntry {
   preview?: {
     colors?: Record<string, string>
     metrics?: Record<string, string>
+    motion?: Record<string, string>
   }
 }
 
@@ -56,7 +57,8 @@ function parseRegistry(value: unknown): RegistryEntry[] {
     const type = record.type === 'theme' || record.type === 'prompt' ? record.type : null
     const downloadUrl = typeof record.downloadUrl === 'string' ? record.downloadUrl : ''
     if (!type || !downloadUrl) continue
-    const previewRaw = (record.preview as { colors?: unknown; metrics?: unknown } | undefined) ?? {}
+    const previewRaw =
+      (record.preview as { colors?: unknown; metrics?: unknown; motion?: unknown } | undefined) ?? {}
     entries.push({
       id: String(record.id ?? ''),
       name: String(record.name ?? '未命名插件'),
@@ -70,7 +72,11 @@ function parseRegistry(value: unknown): RegistryEntry[] {
         previewRaw.colors && typeof previewRaw.colors === 'object'
           ? {
               colors: previewRaw.colors as Record<string, string>,
-              metrics: (previewRaw.metrics ?? {}) as Record<string, string>
+              metrics: (previewRaw.metrics ?? {}) as Record<string, string>,
+              motion:
+                previewRaw.motion && typeof previewRaw.motion === 'object'
+                  ? (previewRaw.motion as Record<string, string>)
+                  : undefined
             }
           : undefined
     })
@@ -304,7 +310,11 @@ export function PluginCenter(): React.JSX.Element {
   const handlePreview = (entry: RegistryEntry): void => {
     if (!entry.preview?.colors) return
     setPreviewEntry(entry)
-    applyThemePreview({ colors: entry.preview.colors, metrics: entry.preview.metrics })
+    applyThemePreview({
+      colors: entry.preview.colors,
+      metrics: entry.preview.metrics,
+      motion: entry.preview.motion
+    })
   }
 
   const handleExitPreview = (): void => {
