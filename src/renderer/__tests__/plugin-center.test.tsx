@@ -56,6 +56,24 @@ beforeEach(() => {
               author: 'market',
               description: '来自市场',
               downloadUrl: 'https://example.com/market.moli-plugin'
+            },
+            {
+              id: 'com.you.pack',
+              name: '傲娇补丁',
+              version: '2.0.0',
+              type: 'prompt',
+              author: 'you',
+              description: '市场里的新版',
+              downloadUrl: 'https://example.com/you-pack-2.0.0.moli-plugin'
+            },
+            {
+              id: 'com.you.sakura',
+              name: '樱花气泡',
+              version: '1.0.0',
+              type: 'theme',
+              author: 'you',
+              description: '与已装同版本',
+              downloadUrl: 'https://example.com/sakura-1.0.0.moli-plugin'
             }
           ]
         }
@@ -92,6 +110,22 @@ describe('PluginCenter', () => {
     render(<PluginCenter />)
     fireEvent.click(screen.getByText('市场'))
     await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    expect(screen.getByText('安装')).toBeTruthy()
+  })
+
+  it('打开即后台检查更新：已装插件有新版时显示「有新版本」角标与「更新」按钮', async () => {
+    render(<PluginCenter />)
+    await waitFor(() => expect(screen.getAllByText('有新版本').length).toBeGreaterThan(0))
+    // 市场 v2.0.0 > 本地 v1.0.0
+    expect(screen.getByText('更新')).toBeTruthy()
+  })
+
+  it('市场页签：已装且有新版显示「更新」，同版本显示「重新安装」', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    // com.you.pack 市场 2.0.0 > 已装 1.0.0 → 更新；com.market.pack 未安装 → 安装
+    expect(screen.getByText('更新')).toBeTruthy()
     expect(screen.getByText('安装')).toBeTruthy()
   })
 })

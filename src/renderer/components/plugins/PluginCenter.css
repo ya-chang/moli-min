@@ -283,6 +283,11 @@
   color: #E74C3C;
 }
 
+.plugin-link--update {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
 .plugin-btn {
   padding: 6px 14px;
   border: none;

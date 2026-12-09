@@ -8,7 +8,7 @@ import { PluginInstallDialog } from './PluginInstallDialog'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
 
-const DEFAULT_REGISTRY_URL = 'https://raw.githubusercontent.com/ya-chang/moli-min/main/registry.json'
+const DEFAULT_REGISTRY_URL = 'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json'
 
 interface RegistryEntry {
   id: string
@@ -89,14 +89,28 @@ export function PluginCenter(): React.JSX.Element {
   const [marketBusy, setMarketBusy] = useState(false)
   const [marketError, setMarketError] = useState('')
 
+  // 静默拉一次 registry，只为更新角标；失败不打扰用户
+  const checkUpdates = async (url: string): Promise<void> => {
+    try {
+      const value = await window.electronAPI?.invoke('plugin:registry', { url })
+      setRegistryEntries(parseRegistry(value))
+    } catch {
+      /* 更新提示只是锦上添花，拉不到就当没有 */
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
     window.electronAPI?.invoke('settings:get').then((result) => {
       if (cancelled) return
       const saved = (result as { registryUrl?: unknown } | null)?.registryUrl
-      if (typeof saved === 'string' && saved.trim()) setRegistryUrl(saved)
+      const url = typeof saved === 'string' && saved.trim() ? saved.trim() : DEFAULT_REGISTRY_URL
+      setRegistryUrl(url)
+      // 打开即后台检查一次更新角标，不切到市场页也能看到「有新版本」
+      void checkUpdates(url)
     }).catch(() => {})
     return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const notify = (text: string): void => {
@@ -190,6 +204,25 @@ export function PluginCenter(): React.JSX.Element {
     } finally {
       setBusyId('')
     }
+  }
+
+  // 从市场下载安装/更新到最新版（覆盖安装，配置保留）
+  const handleMarketInstall = async (entry: RegistryEntry): Promise<void> => {
+    const wasInstalled = plugins.some((plugin) => plugin.id === entry.id)
+    setBusyId(entry.id)
+    setError('')
+    try {
+      const info = await installUrl(entry.downloadUrl)
+      notify(wasInstalled ? `已更新「${info.name}」到 v${entry.version}` : `已安装「${info.name}」`)
+    } catch (err) {
+      reportError(err)
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  const handleUpdate = async (entry: RegistryEntry): Promise<void> => {
+    await handleMarketInstall(entry)
   }
 
   const handleDrop = async (event: React.DragEvent): Promise<void> => {
@@ -296,6 +329,11 @@ export function PluginCenter(): React.JSX.Element {
                         </span>
                       </label>
                       <div className="plugin-card__spacer" />
+                      {hasUpdate && market && (
+                        <button className="plugin-link plugin-link--update" disabled={busyId === plugin.id} onClick={() => void handleUpdate(market)}>
+                          更新
+                        </button>
+                      )}
                       {plugin.type === 'prompt' && (
                         <>
                           <button className="plugin-link" disabled={busyId === plugin.id} onClick={() => void handleExport(plugin)}>
@@ -349,11 +387,14 @@ export function PluginCenter(): React.JSX.Element {
             <div className="plugin-grid">
               {registryEntries.map((entry) => {
                 const installed = installedIds.has(entry.id)
+                const installedVersion = plugins.find((plugin) => plugin.id === entry.id)?.version
+                const hasMarketUpdate = installedVersion ? isNewer(entry.version, installedVersion) : false
                 return (
                   <div className="plugin-card" key={`${entry.id}-${entry.version}`}>
                     <div className="plugin-card__head">
                       <span className="plugin-card__name">{entry.name}</span>
                       <span className={`plugin-badge plugin-badge--${entry.type}`}>{typeLabel(entry.type)}</span>
+                      {hasMarketUpdate && <span className="plugin-badge plugin-badge--update">有新版本</span>}
                     </div>
                     <div className="plugin-card__meta">
                       {entry.author || '匿名作者'} · v{entry.version}
@@ -363,15 +404,10 @@ export function PluginCenter(): React.JSX.Element {
                       <div className="plugin-card__spacer" />
                       <button
                         className="plugin-btn"
-                        disabled={marketBusy}
-                        onClick={() => {
-                          setError('')
-                          installUrl(entry.downloadUrl)
-                            .then((info) => notify(`已安装「${info.name}」`))
-                            .catch(reportError)
-                        }}
+                        disabled={marketBusy || busyId === entry.id}
+                        onClick={() => void handleMarketInstall(entry)}
                       >
-                        {installed ? '重新安装' : '安装'}
+                        {installed ? (hasMarketUpdate ? '更新' : '重新安装') : '安装'}
                       </button>
                     </div>
                   </div>
