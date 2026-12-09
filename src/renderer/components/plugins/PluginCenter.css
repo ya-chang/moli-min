@@ -119,6 +119,39 @@
   color: #C0392B;
 }
 
+.plugin-center__message--alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.plugin-center__alert-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plugin-center__tech {
+  font-size: var(--font-size-xs);
+}
+
+.plugin-center__tech summary {
+  cursor: pointer;
+  opacity: 0.75;
+  width: fit-content;
+}
+
+.plugin-center__tech-body {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.05);
+  word-break: break-all;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
 .plugin-center__body {
   flex: 1;
   min-height: 0;
@@ -486,10 +519,17 @@
   background: var(--bg-hover);
 }
 
-.plugin-chip--active {
+/* 选中态必须实心填充；选择器加权盖过 :hover 的浅色背景（曾出现“只剩蓝色描边”的问题） */
+.plugin-chip.plugin-chip--active,
+.plugin-chip.plugin-chip--active:hover {
   border-color: var(--primary-color);
   background: var(--primary-color);
   color: #fff;
+}
+
+.plugin-chip:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
 }
 
 .plugin-btn--primary {
@@ -539,4 +579,154 @@
 @keyframes plugin-preview-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
+}
+
+/* --- 卡片预览图 --- */
+.plugin-card__thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  cursor: pointer;
+}
+
+.plugin-card__thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* --- 插件详情弹窗 --- */
+.plugin-detail {
+  position: relative;
+  width: 560px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  background: var(--bg-primary);
+  border-radius: 12px;
+  box-shadow: var(--shadow-medium);
+}
+
+.plugin-detail__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.plugin-detail__close:hover {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.plugin-detail__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--bg-secondary);
+}
+
+.plugin-detail__colorbar {
+  display: flex;
+  height: 96px;
+}
+
+.plugin-detail__colorbar span {
+  flex: 1;
+}
+
+.plugin-detail__body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plugin-detail__badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plugin-detail__name {
+  font-size: 18px;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.plugin-detail__meta {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.plugin-detail__desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.plugin-detail__palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 12px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+
+.plugin-detail__palette-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.plugin-detail__palette-item code {
+  margin-left: auto;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.plugin-detail__palette-color {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+}
+
+.plugin-detail__motion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plugin-detail__motion-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.plugin-detail__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
 }

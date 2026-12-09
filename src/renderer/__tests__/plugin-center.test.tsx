@@ -55,7 +55,8 @@ beforeEach(() => {
               type: 'prompt',
               author: 'market',
               description: '来自市场',
-              downloadUrl: 'https://example.com/market.xuyu-plugin'
+              downloadUrl: 'https://example.com/market.xuyu-plugin',
+              image: 'https://xuyu.lxi.be/previews/com.market.pack.jpg'
             },
             {
               id: 'com.you.pack',
@@ -179,5 +180,114 @@ describe('PluginCenter', () => {
     fireEvent.click(screen.getByText('退出预览'))
     expect(screen.queryByText(/正在预览/)).toBeNull()
     expect(screen.getByText('试一试')).toBeTruthy()
+  })
+
+  it('市场卡片带预览图，点「详情」打开插件详情弹窗', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    // 卡片封面就是预览图，点击打开详情
+    expect(screen.getByRole('img', { name: '市场补丁 预览' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '查看「市场补丁」详情' }))
+    const dialog = screen.getByRole('dialog', { name: '市场补丁 详情' })
+    expect(dialog.textContent).toContain('来自市场')
+    expect(dialog.textContent).toContain('安装')
+    fireEvent.click(screen.getByRole('button', { name: '关闭详情' }))
+    expect(screen.queryByRole('dialog', { name: '市场补丁 详情' })).toBeNull()
+  })
+})
+
+// 市场源兜底链（LXI 主源 → raw → GitHub Pages）与下载镜像换源
+describe('PluginCenter 市场源兜底', () => {
+  const LXI_URL = 'https://xuyu.lxi.be/registry.json'
+  const RAW_URL = 'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json'
+  const PAGES_URL = 'https://ya-chang.github.io/xuyu-plugins/registry.json'
+
+  const registryPayload = {
+    plugins: [
+      {
+        id: 'com.market.pack',
+        name: '市场补丁',
+        version: '2.0.0',
+        type: 'prompt',
+        author: 'market',
+        description: '来自市场',
+        downloadUrl: 'https://xuyu.lxi.be/dist/market-pack-2.0.0.xuyu-plugin'
+      }
+    ]
+  }
+
+  function registryUrls(invoke: ReturnType<typeof vi.fn>): string[] {
+    return (invoke.mock.calls as unknown[][])
+      .filter((call) => call[0] === 'plugin:registry')
+      .map((call) => (call[1] as { url: string }).url)
+  }
+
+  it('LXI 主源拉取失败自动降级 raw → Pages，市场仍能加载', async () => {
+    const invoke = vi.fn(async (channel: string, args?: { url?: string }) => {
+      if (channel === 'settings:get') return {}
+      if (channel === 'plugin:registry') {
+        if (args?.url === LXI_URL || args?.url === RAW_URL) throw new Error('error sending request')
+        return registryPayload
+      }
+      return null
+    })
+    window.electronAPI = { ...window.electronAPI!, invoke } as unknown as typeof window.electronAPI
+
+    render(<PluginCenter />)
+    // 等挂载后的静默更新检查把兜底链走完，再进市场页，避免两条链并发交错
+    await waitFor(() => expect(registryUrls(invoke)).toContain(PAGES_URL))
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    // 兜底顺序：LXI → raw → GitHub Pages
+    expect(registryUrls(invoke).slice(0, 3)).toEqual([LXI_URL, RAW_URL, PAGES_URL])
+  })
+
+  it('自定义用户源不兜底：失败直接报错，不再尝试官方镜像', async () => {
+    const CUSTOM_URL = 'https://example.com/my-registry.json'
+    const invoke = vi.fn(async (channel: string) => {
+      if (channel === 'settings:get') return { registryUrl: CUSTOM_URL }
+      if (channel === 'plugin:registry') throw new Error('自定义源挂了')
+      return null
+    })
+    window.electronAPI = { ...window.electronAPI!, invoke } as unknown as typeof window.electronAPI
+
+    render(<PluginCenter />)
+    // 等设置里的自定义源生效（更新检查已用该地址拉过一次）再进市场页
+    await waitFor(() => expect(registryUrls(invoke)).toContain(CUSTOM_URL))
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    const alert = screen.getByRole('alert')
+    // 用户可见的是友好文案，原始网络错误收进「技术详情」
+    expect(alert.textContent).toContain('自定义市场源拉取失败')
+    expect(alert.textContent).toContain('自定义源挂了')
+    const urls = registryUrls(invoke)
+    expect(urls.length).toBeGreaterThan(0)
+    expect(urls.every((url) => url === CUSTOM_URL)).toBe(true)
+  })
+
+  it('官方市场下载失败时自动换镜像（LXI → raw）重试', async () => {
+    const installCalls: string[] = []
+    const invoke = vi.fn(async (channel: string, args?: { url?: string }) => {
+      if (channel === 'settings:get') return {}
+      if (channel === 'plugin:registry') return registryPayload
+      if (channel === 'plugin:install-url') {
+        installCalls.push(args?.url ?? '')
+        if (args?.url?.includes('xuyu.lxi.be')) throw new Error('下载插件失败')
+        return { id: 'com.market.pack', name: '市场补丁', version: '2.0.0', type: 'prompt', author: '', description: '', homepage: '', minAppVersion: '', enabled: true, local: false, path: '' }
+      }
+      return null
+    })
+    window.electronAPI = { ...window.electronAPI!, invoke } as unknown as typeof window.electronAPI
+
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    fireEvent.click(screen.getByText('安装'))
+    await waitFor(() => expect(screen.getByText(/已安装「市场补丁」/)).toBeTruthy())
+    expect(installCalls).toEqual([
+      'https://xuyu.lxi.be/dist/market-pack-2.0.0.xuyu-plugin',
+      'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/dist/market-pack-2.0.0.xuyu-plugin'
+    ])
   })
 })

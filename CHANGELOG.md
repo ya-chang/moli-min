@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.2] - 2026-12-09
+
+LXI 站点迁移：插件市场主源从 GitHub 切到 LXI 独立站点（xuyu.lxi.be），官方发布页与插件市场静态页上线；客户端新增三级兜底链与下载换镜像重试，根治 raw.githubusercontent 拉取 / 下载失败问题。市场体验升级：插件卡片带预览图、点击看详情页，网络错误改为友好提示，官方发布页与市场页整体改版。验证：114 rust 用例（串行，含 1 个新增根目录资源回归用例）、147 vitest（26 文件，含 4 个新增市场源兜底 / 详情弹窗用例）、typecheck 干净、NSIS 签名构建通过。
+
+### Added
+
+- **LXI 官方站点（xuyu.lxi.be）**：官方发布页（项目四支柱简介、GitHub Release 直链下载、安装包大小与 SHA256、CHANGELOG 摘要、仓库与插件市场入口）+ 插件市场静态浏览页 `market.html`（分类 / 搜索 / 色板预览 / 下载），`registry.json` 与 `dist/*.xuyu-plugin` 同站托管。仓库与 Release 仍在 GitHub，LXI 只做站点托管与流量入口。
+- **市场源三级兜底链**：默认 registry 主源 `https://xuyu.lxi.be/registry.json`，拉取失败 / 超时静默降级 `raw.githubusercontent.com` → GitHub Pages（console.warn 可查，对用户透明）；下载插件包失败自动换镜像重试（LXI → raw → Pages）；自定义用户源不兜底、单试即止。
+- **发布脚本（xuyu-plugins）**：`build-registry.ps1 -PublishLxi` 构建后经 `publish-lxi.ps1`（SFTP）一键发布 registry / market.html / dist 到 LXI，push 后 LXI 与 GitHub 两处 registry 同步，GitHub Pages 保留为冗余兜底。
+- **发布页生成器**：`scripts/build-release-page.ps1` 从 package.json / CHANGELOG / 安装包归档生成 `docs/site/index.html`，`-Publish` 一键发布到 LXI 站点首页。
+- **插件预览图与详情页**：registry 新增 `image` 字段（`previews/<id>.jpg`，由 `build-registry.ps1` 自动写入），应用内市场卡片带封面图，点「详情」打开详情弹窗（预览图 / 完整说明 / 色板 / 动效参数 / 安装入口）；`market.html` 卡片与详情弹窗同样用预览图打底，附三重下载镜像链接。
+
+### Changed
+
+- 设置里保存的旧官方市场地址一律归一到 LXI 主源；文档同步市场地址表述（README / docs/DEVELOPING.md / docs/manifest-spec.md / docs/EVIDENCE.md）。
+- **官网改版**：官方发布页重做（渐变 Hero + 预览拼贴、四支柱特性卡、插件预览图集、深色下载卡带 SHA256 一键复制、更新日志时间线）；`market.html` 重做（Hero 手机样机、分类筛选、卡片封面图、详情弹窗）。
+
+### Fixed
+
+- **插件包安装**：允许主题包把背景 / 气泡 / 字体等资源放在包根目录安装（此前误只放行 `assets/` 导致拒装）。
+- 修复上述回归用例自身的两处问题：fixture `theme.json` 内含十六进制色值 `"#…"` 会提前终止 `r#"..."#` 原始字符串（改用 `r##"..."##`），以及 `bubble.self.width` 超出 40~600 校验范围（改为 200）。
+- **市场错误提示友好化**：拉取 / 下载失败不再把 `error sending request for url (…)` 之类的原始网络错误直接抛给用户，改为一句话说明 +「重试」按钮，原始错误收进「技术详情」与 console。
+- **市场分类选中态**：「全部 / 美化 / 能力」选中态改为实心填充（此前悬停时会被浅色背景盖掉，只剩蓝色描边）。
+
 ## [1.4.1] - 2026-12-09
 
 主题预设包 + 主题动效规范：主题包新增 `motion` 字段（气泡浮现 / 开关微交互 / 背景流光 / 节奏四键白名单预设，只点名不写 CSS，旧包完全兼容），配套 xuyu-plugins 上架 4 套官方主题预设（液态玻璃 / 果冻 / 极简纸感 / 赛博霓虹），装前预览同步支持动效。验证：113 rust 用例（串行，含 1 个新增动效校验用例）、143 vitest（26 文件，含 5 个新增动效用例）、typecheck 干净、NSIS 签名构建通过。

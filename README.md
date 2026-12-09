@@ -23,7 +23,7 @@ Moli 最小版：保留 Fluent 风格聊天界面与对话系统，用 Tauri 2�
 - **插件包**：`.xuyu-plugin`（zip）+ `plugin.json` manifest 校验；安装带 zip-slip 与体积防护、失败回滚。
 - **主题包**：CSS 变量白名单、气泡九宫格、聊天背景、字体；主题单选（启用一个停用其他）。
 - **提示词包**：单角色生效，可导出本地包。
-- **插件市场**：默认源为社区仓库 [`ya-chang/xuyu-plugins`](https://github.com/ya-chang/xuyu-plugins) 的 `registry.json`——插件的提交、审核、发布都在该仓库（PR + CI 校验），主程序只读清单；打开插件中心即后台静默检查更新，已装插件有新版本时提供「更新」。
+- **插件市场**：默认源为 LXI 站点 [`xuyu.lxi.be`](https://xuyu.lxi.be/market.html) 的 `registry.json`（国内可达性好）；拉取/下载失败或超时自动静默降级 GitHub 兜底（raw → [GitHub Pages](https://ya-chang.github.io/xuyu-plugins/)，自定义用户源不兜底）。插件的提交、审核、发布都在社区仓库 [`ya-chang/xuyu-plugins`](https://github.com/ya-chang/xuyu-plugins)（PR + CI 校验），主程序只读清单；打开插件中心即后台静默检查更新，已装插件有新版本时提供「更新」。
 - 示例插件 ×4（主题包 sunrise-theme / starry-night-theme，提示词包 slow-warm-prompt / pep-talk-prompt）、`docs/manifest-spec.md` 规范、单插件校验 CLI 与开发指南 `docs/DEVELOPING.md` 均在社区仓库内；registry 为主题条目内嵌色板快照，支持市场页「试一试」装前预览。
 - 四支柱的实测对比数据（安装包体积、内存、本地数据足迹等）见 `docs/EVIDENCE.md`。
 

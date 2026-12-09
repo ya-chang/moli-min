@@ -1199,7 +1199,9 @@ mod tests {
             ),
             (
                 "theme.json",
-                r#"{"name":"玻璃","colors":{"primary-color":"#5B6CE8"},"bubble":{"self":{"image":"bubble-self.png","slice":16,"width":24}},"background":{"chat":"chat-bg.jpg"},"font":{"family":"Sora","file":"font.woff2"}}"#,
+                // 注意：JSON 内含十六进制颜色 "#5B6CE8"，会出现 "#" 序列，
+                // 原始字符串必须用 r##"..."##，否则 r#"..."# 会被提前终止
+                r##"{"name":"玻璃","colors":{"primary-color":"#5B6CE8"},"bubble":{"self":{"image":"bubble-self.png","slice":16,"width":200}},"background":{"chat":"chat-bg.jpg"},"font":{"family":"Sora","file":"font.woff2"}}"##,
             ),
             ("bubble-self.png", "fake-png"),
             ("bubble-other.png", "fake-png"),

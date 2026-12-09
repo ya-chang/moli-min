@@ -9,9 +9,14 @@ import { PluginInstallDialog } from './PluginInstallDialog'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
 
-// 市场源：GitHub Pages 部署（CDN 边缘加速），raw.githubusercontent 兜底
-const DEFAULT_REGISTRY_URL = 'https://ya-chang.github.io/xuyu-plugins/registry.json'
-const FALLBACK_REGISTRY_URL = 'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json'
+// 市场源：LXI 站点托管主源（xuyu.lxi.be）；拉取/下载失败或超时自动静默降级 GitHub 兜底
+// （raw → GitHub Pages），对用户透明，切换记录打在 console 便于排查。自定义用户源不兜底。
+const DEFAULT_REGISTRY_URL = 'https://xuyu.lxi.be/registry.json'
+const FALLBACK_REGISTRY_URLS = [
+  'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json',
+  'https://ya-chang.github.io/xuyu-plugins/registry.json'
+]
+const OFFICIAL_REGISTRY_URLS = [DEFAULT_REGISTRY_URL, ...FALLBACK_REGISTRY_URLS]
 
 interface RegistryEntry {
   id: string
@@ -22,6 +27,7 @@ interface RegistryEntry {
   description?: string
   homepage?: string
   downloadUrl: string
+  image?: string
   preview?: {
     colors?: Record<string, string>
     metrics?: Record<string, string>
@@ -68,6 +74,7 @@ function parseRegistry(value: unknown): RegistryEntry[] {
       description: typeof record.description === 'string' ? record.description : '',
       homepage: typeof record.homepage === 'string' ? record.homepage : '',
       downloadUrl,
+      image: typeof record.image === 'string' ? record.image : '',
       preview:
         previewRaw.colors && typeof previewRaw.colors === 'object'
           ? {
@@ -86,6 +93,79 @@ function parseRegistry(value: unknown): RegistryEntry[] {
 
 function typeLabel(type: PluginInfo['type']): string {
   return type === 'theme' ? '美化' : '能力'
+}
+
+// 官方源按 LXI → raw → GitHub Pages 顺序兜底；自定义用户源只试一次，失败直接报错
+async function fetchRegistryChain(url: string): Promise<unknown> {
+  const chain = OFFICIAL_REGISTRY_URLS.includes(url) ? OFFICIAL_REGISTRY_URLS : [url]
+  let lastError: unknown = new Error('拉取插件市场失败')
+  for (let index = 0; index < chain.length; index += 1) {
+    try {
+      return await window.electronAPI?.invoke('plugin:registry', { url: chain[index] })
+    } catch (err) {
+      lastError = err
+      if (index + 1 < chain.length) {
+        console.warn(`[插件市场] 拉取失败，静默降级 ${chain[index]} → ${chain[index + 1]}：`, err)
+      }
+    }
+  }
+  throw lastError
+}
+
+// 插件包镜像：官方市场域名的同一文件路径换主机重试（LXI → raw → Pages），其余地址原样单试
+function marketMirrorUrls(url: string): string[] {
+  try {
+    const parsed = new URL(url)
+    let path = ''
+    if (parsed.host === 'xuyu.lxi.be') {
+      path = parsed.pathname
+    } else if (parsed.host === 'ya-chang.github.io' && parsed.pathname.startsWith('/xuyu-plugins')) {
+      path = parsed.pathname.slice('/xuyu-plugins'.length)
+    } else if (
+      parsed.host === 'raw.githubusercontent.com' &&
+      parsed.pathname.startsWith('/ya-chang/xuyu-plugins/main')
+    ) {
+      path = parsed.pathname.slice('/ya-chang/xuyu-plugins/main'.length)
+    } else {
+      return [url]
+    }
+    if (!path.startsWith('/')) path = `/${path}`
+    return [
+      `https://xuyu.lxi.be${path}`,
+      `https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main${path}`,
+      `https://ya-chang.github.io/xuyu-plugins${path}`
+    ]
+  } catch {
+    return [url]
+  }
+}
+
+function rawErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
+
+// registry 里的图片/预览图地址同样按 LXI → raw → Pages 镜像换源，失败即隐藏占位
+function previewImageChain(url: string): string[] {
+  return [...new Set(marketMirrorUrls(url))]
+}
+
+const COLOR_LABELS: Record<string, string> = {
+  'primary-color': '主色',
+  'primary-hover': '悬停',
+  'bg-primary': '背景',
+  'bg-secondary': '次级背景',
+  'bubble-self': '我的气泡',
+  'bubble-other': '对方气泡',
+  'text-primary': '正文',
+  'text-secondary': '次要文字',
+  'border-color': '描边'
+}
+
+const MOTION_LABELS: Record<string, string> = {
+  'bubble-enter': '气泡入场',
+  toggle: '开关动效',
+  'background-flow': '背景流动',
+  speed: '速度'
 }
 
 export function PluginCenter(): React.JSX.Element {
@@ -109,6 +189,9 @@ export function PluginCenter(): React.JSX.Element {
   const [registryEntries, setRegistryEntries] = useState<RegistryEntry[]>([])
   const [marketBusy, setMarketBusy] = useState(false)
   const [marketError, setMarketError] = useState('')
+  const [marketErrorDetail, setMarketErrorDetail] = useState('')
+  const [errorDetail, setErrorDetail] = useState('')
+  const [detailEntry, setDetailEntry] = useState<RegistryEntry | null>(null)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'theme' | 'prompt'>('all')
   const [previewEntry, setPreviewEntry] = useState<RegistryEntry | null>(null)
@@ -117,19 +200,13 @@ export function PluginCenter(): React.JSX.Element {
   const [batchRunning, setBatchRunning] = useState(false)
   const applyActiveTheme = usePluginStore((s) => s.applyActiveTheme)
 
-  // 静默拉一次 registry，只为更新角标；失败不打扰用户
+  // 静默拉一次 registry，只为更新角标；失败不打扰用户（兜底链在 fetchRegistryChain 里静默降级）
   const checkUpdates = async (url: string): Promise<void> => {
     try {
-      const value = await window.electronAPI?.invoke('plugin:registry', { url })
+      const value = await fetchRegistryChain(url)
       setRegistryEntries(parseRegistry(value))
     } catch {
-      // 主源失败自动切 raw 兜底，拉不到就当没有
-      try {
-        const value = await window.electronAPI?.invoke('plugin:registry', { url: FALLBACK_REGISTRY_URL })
-        setRegistryEntries(parseRegistry(value))
-      } catch {
-        /* 更新提示只是锦上添花 */
-      }
+      /* 更新提示只是锦上添花 */
     }
   }
 
@@ -138,7 +215,9 @@ export function PluginCenter(): React.JSX.Element {
     window.electronAPI?.invoke('settings:get').then((result) => {
       if (cancelled) return
       const saved = (result as { registryUrl?: unknown } | null)?.registryUrl
-      const url = typeof saved === 'string' && saved.trim() ? saved.trim() : DEFAULT_REGISTRY_URL
+      // 官方地址（含旧版默认值）一律回到 LXI 主源走兜底链；自定义用户源保持不动
+      const trimmed = typeof saved === 'string' ? saved.trim() : ''
+      const url = trimmed && !OFFICIAL_REGISTRY_URLS.includes(trimmed) ? trimmed : DEFAULT_REGISTRY_URL
       setRegistryUrl(url)
       // 打开即后台检查一次更新角标，不切到市场页也能看到「有新版本」
       void checkUpdates(url)
@@ -156,6 +235,7 @@ export function PluginCenter(): React.JSX.Element {
 
   const notify = (text: string): void => {
     setError('')
+    setErrorDetail('')
     setMessage(text)
     window.setTimeout(() => setMessage(''), 4000)
   }
@@ -163,6 +243,7 @@ export function PluginCenter(): React.JSX.Element {
   const reportError = (err: unknown): void => {
     setMessage('')
     setError(err instanceof Error ? err.message : String(err))
+    setErrorDetail('')
   }
 
   const loadMarket = async (): Promise<void> => {
@@ -171,15 +252,10 @@ export function PluginCenter(): React.JSX.Element {
     setMarketError('')
     const url = registryUrl.trim()
     try {
-      let value
-      try {
-        value = await window.electronAPI?.invoke('plugin:registry', { url })
-      } catch (err) {
-        // 主源失败自动切 raw 兜底；用户自定义地址不兜底，直接报错
-        if (url !== DEFAULT_REGISTRY_URL) throw err
-        value = await window.electronAPI?.invoke('plugin:registry', { url: FALLBACK_REGISTRY_URL })
-      }
+      // 官方源走 LXI → raw → Pages 兜底链（静默降级）；自定义用户源不兜底，失败直接报错
+      const value = await fetchRegistryChain(url)
       setRegistryEntries(parseRegistry(value))
+      setMarketErrorDetail('')
       void window.electronAPI?.invoke('settings:update', { registryUrl: url }).catch(() => {})
     } catch (err) {
       setMarketEntriesError(err)
@@ -188,9 +264,17 @@ export function PluginCenter(): React.JSX.Element {
     }
   }
 
+  // 错误提示只给用户能看懂的话；原始网络错误（error sending request…）收进「技术详情」和 console
   const setMarketEntriesError = (err: unknown): void => {
     setRegistryEntries([])
-    setMarketError(err instanceof Error ? err.message : String(err))
+    const custom = !OFFICIAL_REGISTRY_URLS.includes(registryUrl.trim())
+    setMarketError(
+      custom
+        ? '自定义市场源拉取失败，请检查地址或网络后重试。'
+        : '连接插件市场失败：官方源与所有镜像都不可达，请检查网络后重试。'
+    )
+    setMarketErrorDetail(rawErrorMessage(err))
+    console.warn('[插件市场] 拉取失败：', err)
   }
 
   useEffect(() => {
@@ -255,16 +339,38 @@ export function PluginCenter(): React.JSX.Element {
     }
   }
 
-  // 从市场下载安装/更新到最新版（覆盖安装，配置保留）
+  // 从市场下载安装/更新到最新版（覆盖安装，配置保留）。
+  // 官方源下载失败时按 LXI → raw → Pages 镜像静默换源重试；自定义用户源的下载地址不兜底。
+  const installFromMarket = async (entry: RegistryEntry): Promise<PluginInfo> => {
+    const urls = OFFICIAL_REGISTRY_URLS.includes(registryUrl.trim())
+      ? [...new Set(marketMirrorUrls(entry.downloadUrl))]
+      : [entry.downloadUrl]
+    let lastError: unknown = new Error('下载插件失败')
+    for (let index = 0; index < urls.length; index += 1) {
+      try {
+        return await installUrl(urls[index])
+      } catch (err) {
+        lastError = err
+        if (index + 1 < urls.length) {
+          console.warn(`[插件市场] 下载失败，静默换镜像 ${urls[index]} → ${urls[index + 1]}：`, err)
+        }
+      }
+    }
+    throw lastError
+  }
+
   const handleMarketInstall = async (entry: RegistryEntry): Promise<void> => {
     const wasInstalled = plugins.some((plugin) => plugin.id === entry.id)
     setBusyId(entry.id)
     setError('')
     try {
-      const info = await installUrl(entry.downloadUrl)
+      const info = await installFromMarket(entry)
       notify(wasInstalled ? `已更新「${info.name}」到 v${entry.version}` : `已安装「${info.name}」`)
     } catch (err) {
-      reportError(err)
+      setMessage('')
+      setError(`下载「${entry.name}」失败：所有下载镜像都不可达，请稍后重试。`)
+      setErrorDetail(rawErrorMessage(err))
+      console.warn('[插件市场] 下载失败：', err)
     } finally {
       setBusyId('')
     }
@@ -291,7 +397,7 @@ export function PluginCenter(): React.JSX.Element {
     for (const entry of pendingUpdates) {
       setBusyId(entry.id)
       try {
-        await installUrl(entry.downloadUrl)
+        await installFromMarket(entry)
         ok += 1
       } catch {
         failed.push(entry.name)
@@ -349,6 +455,31 @@ export function PluginCenter(): React.JSX.Element {
 
   const installedIds = new Set(plugins.map((plugin) => plugin.id))
 
+  // 详情弹窗统一入口：已装插件优先用市场条目（含预览图 / 色板），没有市场条目就用本地信息
+  const detailFor = (plugin: PluginInfo): RegistryEntry =>
+    registryEntries.find((entry) => entry.id === plugin.id) ?? {
+      id: plugin.id,
+      name: plugin.name,
+      version: plugin.version,
+      type: plugin.type,
+      author: plugin.author,
+      description: plugin.description,
+      homepage: plugin.homepage,
+      downloadUrl: ''
+    }
+
+  const thumbFallback = (entry: RegistryEntry) => (event: React.SyntheticEvent<HTMLImageElement>): void => {
+    const img = event.currentTarget
+    const chain = previewImageChain(entry.image || '')
+    const next = Number(img.dataset.try || '0') + 1
+    if (next < chain.length) {
+      img.dataset.try = String(next)
+      img.src = chain[next]
+    } else {
+      img.style.visibility = 'hidden'
+    }
+  }
+
   return (
     <div
       className="plugin-center"
@@ -391,7 +522,13 @@ export function PluginCenter(): React.JSX.Element {
 
       {(message || error) && (
         <div className={`plugin-center__message ${error ? 'plugin-center__message--error' : ''}`} role="status">
-          {error || message}
+          <span>{error || message}</span>
+          {errorDetail && (
+            <details className="plugin-center__tech">
+              <summary>技术详情</summary>
+              <div className="plugin-center__tech-body">{errorDetail}</div>
+            </details>
+          )}
         </div>
       )}
 
@@ -413,6 +550,16 @@ export function PluginCenter(): React.JSX.Element {
                 const hasUpdate = market ? isNewer(market.version, plugin.version) : false
                 return (
                   <div className="plugin-card" key={plugin.id}>
+                    {market?.image && (
+                      <button
+                        type="button"
+                        className="plugin-card__thumb"
+                        onClick={() => setDetailEntry(detailFor(plugin))}
+                        aria-label={`查看「${plugin.name}」详情`}
+                      >
+                        <img src={market.image} alt={`${plugin.name} 预览`} loading="lazy" data-try="0" onError={thumbFallback({ ...detailFor(plugin), image: market.image })} />
+                      </button>
+                    )}
                     <div className="plugin-card__head">
                       <span className="plugin-card__name">{plugin.name}</span>
                       <span className={`plugin-badge plugin-badge--${plugin.type}`}>{typeLabel(plugin.type)}</span>
@@ -436,6 +583,7 @@ export function PluginCenter(): React.JSX.Element {
                           {plugin.type === 'prompt' ? '可用于角色' : '启用'}
                         </span>
                       </label>
+                      <button className="plugin-link" onClick={() => setDetailEntry(detailFor(plugin))}>详情</button>
                       <div className="plugin-card__spacer" />
                       {hasUpdate && market && (
                         <button className="plugin-link plugin-link--update" disabled={busyId === plugin.id} onClick={() => void handleUpdate(market)}>
@@ -525,7 +673,22 @@ export function PluginCenter(): React.JSX.Element {
                 <button className="plugin-btn" onClick={handleExitPreview}>退出预览</button>
               </div>
             )}
-            {marketError && <div className="plugin-center__message plugin-center__message--error" role="alert">{marketError}</div>}
+            {marketError && (
+              <div className="plugin-center__message plugin-center__message--error plugin-center__message--alert" role="alert">
+                <div className="plugin-center__alert-text">
+                  {marketError}
+                  {marketErrorDetail && (
+                    <details className="plugin-center__tech">
+                      <summary>技术详情</summary>
+                      <div className="plugin-center__tech-body">{marketErrorDetail}</div>
+                    </details>
+                  )}
+                </div>
+                <button className="plugin-btn" disabled={marketBusy} onClick={() => void loadMarket()}>
+                  {marketBusy ? '重试中…' : '重试'}
+                </button>
+              </div>
+            )}
             {!marketError && registryEntries.length === 0 && !marketBusy && (
               <div className="plugin-center__empty">
                 <div className="plugin-center__empty-title">市场里还没有可安装的插件</div>
@@ -545,6 +708,16 @@ export function PluginCenter(): React.JSX.Element {
                 const hasMarketUpdate = installedVersion ? isNewer(entry.version, installedVersion) : false
                 return (
                   <div className={`plugin-card ${previewEntry?.id === entry.id ? 'plugin-card--previewing' : ''}`} key={`${entry.id}-${entry.version}`}>
+                    {entry.image && (
+                      <button
+                        type="button"
+                        className="plugin-card__thumb"
+                        onClick={() => setDetailEntry(entry)}
+                        aria-label={`查看「${entry.name}」详情`}
+                      >
+                        <img src={entry.image} alt={`${entry.name} 预览`} loading="lazy" data-try="0" onError={thumbFallback(entry)} />
+                      </button>
+                    )}
                     <div className="plugin-card__head">
                       <span className="plugin-card__name">{entry.name}</span>
                       <span className={`plugin-badge plugin-badge--${entry.type}`}>{typeLabel(entry.type)}</span>
@@ -567,6 +740,7 @@ export function PluginCenter(): React.JSX.Element {
                     )}
                     <div className="plugin-card__desc">{entry.description || '这个插件没有写说明。'}</div>
                     <div className="plugin-card__actions">
+                      <button className="plugin-link" onClick={() => setDetailEntry(entry)}>详情</button>
                       <div className="plugin-card__spacer" />
                       {entry.type === 'theme' && entry.preview?.colors && (
                         <button
@@ -592,6 +766,116 @@ export function PluginCenter(): React.JSX.Element {
           </>
         )}
       </div>
+
+      {detailEntry && (() => {
+        const installedInfo = plugins.find((plugin) => plugin.id === detailEntry.id)
+        const installedVersion = installedInfo?.version
+        const hasUpdate = installedVersion ? isNewer(detailEntry.version, installedVersion) : false
+        const colors = detailEntry.preview?.colors
+        const motion = detailEntry.preview?.motion
+        const homepage = detailEntry.homepage ?? ''
+        return (
+          <div className="plugin-dialog__overlay" onClick={() => setDetailEntry(null)}>
+            <div
+              className="plugin-detail"
+              role="dialog"
+              aria-label={`${detailEntry.name} 详情`}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button className="plugin-dialog__close plugin-detail__close" onClick={() => setDetailEntry(null)} aria-label="关闭详情">
+                ×
+              </button>
+              {detailEntry.image && (
+                <img
+                  className="plugin-detail__image"
+                  src={detailEntry.image}
+                  alt={`${detailEntry.name} 预览`}
+                  data-try="0"
+                  onError={thumbFallback(detailEntry)}
+                />
+              )}
+              {!detailEntry.image && colors && (
+                <div className="plugin-detail__colorbar" aria-hidden="true">
+                  {Object.values(colors).slice(0, 6).map((color, index) => (
+                    <span key={`${color}-${index}`} style={{ background: color }} />
+                  ))}
+                </div>
+              )}
+              <div className="plugin-detail__body">
+                <div className="plugin-detail__badges">
+                  <span className={`plugin-badge plugin-badge--${detailEntry.type}`}>{typeLabel(detailEntry.type)}</span>
+                  <span className="plugin-badge">v{detailEntry.version}</span>
+                  {installedVersion && (
+                    <span className={`plugin-badge ${hasUpdate ? 'plugin-badge--update' : ''}`}>
+                      {hasUpdate ? `已装 v${installedVersion} · 有新版本` : `已安装 v${installedVersion}`}
+                    </span>
+                  )}
+                </div>
+                <h3 className="plugin-detail__name">{detailEntry.name}</h3>
+                <div className="plugin-detail__meta">
+                  {detailEntry.author || '匿名作者'} · {detailEntry.id}
+                </div>
+                <p className="plugin-detail__desc">{detailEntry.description || '这个插件没有写说明。'}</p>
+                {colors && (
+                  <div className="plugin-detail__palette">
+                    {Object.entries(colors).slice(0, 8).map(([key, color]) => (
+                      <div className="plugin-detail__palette-item" key={key}>
+                        <span className="plugin-detail__palette-color" style={{ background: color }} />
+                        <span>{COLOR_LABELS[key] || key}</span>
+                        <code>{color}</code>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {motion && Object.keys(motion).length > 0 && (
+                  <div className="plugin-detail__motion">
+                    {Object.entries(motion).map(([key, value]) => (
+                      <span className="plugin-detail__motion-chip" key={key}>
+                        {MOTION_LABELS[key] || key}：{value}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="plugin-detail__actions">
+                  {detailEntry.type === 'theme' && detailEntry.preview?.colors && (
+                    <button
+                      className="plugin-btn"
+                      disabled={previewEntry?.id === detailEntry.id}
+                      onClick={() => { handlePreview(detailEntry); setDetailEntry(null) }}
+                    >
+                      {previewEntry?.id === detailEntry.id ? '预览中' : '试一试'}
+                    </button>
+                  )}
+                  {detailEntry.downloadUrl && (
+                    <button
+                      className="plugin-btn plugin-btn--primary"
+                      disabled={marketBusy || busyId === detailEntry.id}
+                      onClick={() => void handleMarketInstall(detailEntry)}
+                    >
+                      {installedIds.has(detailEntry.id) ? (hasUpdate ? '更新到最新版' : '重新安装') : '安装'}
+                    </button>
+                  )}
+                  {homepage && (
+                    <button
+                      className="plugin-link"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(homepage).then(
+                          () => notify('主页链接已复制到剪贴板'),
+                          () => notify(`主页：${homepage}`)
+                        )
+                      }}
+                    >
+                      复制主页链接
+                    </button>
+                  )}
+                  <div className="plugin-card__spacer" />
+                  <button className="plugin-link" onClick={() => setDetailEntry(null)}>关闭</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       {dragActive && (
         <div className="plugin-center__dropzone">

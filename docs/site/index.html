@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>絮语 Xuyu · 官方发布页</title>
+<meta name="description" content="絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用。高度自定义、轻量化、数据本地、海量插件市场。" />
+<style>
+  :root {
+    --brand: #5B6CE8; --brand-2: #8B5CF6; --cyan: #22D3EE;
+    --bg: #F4F6FC; --card: #FFFFFF; --ink: #171A2E; --muted: #666C87; --faint: #9AA0B8;
+    --line: #E7E9F4; --radius: 18px;
+    --shadow-sm: 0 2px 10px rgba(23, 26, 46, .05);
+    --shadow-md: 0 12px 32px rgba(23, 26, 46, .10);
+    --shadow-lg: 0 28px 70px rgba(40, 48, 110, .22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font-family: inherit; }
+
+  /* ===== 导航 ===== */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.82); backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1160px; margin: 0 auto; padding: 0 24px; height: 62px;
+    display: flex; align-items: center; gap: 22px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--ink); }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 55%, var(--cyan) 130%);
+    display: grid; place-items: center; color: #fff; font-size: 16px;
+    box-shadow: 0 6px 16px rgba(91,108,232,.35);
+  }
+  .brand small { font-weight: 600; color: var(--faint); font-size: 12px; letter-spacing: .12em; }
+  .nav-links { display: flex; gap: 4px; margin-left: 8px; }
+  .nav-links a {
+    color: var(--muted); font-size: 14px; font-weight: 500;
+    padding: 7px 13px; border-radius: 999px; transition: all .15s;
+  }
+  .nav-links a:hover { color: var(--brand); background: #EEF0FE; text-decoration: none; }
+  .nav-spacer { flex: 1; }
+  .nav-cta {
+    background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff;
+    font-weight: 700; font-size: 14px; padding: 9px 20px; border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(91,108,232,.32); transition: transform .15s;
+  }
+  .nav-cta:hover { transform: translateY(-1px); text-decoration: none; color: #fff; }
+
+  /* ===== Hero ===== */
+  .hero { position: relative; overflow: hidden; }
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(720px 420px at 12% -8%, rgba(91,108,232,.16), transparent 60%),
+      radial-gradient(640px 420px at 88% 0%, rgba(34,211,238,.14), transparent 60%),
+      radial-gradient(560px 380px at 60% 110%, rgba(139,92,246,.12), transparent 60%);
+  }
+  .hero-inner {
+    position: relative; z-index: 1;
+    max-width: 1160px; margin: 0 auto; padding: 70px 24px 56px;
+    display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid var(--line); color: var(--brand);
+    font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px;
+    box-shadow: var(--shadow-sm); margin-bottom: 20px;
+  }
+  .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 4px rgba(34,197,94,.15); }
+  .hero h1 { font-size: 44px; line-height: 1.22; font-weight: 800; letter-spacing: -.5px; }
+  .hero h1 .grad {
+    background: linear-gradient(100deg, var(--brand), var(--brand-2) 55%, #0EA5E9);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.lead { margin-top: 16px; color: var(--muted); font-size: 16.5px; max-width: 500px; }
+  .hero-actions { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    color: #fff; font-weight: 700; font-size: 15.5px; padding: 14px 30px; border-radius: 14px;
+    border: 0; cursor: pointer; transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 10px 24px rgba(91,108,232,.32);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(91,108,232,.42); text-decoration: none; color: #fff; }
+  .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: #fff; color: var(--ink); font-weight: 600; font-size: 15px; padding: 13px 26px;
+    border-radius: 14px; border: 1.5px solid var(--line); cursor: pointer; transition: all .15s;
+  }
+  .btn-ghost:hover { border-color: var(--brand); color: var(--brand); text-decoration: none; }
+  .hero-meta { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .meta-chip {
+    font-size: 12.5px; color: var(--muted); background: #fff; border: 1px solid var(--line);
+    padding: 5px 13px; border-radius: 999px;
+  }
+
+  /* Hero 右侧预览拼贴 */
+  .hero-visual { position: relative; min-height: 400px; }
+  .shot {
+    position: absolute; border-radius: 18px; overflow: hidden;
+    border: 5px solid #fff; box-shadow: var(--shadow-lg); background: #ECEBFB;
+  }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .shot.s1 { width: 66%; height: 78%; top: 0; right: 6%; transform: rotate(2.5deg); }
+  .shot.s2 { width: 52%; height: 58%; bottom: 0; left: 2%; transform: rotate(-3deg); }
+  .float-chip {
+    position: absolute; background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 16px; box-shadow: var(--shadow-md); font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px; animation: floaty 5s ease-in-out infinite; z-index: 2;
+  }
+  .float-chip.c1 { top: 6%; left: -2%; }
+  .float-chip.c2 { bottom: 8%; right: -2%; animation-delay: 1.6s; }
+  .float-chip .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+  /* ===== 四支柱 ===== */
+  .pillars {
+    max-width: 1160px; margin: 0 auto; padding: 30px 24px 10px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px;
+  }
+  .pillar {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 24px 22px; transition: transform .18s, box-shadow .18s;
+  }
+  .pillar:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .pillar .ic {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 20px; margin-bottom: 14px;
+  }
+  .pillar b { font-size: 16.5px; display: block; margin-bottom: 6px; }
+  .pillar span { color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+
+  /* ===== 分区通用 ===== */
+  .section { max-width: 1160px; margin: 0 auto; padding: 56px 24px 10px; }
+  .section-head { text-align: center; margin-bottom: 34px; }
+  .section-head .eyebrow {
+    display: inline-block; font-size: 12.5px; font-weight: 700; letter-spacing: .18em;
+    color: var(--brand); background: #EEF0FE; padding: 5px 16px; border-radius: 999px;
+  }
+  .section-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -.3px; margin-top: 12px; }
+  .section-head p { color: var(--muted); margin-top: 8px; font-size: 15px; }
+
+  /* ===== 插件预览图集 ===== */
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .gallery a {
+    display: block; border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+    background: var(--card); box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s;
+  }
+  .gallery a:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); text-decoration: none; }
+  .gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .gallery .cap {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 11px 14px; font-size: 13px; color: var(--ink); font-weight: 600;
+  }
+  .gallery .cap span { color: var(--faint); font-weight: 500; font-size: 12px; }
+  .gallery-more { text-align: center; margin-top: 26px; }
+
+  /* ===== 下载卡 ===== */
+  .download-card {
+    background: linear-gradient(150deg, #20264A 0%, #2B2F63 55%, #3A2E77 100%);
+    border-radius: 24px; padding: 42px 44px; color: #fff;
+    display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center;
+    box-shadow: var(--shadow-lg); position: relative; overflow: hidden;
+  }
+  .download-card::after {
+    content: ""; position: absolute; width: 320px; height: 320px; border-radius: 50%;
+    background: rgba(255,255,255,.06); right: -110px; top: -140px;
+  }
+  .download-card h2 { font-size: 28px; font-weight: 800; letter-spacing: -.3px; }
+  .download-card .ver-line { margin-top: 10px; color: rgba(255,255,255,.72); font-size: 14.5px; }
+  .download-card .ver-line b { color: #fff; font-size: 18px; }
+  .dl-actions { margin-top: 24px; display: flex; gap: 13px; flex-wrap: wrap; }
+  .dl-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; color: #20264A; font-weight: 700; font-size: 15px;
+    padding: 13px 26px; border-radius: 13px; border: 0; cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .dl-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0,0,0,.3); text-decoration: none; color: #20264A; }
+  .dl-btn.alt {
+    background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.32);
+  }
+  .dl-btn.alt:hover { background: rgba(255,255,255,.2); color: #fff; }
+  .hash-box {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 16px; padding: 18px 20px;
+  }
+  .hash-box .label {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; color: rgba(255,255,255,.66); letter-spacing: .08em; margin-bottom: 8px;
+  }
+  .copy-btn {
+    border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
+    font-size: 12px; padding: 3px 12px; border-radius: 999px; cursor: pointer; transition: background .15s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,.24); }
+  .hash-box .hash {
+    font-family: Consolas, monospace; font-size: 12.5px; line-height: 1.8;
+    word-break: break-all; color: rgba(255,255,255,.92); user-select: all;
+  }
+  .hash-box .hint { margin-top: 10px; font-size: 12px; color: rgba(255,255,255,.55); }
+
+  /* ===== 更新日志 ===== */
+  .logs { max-width: 820px; margin: 0 auto; }
+  .log {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 26px 30px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+  }
+  .log h3 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 20px; }
+  .ver-chip {
+    background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff;
+    font-size: 14px; padding: 3px 14px; border-radius: 999px;
+  }
+  .log h3 .date { color: var(--faint); font-size: 13px; font-weight: 500; }
+  .log h4 {
+    font-size: 12.5px; font-weight: 700; color: var(--brand); letter-spacing: .12em;
+    margin: 18px 0 8px;
+  }
+  .log p { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .log ul { padding-left: 20px; }
+  .log li { color: var(--muted); font-size: 14px; margin-bottom: 7px; }
+  .log code, p code {
+    background: #F1F3FA; border: 1px solid var(--line); border-radius: 6px;
+    padding: 1px 7px; font-size: 12.5px; font-family: Consolas, monospace; color: var(--ink);
+  }
+  .log a { font-weight: 600; }
+
+  /* ===== 页脚 ===== */
+  footer { border-top: 1px solid var(--line); background: #fff; margin-top: 56px; }
+  .footer-inner {
+    max-width: 1160px; margin: 0 auto; padding: 34px 24px;
+    display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center;
+    color: var(--muted); font-size: 13px;
+  }
+  .footer-inner .links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .footer-inner .links a { color: var(--muted); }
+  .footer-inner .links a:hover { color: var(--brand); }
+
+  @media (max-width: 900px) {
+    .hero-inner { grid-template-columns: 1fr; gap: 36px; padding: 44px 24px 40px; }
+    .hero-visual { min-height: 340px; }
+    .hero h1 { font-size: 32px; }
+    .gallery { grid-template-columns: repeat(2, 1fr); }
+    .download-card { grid-template-columns: 1fr; padding: 32px 26px; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 560px) {
+    .gallery { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 导航 ===== -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="./">
+      <span class="brand-mark">絮</span>
+      <span>絮语 Xuyu <small>OFFICIAL</small></span>
+    </a>
+    <div class="nav-links">
+      <a href="#pillars">产品特性</a>
+      <a href="#gallery">插件市场</a>
+      <a href="#download">下载</a>
+      <a href="#changelog">更新日志</a>
+    </div>
+    <div class="nav-spacer"></div>
+    <a class="nav-cta" href="#download">立即下载</a>
+  </div>
+</nav>
+
+<!-- ===== Hero ===== -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-inner">
+    <div>
+      <span class="hero-badge"><span class="dot"></span>v1.4.2 现已发布 · 免费开源</span>
+      <h1>本地优先的<br/><span class="grad">AI 陪伴</span>桌面应用</h1>
+      <p class="lead">角色、聊天记录、配置全部留在你自己电脑上。主题美化包、提示词能力包、角色分享包——样子与人格，都由你定义。</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="https://github.com/ya-chang/xuyu/releases/download/v1.4.2/Xuyu-Setup-1.4.2.exe">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
+          下载 Windows 版
+        </a>
+        <a class="btn-ghost" href="https://xuyu.lxi.be/market.html">逛逛插件市场</a>
+      </div>
+      <div class="hero-meta">
+        <span class="meta-chip">Windows x64</span>
+        <span class="meta-chip">安装包 7.2 MB</span>
+        <span class="meta-chip">SHA256 校验公示</span>
+        <span class="meta-chip">Tauri 原生 · 轻量</span>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="shot s1"><img src="./previews/starry-night-theme.jpg" alt="星空主题预览" loading="lazy" /></div>
+      <div class="shot s2"><img src="./previews/jelly-theme.jpg" alt="果冻主题预览" loading="lazy" /></div>
+      <div class="float-chip c1"><span class="ic" style="background:#EFEBFF;color:#6A4FD8">🎨</span>海量主题一键换</div>
+      <div class="float-chip c2"><span class="ic" style="background:#E2F6EA;color:#2E8B57">🔒</span>数据全程本地</div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 四支柱 ===== -->
+<section class="pillars" id="pillars">
+  <div class="pillar">
+    <div class="ic" style="background:#EFEBFF;color:#6A4FD8">🎨</div>
+    <b>高度自定义</b>
+    <span>主题美化包、提示词能力包、角色分享包，界面与人格随心换，装前可预览。</span>
+  </div>
+  <div class="pillar">
+    <div class="ic" style="background:#E2F6EA;color:#2E8B57">⚡</div>
+    <b>轻量化</b>
+    <span>安装包约 7 MB，Tauri 原生实现，启动快、内存占用小。</span>
+  </div>
+  <div class="pillar">
+    <div class="ic" style="background:#FDECEF;color:#C2453F">🔒</div>
+    <b>数据本地</b>
+    <span>角色、聊天记录、配置全部落在本地数据目录，不上传云端。</span>
+  </div>
+  <div class="pillar">
+    <div class="ic" style="background:#E6F3FE;color:#1E76C2">🧩</div>
+    <b>海量插件市场</b>
+    <span>开放的 registry 清单与插件社区仓库，主题 / 提示词包持续增长。</span>
+  </div>
+</section>
+
+<!-- ===== 插件预览图集 ===== -->
+<section class="section" id="gallery">
+  <div class="section-head">
+    <span class="eyebrow">PLUGINS</span>
+    <h2>插件市场 · 预览图集</h2>
+    <p>每个插件都有预览图与详情页，装之前先看效果。</p>
+  </div>
+  <div class="gallery">
+    <a href="https://xuyu.lxi.be/market.html#/plugin/starry-night-theme">
+      <img src="./previews/starry-night-theme.jpg" alt="星空主题" loading="lazy" />
+      <div class="cap">星空主题 <span>美化</span></div>
+    </a>
+    <a href="https://xuyu.lxi.be/market.html#/plugin/sunrise-theme">
+      <img src="./previews/sunrise-theme.jpg" alt="晨光主题" loading="lazy" />
+      <div class="cap">晨光主题 <span>美化</span></div>
+    </a>
+    <a href="https://xuyu.lxi.be/market.html#/plugin/liquid-glass-theme">
+      <img src="./previews/liquid-glass-theme.jpg" alt="液态玻璃主题" loading="lazy" />
+      <div class="cap">液态玻璃主题 <span>美化</span></div>
+    </a>
+    <a href="https://xuyu.lxi.be/market.html#/plugin/cyber-neon-theme">
+      <img src="./previews/cyber-neon-theme.jpg" alt="赛博霓虹主题" loading="lazy" />
+      <div class="cap">赛博霓虹主题 <span>美化</span></div>
+    </a>
+    <a href="https://xuyu.lxi.be/market.html#/plugin/pep-talk-prompt">
+      <img src="./previews/pep-talk-prompt.jpg" alt="打气补丁" loading="lazy" />
+      <div class="cap">打气补丁 <span>能力</span></div>
+    </a>
+    <a href="https://xuyu.lxi.be/market.html#/plugin/slow-warm-prompt">
+      <img src="./previews/slow-warm-prompt.jpg" alt="慢热陪伴补丁" loading="lazy" />
+      <div class="cap">慢热陪伴补丁 <span>能力</span></div>
+    </a>
+  </div>
+  <div class="gallery-more">
+    <a class="btn-ghost" href="https://xuyu.lxi.be/market.html">进入插件市场 →</a>
+  </div>
+</section>
+
+<!-- ===== 下载 ===== -->
+<section class="section" id="download">
+  <div class="download-card">
+    <div>
+      <h2>下载絮语 Xuyu</h2>
+      <div class="ver-line">当前版本 <b>v1.4.2</b> · 2026-12-09 22:40 更新 · Windows x64 · 7.2 MB</div>
+      <div class="dl-actions">
+        <a class="dl-btn" href="https://github.com/ya-chang/xuyu/releases/download/v1.4.2/Xuyu-Setup-1.4.2.exe">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
+          下载 Xuyu-Setup-1.4.2.exe
+        </a>
+        <a class="dl-btn alt" href="https://github.com/ya-chang/xuyu/releases/download/v1.4.2/Xuyu-Setup-1.4.2.exe.sig">下载签名 .sig</a>
+      </div>
+    </div>
+    <div class="hash-box">
+      <div class="label">
+        <span>SHA256（Xuyu-Setup-1.4.2.exe）</span>
+        <button class="copy-btn" id="copyHash" type="button">复制</button>
+      </div>
+      <div class="hash" id="hashText">4EBAFF8CF3311FEC4257F7D9DF7CC8F6514244B823B1E019509A24CD113823FF</div>
+      <div class="hint">下载后可用 <code style="color:rgba(255,255,255,.8);background:rgba(255,255,255,.12)">Get-FileHash</code> 校验一致性。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 更新日志 ===== -->
+<section class="section" id="changelog">
+  <div class="section-head">
+    <span class="eyebrow">CHANGELOG</span>
+    <h2>更新日志</h2>
+  </div>
+  <div class="logs">
+    <section class="log"><h3><span class="ver-chip">v1.4.2</span><span class="date">2026-12-09</span></h3><p>LXI 站点迁移：插件市场主源从 GitHub 切到 LXI 独立站点（xuyu.lxi.be），官方发布页与插件市场静态页上线；客户端新增三级兜底链与下载换镜像重试，根治 raw.githubusercontent 拉取 / 下载失败问题。市场体验升级：插件卡片带预览图、点击看详情页，网络错误改为友好提示，官方发布页与市场页整体改版。验证：114 rust 用例（串行，含 1 个新增根目录资源回归用例）、147 vitest（26 文件，含 4 个新增市场源兜底 / 详情弹窗用例）、typecheck 干净、NSIS 签名构建通过。</p><h4>Added</h4><ul><li><strong>LXI 官方站点（xuyu.lxi.be）</strong>：官方发布页（项目四支柱简介、GitHub Release 直链下载、安装包大小与 SHA256、CHANGELOG 摘要、仓库与插件市场入口）+ 插件市场静态浏览页 <code>market.html</code>（分类 / 搜索 / 色板预览 / 下载），<code>registry.json</code> 与 <code>dist/*.xuyu-plugin</code> 同站托管。仓库与 Release 仍在 GitHub，LXI 只做站点托管与流量入口。</li><li><strong>市场源三级兜底链</strong>：默认 registry 主源 <code>https://xuyu.lxi.be/registry.json</code>，拉取失败 / 超时静默降级 <code>raw.githubusercontent.com</code> → GitHub Pages（console.warn 可查，对用户透明）；下载插件包失败自动换镜像重试（LXI → raw → Pages）；自定义用户源不兜底、单试即止。</li><li><strong>发布脚本（xuyu-plugins）</strong>：<code>build-registry.ps1 -PublishLxi</code> 构建后经 <code>publish-lxi.ps1</code>（SFTP）一键发布 registry / market.html / dist 到 LXI，push 后 LXI 与 GitHub 两处 registry 同步，GitHub Pages 保留为冗余兜底。</li><li><strong>发布页生成器</strong>：<code>scripts/build-release-page.ps1</code> 从 package.json / CHANGELOG / 安装包归档生成 <code>docs/site/index.html</code>，<code>-Publish</code> 一键发布到 LXI 站点首页。</li><li><strong>插件预览图与详情页</strong>：registry 新增 <code>image</code> 字段（<code>previews/&lt;id&gt;.jpg</code>，由 <code>build-registry.ps1</code> 自动写入），应用内市场卡片带封面图，点「详情」打开详情弹窗（预览图 / 完整说明 / 色板 / 动效参数 / 安装入口）；<code>market.html</code> 卡片与详情弹窗同样用预览图打底，附三重下载镜像链接。</li></ul><h4>Changed</h4><ul><li>设置里保存的旧官方市场地址一律归一到 LXI 主源；文档同步市场地址表述（README / docs/DEVELOPING.md / docs/manifest-spec.md / docs/EVIDENCE.md）。</li><li><strong>官网改版</strong>：官方发布页重做（渐变 Hero + 预览拼贴、四支柱特性卡、插件预览图集、深色下载卡带 SHA256 一键复制、更新日志时间线）；<code>market.html</code> 重做（Hero 手机样机、分类筛选、卡片封面图、详情弹窗）。</li></ul><h4>Fixed</h4><ul><li><strong>插件包安装</strong>：允许主题包把背景 / 气泡 / 字体等资源放在包根目录安装（此前误只放行 <code>assets/</code> 导致拒装）。</li><li>修复上述回归用例自身的两处问题：fixture <code>theme.json</code> 内含十六进制色值 <code>&quot;#…&quot;</code> 会提前终止 <code>r#&quot;...&quot;#</code> 原始字符串（改用 <code>r##&quot;...&quot;##</code>），以及 <code>bubble.self.width</code> 超出 40~600 校验范围（改为 200）。</li><li><strong>市场错误提示友好化</strong>：拉取 / 下载失败不再把 <code>error sending request for url (…)</code> 之类的原始网络错误直接抛给用户，改为一句话说明 +「重试」按钮，原始错误收进「技术详情」与 console。</li><li><strong>市场分类选中态</strong>：「全部 / 美化 / 能力」选中态改为实心填充（此前悬停时会被浅色背景盖掉，只剩蓝色描边）。</li></ul></section><section class="log"><h3><span class="ver-chip">v1.4.1</span><span class="date">2026-12-09</span></h3><p>主题预设包 + 主题动效规范：主题包新增 <code>motion</code> 字段（气泡浮现 / 开关微交互 / 背景流光 / 节奏四键白名单预设，只点名不写 CSS，旧包完全兼容），配套 xuyu-plugins 上架 4 套官方主题预设（液态玻璃 / 果冻 / 极简纸感 / 赛博霓虹），装前预览同步支持动效。验证：113 rust 用例（串行，含 1 个新增动效校验用例）、143 vitest（26 文件，含 5 个新增动效用例）、typecheck 干净、NSIS 签名构建通过。</p><h4>Added</h4><ul><li><strong>主题动效规范（<code>theme.json</code> 的 <code>motion</code> 字段）</strong>：<code>bubble-enter</code>（none / fade-rise / jelly / glass-float / pop）、<code>toggle</code>（default / apple / jelly / glass / metal / cyber）、<code>background-flow</code>（none / aurora / sheen / scan / drift）、<code>speed</code>（slow / normal / fast），全部为枚举预设名，后端白名单校验 + 前端二次过滤，绝不注入 CSS 文本；不写 <code>motion</code> 完全向后兼容，带 <code>minAppVersion: 1.4.1</code> 的动效主题在旧版上会被友好拒装。CSS 动画气质参考夏夏动效库（MIT）的果冻弹跳 / 液态玻璃 / 极简苹果 / 金属拨杆 / 全息赛博开关，以纯 CSS keyframes 重新演绎。</li><li><strong>市场装前预览支持动效</strong>：registry <code>preview</code> 快照新增 <code>motion</code>，「试一试」临时套色时同步演示动效，退出预览一并恢复。</li><li><strong>4 套官方主题预设包</strong>（xuyu-plugins）：液态玻璃（磨砂玻璃气泡 + 流光）、果冻（糖果色 + Q弹压扁回弹）、极简纸感（暖米纸面 + 纸片落位，无背景流光）、赛博霓虹（深空霓虹 + 扫描线）；每套含 CSS 变量覆盖集、气泡九宫格、聊天背景、OFL 开源字体与动效适配，registry 条目内嵌 preview 色板与动效快照。</li></ul><h4>Changed</h4><ul><li>xuyu-plugins <code>validate-plugin.ps1</code> / <code>build-registry.ps1</code> 同步动效白名单（三处一致），气泡资源检查适配 <code>bubble.self/other</code> 格式；<code>docs/manifest-spec.md</code> 补 motion 字段与九宫格规范说明。</li></ul></section>
+  </div>
+</section>
+
+<!-- ===== 页脚 ===== -->
+<footer>
+  <div class="footer-inner">
+    <span>絮语 Xuyu · 本站由 LXI 免费托管，Release 与仓库在 GitHub · 页面由 scripts/build-release-page.ps1 生成</span>
+    <div class="links">
+      <a href="https://xuyu.lxi.be/market.html">插件市场</a>
+      <a href="https://github.com/ya-chang/xuyu" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="https://github.com/ya-chang/xuyu-plugins" target="_blank" rel="noopener">插件社区仓库</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('copyHash');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var text = document.getElementById('hashText').textContent.trim();
+    function done(ok) {
+      btn.textContent = ok ? '已复制 ✓' : '复制失败';
+      setTimeout(function () { btn.textContent = '复制'; }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done(ok);
+    }
+  });
+})();
+</script>
+</body>
+</html>

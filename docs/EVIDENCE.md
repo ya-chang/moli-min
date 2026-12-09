@@ -50,7 +50,7 @@ plugins/    已安装插件（.xuyu-plugin 解包）
 
 ## 支柱四：插件市场
 
-- **社区仓库** [`ya-chang/xuyu-plugins`](https://github.com/ya-chang/xuyu-plugins)：提交 → PR → CI 校验 → 自动打包发布 → 市场可见，主程序只读 `registry.json`。
+- **社区仓库** [`ya-chang/xuyu-plugins`](https://github.com/ya-chang/xuyu-plugins)：提交 → PR → CI 校验 → 自动打包发布 → 市场可见，主程序只读 `registry.json`；市场托管在 LXI 站点（`xuyu.lxi.be` 主源，失败自动降级 raw / GitHub Pages）。
 - **格式**：`.xuyu-plugin`（zip），manifest 规范见仓库 `docs/manifest-spec.md`；类型 theme / prompt。
 - **开发体验**：单插件校验 CLI（`validate-plugin.ps1`，目录/成品包两用含 zip-slip 检查）、开发指南（`docs/DEVELOPING.md`）、官方示例 4 个（暖阳/星空主题、慢热温柔/元气打气提示词包）。
 - **市场体验**（1.3.0）：关键词搜索 + 分类筛选、批量更新（串行带进度）、**主题装前实时预览**（registry 内嵌色板快照，「试一试」临时套色，不落缓存一键恢复）。
