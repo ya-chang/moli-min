@@ -9,7 +9,8 @@
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
 - **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）。
 - **v1.3.0 = 市场体验已完成**：市场搜索+分类页签、批量更新（全部更新 N，串行带进度）、主题装前实时预览（registry `preview` 色板 + 「试一试」临时套色 + 退出/安装横幅）。registry 构建脚本已为主题条目内嵌 preview 快照。
-- 下一步（用户指定顺序）：#10 证据资产 → #14 分享包+碰一碰彩蛋 → #12 主题预设包（液态玻璃等，GitHub 调研）。
+- **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（安装包 7.1MB≈Electron 版 1/12、运行内存 156.9MB、数据目录 27.7KB 全本地、主题/插件市场能力清单，附复测方法）。
+- 下一步（用户指定顺序）：#14 分享包+碰一碰彩蛋 → #12 主题预设包（液态玻璃等，GitHub 调研）。
 
 ## 已经做完的（1.1.x）
 
