@@ -20,11 +20,12 @@ Moli 最小版：保留 Fluent 风格聊天界面与对话系统，用 Tauri 2�
 
 四支柱（高度自定义 / 轻量化 / 本地数据 / 插件市场）之一。后端 `src-tauri/src/plugin/`（theme / prompt_pack / mod）+ `commands/plugin.rs`，前端 `components/plugins/`（插件中心 + 安装对话框）：
 
-- **插件包**：`.moli-plugin`（zip）+ `manifest.json` 校验；安装带 zip-slip 与体积防护、失败回滚。
+- **插件包**：`.xuyu-plugin`（zip）+ `plugin.json` manifest 校验；安装带 zip-slip 与体积防护、失败回滚。
 - **主题包**：CSS 变量白名单、气泡九宫格、聊天背景、字体；主题单选（启用一个停用其他）。
 - **提示词包**：单角色生效，可导出本地包。
 - **插件市场**：默认源为社区仓库 [`ya-chang/xuyu-plugins`](https://github.com/ya-chang/xuyu-plugins) 的 `registry.json`——插件的提交、审核、发布都在该仓库（PR + CI 校验），主程序只读清单；打开插件中心即后台静默检查更新，已装插件有新版本时提供「更新」。
-- 示例插件 ×2（主题包 sunrise-theme、提示词包 slow-warm-prompt）与 `docs/manifest-spec.md` 规范在社区仓库内。
+- 示例插件 ×4（主题包 sunrise-theme / starry-night-theme，提示词包 slow-warm-prompt / pep-talk-prompt）、`docs/manifest-spec.md` 规范、单插件校验 CLI 与开发指南 `docs/DEVELOPING.md` 均在社区仓库内；registry 为主题条目内嵌色板快照，支持市场页「试一试」装前预览。
+- 四支柱的实测对比数据（安装包体积、内存、本地数据足迹等）见 `docs/EVIDENCE.md`。
 
 ## 环境要求
 
