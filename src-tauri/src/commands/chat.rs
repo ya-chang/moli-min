@@ -164,6 +164,15 @@ pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
     }))
 }
 
+/// 导出时只保留真正的文本消息，跳过拍一拍 / 表情 / 红包这些本地事件占位。
+/// 旧版只过滤 pat，导致 "[emoji:xxx]"、"我: [表情包]" 这类占位正文一起被导出。
+fn is_exportable_text(message: &Value) -> bool {
+    !matches!(
+        message.get("type").and_then(Value::as_str).unwrap_or("text"),
+        "pat" | "emoji" | "red_packet"
+    )
+}
+
 #[tauri::command]
 pub async fn chat_export(app: AppHandle, params: Value) -> Result<String, String> {
     let character_id = params
@@ -182,13 +191,7 @@ pub async fn chat_export(app: AppHandle, params: Value) -> Result<String, String
     } else {
         messages
             .iter()
-            .filter(|message| {
-                message
-                    .get("type")
-                    .and_then(Value::as_str)
-                    .unwrap_or("text")
-                    != "pat"
-            })
+            .filter(|message| is_exportable_text(message))
             .map(|message| {
                 let role = if message.get("role").and_then(Value::as_str) == Some("user") {
                     "我"
@@ -333,5 +336,22 @@ mod tests {
         let rendered: String = out.iter().map(|event| event.content.as_str()).collect();
         assert_eq!(rendered, "A。B。C。", "分片顺序不得倒置为 C。A。B。");
         assert_eq!(out.last().unwrap().is_last, true);
+    }
+
+    /// 导出只保留文本消息：拍一拍 / 表情 / 红包这些本地事件占位必须被跳过。
+    #[test]
+    fn export_skips_event_messages() {
+        assert!(is_exportable_text(&serde_json::json!({
+            "role": "user", "content": "你好"
+        })));
+        assert!(!is_exportable_text(&serde_json::json!({
+            "role": "assistant", "content": "[emoji:1]", "type": "emoji"
+        })));
+        assert!(!is_exportable_text(&serde_json::json!({
+            "role": "user", "content": "", "type": "pat"
+        })));
+        assert!(!is_exportable_text(&serde_json::json!({
+            "role": "assistant", "content": "", "type": "red_packet"
+        })));
     }
 }

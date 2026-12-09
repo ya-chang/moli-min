@@ -4,6 +4,7 @@ import {
   estimateMessagesTokens,
   estimateTokens,
   formatTokens,
+  formatTokensExact,
   readContextOverride,
   usageFromMetadata,
   writeContextOverride
@@ -37,6 +38,15 @@ describe('tokenUsage', () => {
     expect(formatTokens(1234)).toBe('1.2k')
     expect(formatTokens(128_000)).toBe('128k')
     expect(formatTokens(1_000_000)).toBe('1M')
+  })
+
+  it('上下文用量用精确整数，避免「114 / 128k」单位不一致', () => {
+    expect(formatTokensExact(0)).toBe('0')
+    expect(formatTokensExact(114)).toBe('114')
+    expect(formatTokensExact(128_000)).toBe('128,000')
+    expect(formatTokensExact(1_000_000)).toBe('1,000,000')
+    // 非法值回落为 0，不出现 NaN / Infinity
+    expect(formatTokensExact(Number.NaN)).toBe('0')
   })
 
   it('手动上下文窗口：写入后能读回，清空后回到自动', () => {

@@ -160,10 +160,15 @@ pub async fn chat_stream(
     tx: UnboundedSender<String>,
 ) -> Result<(String, Option<TokenUsage>), String> {
     let (url, api_key) = endpoint(request)?;
-    let response = client()?
+    // 本地中转站（custom）常免密，只填 baseUrl 不填 key；此时不发 Authorization，
+    // 避免个别严格网关对 "Bearer " 空头直接拒绝。这里与 provider_models/probe 保持一致。
+    let mut builder = client()?
         .post(url)
-        .header("Content-Type", "application/json")
-        .header("Authorization", format!("Bearer {}", api_key))
+        .header("Content-Type", "application/json");
+    if !api_key.is_empty() {
+        builder = builder.header("Authorization", format!("Bearer {}", api_key));
+    }
+    let response = builder
         .json(&request_body(request, true))
         .send()
         .await
@@ -233,10 +238,13 @@ pub async fn chat(request: &ChatRequest) -> Result<String, String> {
         Ok(value) => value,
         Err(_) => return Ok(fallback_response()),
     };
-    let response = client()?
+    let mut builder = client()?
         .post(url)
-        .header("Content-Type", "application/json")
-        .header("Authorization", format!("Bearer {}", api_key))
+        .header("Content-Type", "application/json");
+    if !api_key.is_empty() {
+        builder = builder.header("Authorization", format!("Bearer {}", api_key));
+    }
+    let response = builder
         .json(&request_body(request, false))
         .send()
         .await;

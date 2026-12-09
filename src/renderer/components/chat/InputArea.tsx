@@ -1,9 +1,9 @@
 // src/renderer/components/chat/InputArea.tsx
 // 聊天输入区域 — 引用回复 + 文件占位 + 聊天记录搜索
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useChat, loadCharacterConfigList } from '../../hooks/useChat'
-import { contextWindowFor, estimateMessagesTokens, estimateTokens, formatTokens, readContextOverride, writeContextOverride, CONTEXT_PRESETS } from '../../lib/tokenUsage'
+import { contextWindowFor, estimateMessagesTokens, estimateTokens, formatTokens, formatTokensExact, readContextOverride, writeContextOverride, CONTEXT_PRESETS } from '../../lib/tokenUsage'
 import { FileIcon, HistoryIcon } from '../icons/Icons'
 import './InputArea.css'
 
@@ -29,7 +29,6 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { messages: chatMessages, sendMessage } = useChat()
   const messages = Array.isArray(chatMessages) ? chatMessages : []
-  void characterId
 
   // 读当前角色的模型，用来把上下文用量换算成百分比（走 useChat 的 5 秒缓存）
   useEffect(() => {
@@ -48,7 +47,8 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
             model: String(config.model ?? '')
           })
         }
-      })      .catch(() => {
+      })
+      .catch(() => {
         /* 读不到就按默认窗口显示，不影响输入 */
       })
     return () => {
@@ -73,9 +73,15 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
     return () => document.removeEventListener('mousedown', handleDown)
   }, [ctxMenuOpen])
 
-  const contextTokens = estimateMessagesTokens(
-    messages.map((message) => ({ role: message.role, content: message.content }))
-  ) + estimateTokens(inputValue)
+  // 历史 token 只随消息变化；输入框内的文字单独估算，避免每次敲键都重算整段历史。
+  const historyTokens = useMemo(
+    () =>
+      estimateMessagesTokens(
+        messages.map((message) => ({ role: message.role, content: message.content }))
+      ),
+    [messages]
+  )
+  const contextTokens = historyTokens + estimateTokens(inputValue)
   const autoLimit = contextWindowFor(modelInfo?.provider ?? '', modelInfo?.model ?? '')
   const contextLimit = ctxOverride ?? autoLimit
   const contextPercent = Math.min(100, Math.round((contextTokens / contextLimit) * 100))
@@ -157,7 +163,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
                 <span style={{ width: `${contextPercent}%` }} />
               </span>
               <span className="input-area__context-text">
-                上下文 {formatTokens(contextTokens)} / {formatTokens(contextLimit)} · {contextPercent}%
+                上下文 ≈{formatTokensExact(contextTokens)} / {formatTokensExact(contextLimit)} · {contextPercent}%
               </span>
               {ctxOverride ? <span className="input-area__context-tag">手动</span> : null}
             </button>

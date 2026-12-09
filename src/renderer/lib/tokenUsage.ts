@@ -100,6 +100,16 @@ export function formatTokens(value: number): string {
   return `${m.toFixed(1).replace(/\.0$/, '')}M`
 }
 
+/**
+ * 精确整数展示（带千分位）：用于「用量 / 窗口」这种需要读出具体个数的场景。
+ * 不用 formatTokens 的原因：formatTokens(114) 是 "114"、formatTokens(128000) 是 "128k"，
+ * 拼在一起会变成「114 / 128k」，左边没有单位，分不清 114 是 114 个 token 还是 114k。
+ */
+export function formatTokensExact(value: number): string {
+  const n = Number.isFinite(value) && value > 0 ? Math.ceil(value) : 0
+  return n.toLocaleString('en-US')
+}
+
 export function usageFromMetadata(metadata: Record<string, unknown> | undefined): TokenUsage | null {
   const raw = metadata?.usage as Partial<TokenUsage> | undefined
   if (!raw || typeof raw.totalTokens !== 'number') return null
