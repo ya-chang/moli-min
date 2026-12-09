@@ -5,11 +5,12 @@
 
 ## 当前状态
 
-- 版本：**1.4.1**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致），Release v1.4.1 已附安装包+签名。
+- 版本：**1.4.2**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致），Release v1.4.2 已附安装包 + 签名 + latest.json（SHA256 4EBAFF8CF3311FEC4257F7D9DF7CC8F6514244B823B1E019509A24CD113823FF）。
+- **v1.4.2 = LXI 站点迁移 + 市场体验升级已完成**：插件市场主源切到 LXI 独立站 `https://xuyu.lxi.be/registry.json`，拉取/下载三级兜底（LXI → raw → GitHub Pages，静默降级）；registry 新增 `image` 字段（`previews/<id>.jpg` 由 build-registry 自动写入），应用内市场卡片带预览图 + 详情弹窗（大图/说明/色板/动效/安装入口）；网络错误提示友好化（一句话 + 重试按钮，原始错误收进「技术详情」）；分类 chip 选中态实心填充修复。官网两页改版：发布页（scripts/build-release-page.ps1 生成，渐变 Hero + 预览拼贴 + 插件图集 + 深色下载卡 SHA256 一键复制 + 更新日志时间线）、market.html（卡片封面 + 详情弹窗 + 三重镜像）。xuyu-plugins 走 `build-registry.ps1 -PublishLxi` / `publish-lxi.ps1`（SFTP，含 previews/）双同步（LXI + GitHub，CI 重建 dist/registry 会 push，rebase 时 registry.json 冲突以本地重建解决）。测试基线：**114 rust（串行）/ 147 vitest（26 文件）**，tsc 干净。
 - **v1.4.1 = 主题预设包 + 主题动效规范已完成**：theme.json 新增 `motion` 字段（bubble-enter / toggle / background-flow / speed 四键白名单预设，只点名不写 CSS，旧包兼容；带 `minAppVersion: 1.4.1` 的动效主题旧版友好拒装），前端 `data-motion-*` + `styles/motion.css` 落地（气泡浮现 4 预设、开关微交互 5 预设、背景流光 4 预设，`prefers-reduced-motion` 守卫），registry `preview` 内嵌动效快照、装前预览同步演示。xuyu-plugins 新增 4 套官方主题预设（liquid-glass / jelly / paper-minimal / cyber-neon，各含 CSS 变量覆盖集 + 气泡九宫格 + 聊天背景 + OFL 字体 + 动效），Pages registry.json 已同步 8 个插件。动效气质参考 xiaxia-motion-library（MIT）第 25 期「一颗开关的 10 种性格」等，纯 CSS 重新演绎。测试基线：113 rust（串行）/ 143 vitest（26 文件）。
 - **v1.4.0 = 分享包 + 碰一碰彩蛋已完成**：角色分享包 `.xuyu-share`（`store/share_pack.rs` 校验核心 + `character_share_export/import` 命令，字段白名单、绝不外带 provider/model/baseUrl/apiKey，zip-slip/超限/非法 mime 拒收；角色卡「分享」+ 页面「导入分享包」）；碰一碰彩蛋（双击头像对方碰回来 ~45%、掉稀有彩蛋 ~10%，纯本地 `lib/patEgg.ts` 可测）。附带插件市场源切换 GitHub Pages + raw 兜底（`PluginCenter.tsx` 双源）。
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
-- **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）+ 主题预设 4 个（见上）。registry 构建脚本为主题条目内嵌 preview 快照（色板+尺寸+动效）。
+- **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）+ 主题预设 4 个（见上）。registry 构建脚本为主题条目内嵌 preview 快照（色板+尺寸+动效）与预览图 image 字段。
 - **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（安装包 7.1MB≈Electron 版 1/12、运行内存 156.9MB、数据目录 27.7KB 全本地、主题/插件市场能力清单，附复测方法）。
 - 下一步：待用户指定（候选：演示动线素材、更多社区插件、跨平台技术验证继续）。
 
