@@ -1,8 +1,10 @@
-# moli-min
+# 絮语 Xuyu
+
+> 本地优先的开源 AI 陪伴桌面应用（英文名 Xuyu）。v1.2.0 起由 moli-min 更名而来，GitHub 仓库 ya-chang/xuyu。
 
 Moli 最小版：保留 Fluent 风格聊天界面与对话系统，用 Tauri 2（Rust + WebView2）替代 Electron 运行时壳。相对于上游 `moli-upstream` 的完整版（含音乐、插件、TTS、通知、社交等 15 个系统），本仓库只实现 UI + 对话链路，其余系统全部以空桩保留接口位置；1.0.2 起移除 vision（视觉模型）与 proactive（主动消息）两项；1.1.2 起在空桩之外**新增了真实可用的插件系统**（见下文）。
 
-> **命名计划**：v1.2.0 起产品更名为「絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用」，仓库/产品名一次性迁移，历史 Release 保留。
+> **命名**：v1.2.0 已完成「絮语 Xuyu」一次性迁移（productName / identifier / 仓库名 / 插件包扩展名 .xuyu-plugin），历史 Release 全部保留，详见 `docs/MIGRATION-PLAN.md`。
 
 ## 技术栈
 
@@ -159,7 +161,7 @@ NSIS_PATH="/c/Users/admin/AppData/Local/tauri/NSIS-3.13/Bin" \
   npm run tauri build -- --bundles nsis
 ```
 
-产物：`src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/Moli-Setup-<版本>.exe`（带 updater 签名约 7 MB）。
+产物：`src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/Xuyu-Setup-<版本>.exe`（带 updater 签名约 7 MB）。
 
 > `NSIS_PATH` 必须指向 `NSIS-3.13/Bin`（含完整 `makensis.exe` 468 KB）。若指向 NSIS 根目录，tauri 会调用 2.5 KB 的 stub `makensis.exe`，以错误 CWD 启动子进程失败：`failed to bundle project: could not bundle application with makensis` / `0x5`。
 
@@ -197,10 +199,10 @@ npm run tauri build -- --bundles msi
 `src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints` 为：
 
 ```
-https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json
+https://raw.githubusercontent.com/ya-chang/xuyu/main/latest.json
 ```
 
-`dangerousInsecureTransportProtocol` 已删除，端点走 HTTPS。仓库本身就是静态托管：根目录 `latest.json` 由 `scripts/make-latest-json.js` 生成，其中 `url` 指向 GitHub Release 的 `Moli-Setup-<版本>.exe`；安装包与 `.sig` 上传为该 Release 的 asset。发布新版本时把新的 `latest.json` 提交到 `main`，客户端 5 秒后静默「只检查」，发现新版本弹出对话框显示版本号和更新说明，由用户选择「稍后再说」或「立即更新」——点击后者才会下载、安装并重启。
+`dangerousInsecureTransportProtocol` 已删除，端点走 HTTPS。仓库本身就是静态托管：根目录 `latest.json` 由 `scripts/make-latest-json.js` 生成，其中 `url` 指向 GitHub Release 的 `Xuyu-Setup-<版本>.exe`；安装包与 `.sig` 上传为该 Release 的 asset。发布新版本时把新的 `latest.json` 提交到 `main`，客户端 5 秒后静默「只检查」，发现新版本弹出对话框显示版本号和更新说明，由用户选择「稍后再说」或「立即更新」——点击后者才会下载、安装并重启。
 
 本机回环验证仍可用：归档目录 `C:\Users\admin\Desktop\Moli安装包\` 内执行 `python -m http.server 8765 --bind 127.0.0.1`，把端点临时改回 `http://127.0.0.1:8765/latest.json` 做端到端验证；验证完必须改回 HTTPS 端点。
 
@@ -225,7 +227,7 @@ PATH="/c/Users/admin/.cargo/bin:/c/Users/admin/Desktop/moli/moli-min/src-tauri/.
   npm run tauri build -- --bundles nsis
 ```
 
-`.env` 文件不生效，必须走环境变量（`scripts/build-release.ps1` 已封装）。产物在 `src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/`：`Moli-Setup-<版本>.exe` 与同名 `.sig`。
+`.env` 文件不生效，必须走环境变量（`scripts/build-release.ps1` 已封装）。产物在 `src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/`：`Xuyu-Setup-<版本>.exe` 与同名 `.sig`。
 
 ### 更新清单（静态 JSON）
 
@@ -239,7 +241,7 @@ PATH="/c/Users/admin/.cargo/bin:/c/Users/admin/Desktop/moli/moli-min/src-tauri/.
   "platforms": {
     "windows-x86_64": {
       "signature": "<.sig 文件全文，不是 URL>",
-      "url": "https://your-host.example/Moli-Setup-1.1.4.exe"
+      "url": "https://your-host.example/Xuyu-Setup-1.1.4.exe"
     }
   }
 }

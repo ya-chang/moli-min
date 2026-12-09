@@ -55,7 +55,7 @@ beforeEach(() => {
               type: 'prompt',
               author: 'market',
               description: '来自市场',
-              downloadUrl: 'https://example.com/market.moli-plugin'
+              downloadUrl: 'https://example.com/market.xuyu-plugin'
             },
             {
               id: 'com.you.pack',
@@ -64,7 +64,7 @@ beforeEach(() => {
               type: 'prompt',
               author: 'you',
               description: '市场里的新版',
-              downloadUrl: 'https://example.com/you-pack-2.0.0.moli-plugin'
+              downloadUrl: 'https://example.com/you-pack-2.0.0.xuyu-plugin'
             },
             {
               id: 'com.you.sakura',
@@ -73,7 +73,7 @@ beforeEach(() => {
               type: 'theme',
               author: 'you',
               description: '与已装同版本',
-              downloadUrl: 'https://example.com/sakura-1.0.0.moli-plugin'
+              downloadUrl: 'https://example.com/sakura-1.0.0.xuyu-plugin'
             }
           ]
         }

@@ -189,9 +189,9 @@ writeFileSync(resolve(coverageDir, 'coverage.txt'), textReport, 'utf8')
 const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
 })[char])
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>moli-min 前端覆盖率</title>
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>xuyu 前端覆盖率</title>
 <style>body{font-family:system-ui,sans-serif;margin:32px;color:#222}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f6f6f6}.good{color:#0a7a35}.bad{color:#b42318}</style></head><body>
-<h1>moli-min 前端覆盖率</h1><p>总体 <strong>${overall}%</strong> · ${totalCovered}/${totalBytes} bytes · 生成于 ${summary.generatedAt}</p>
+<h1>xuyu 前端覆盖率</h1><p>总体 <strong>${overall}%</strong> · ${totalCovered}/${totalBytes} bytes · 生成于 ${summary.generatedAt}</p>
 <table><thead><tr><th>文件</th><th>覆盖率</th><th>已覆盖/总字节</th><th>未覆盖行（前 40）</th></tr></thead><tbody>
 ${perFile.map((item) => `<tr><td>${escapeHtml(item.file)}</td><td class="${item.percent >= 70 ? 'good' : 'bad'}">${item.percent}%</td><td>${item.coveredBytes}/${item.totalBytes}</td><td>${escapeHtml(item.uncoveredLines.join(', ') || '无')}</td></tr>`).join('\n')}
 </tbody></table><p>${escapeHtml(summary.note)}</p></body></html>`

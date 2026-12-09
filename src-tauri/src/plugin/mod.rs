@@ -171,7 +171,7 @@ pub fn validate_manifest(manifest: &PluginManifest) -> Result<(), String> {
     if let Some(min) = manifest.min_app_version.as_deref() {
         if !min.trim().is_empty() && version_gt(min, app_version()) {
             return Err(format!(
-                "插件需要 Moli {} 或更高版本，当前版本 {}，暂不兼容",
+                "插件需要 絮语 Xuyu {} 或更高版本，当前版本 {}，暂不兼容",
                 min,
                 app_version()
             ));
@@ -454,7 +454,7 @@ fn check_archive_entry(name: &str) -> Result<(), String> {
 
 fn extract_zip(bytes: &[u8], staging: &Path) -> Result<(), String> {
     let mut archive =
-        zip::ZipArchive::new(Cursor::new(bytes)).map_err(|error| format!("不是合法的 .moli-plugin 压缩包：{}", error))?;
+        zip::ZipArchive::new(Cursor::new(bytes)).map_err(|error| format!("不是合法的 .xuyu-plugin 压缩包：{}", error))?;
     if archive.len() > MAX_ARCHIVE_ENTRIES {
         return Err(format!("插件包文件数超过上限（{}）", MAX_ARCHIVE_ENTRIES));
     }
@@ -854,7 +854,7 @@ fn collect_plugin_files(dir: &Path) -> Vec<(String, PathBuf)> {
     files
 }
 
-/// 导出 `.moli-plugin`（zip）；路径由调用方（保存对话框）给出。
+/// 导出 `.xuyu-plugin`（zip）；路径由调用方（保存对话框）给出。
 pub fn export_plugin_in(root: &Path, id: &str, target: &Path) -> Result<String, String> {
     let dir = plugin_dir_in(root, id)?;
     read_manifest(&dir)?;
@@ -1109,7 +1109,7 @@ mod tests {
 
     fn temp_root(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "moli-plugin-{}-{}-{}",
+            "xuyu-plugin-{}-{}-{}",
             tag,
             std::process::id(),
             now_nanos()
@@ -1273,7 +1273,7 @@ mod tests {
     fn export_writes_a_zip_that_can_be_reinstalled() {
         let root = temp_root("export");
         let pack = create_local_pack_in(&root, "导出包", "规则一", 0).unwrap();
-        let target = root.join("out.moli-plugin");
+        let target = root.join("out.xuyu-plugin");
         export_plugin_in(&root, &pack.id, &target).unwrap();
         let bytes = fs::read(&target).unwrap();
         assert_eq!(&bytes[0..2], b"PK");

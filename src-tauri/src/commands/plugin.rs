@@ -71,8 +71,8 @@ pub async fn plugin_install_dialog(app: AppHandle) -> Result<Value, String> {
     let (sender, receiver) = tokio::sync::oneshot::channel::<Option<tauri_plugin_dialog::FilePath>>();
     app.dialog()
         .file()
-        .set_title("选择 .moli-plugin 插件包")
-        .add_filter("Moli 插件", &["moli-plugin", "zip"])
+        .set_title("选择 .xuyu-plugin 插件包")
+        .add_filter("絮语插件", &["xuyu-plugin", "zip"])
         .pick_file(move |chosen| {
             let _ = sender.send(chosen);
         });
@@ -185,9 +185,9 @@ pub async fn plugin_export(app: AppHandle, params: Value) -> Result<Value, Strin
     let (sender, receiver) = tokio::sync::oneshot::channel::<Option<tauri_plugin_dialog::FilePath>>();
     app.dialog()
         .file()
-        .set_title("导出 .moli-plugin")
-        .set_file_name(format!("{}.moli-plugin", suggested))
-        .add_filter("Moli 插件", &["moli-plugin"])
+        .set_title("导出 .xuyu-plugin")
+        .set_file_name(format!("{}.xuyu-plugin", suggested))
+        .add_filter("絮语插件", &["xuyu-plugin"])
         .save_file(move |chosen| {
             let _ = sender.send(chosen);
         });

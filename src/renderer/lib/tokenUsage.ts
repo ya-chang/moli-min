@@ -61,7 +61,7 @@ export const CONTEXT_PRESETS: Array<{ label: string; value: number }> = [
   { label: '1M', value: 1_000_000 }
 ]
 
-const OVERRIDE_PREFIX = 'moli:ctx-window:'
+const OVERRIDE_PREFIX = 'xuyu:ctx-window:'
 
 function overrideKey(provider: string, model: string): string {
   return `${OVERRIDE_PREFIX}${provider || 'any'}:${model || 'any'}`

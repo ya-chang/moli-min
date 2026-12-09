@@ -15,7 +15,7 @@ function reset(): void {
   root().removeAttribute('data-theme-plugin')
   root().className = ''
   root().removeAttribute('style')
-  document.getElementById('moli-plugin-font')?.remove()
+  document.getElementById('xuyu-plugin-font')?.remove()
   window.localStorage.clear()
 }
 
@@ -57,7 +57,7 @@ describe('applyPluginTheme', () => {
     applyPluginTheme('plugin:x', {
       font: { family: 'Sakura', dataUrl: 'data:font/woff2;base64,AAA' }
     })
-    expect(document.getElementById('moli-plugin-font')).not.toBeNull()
+    expect(document.getElementById('xuyu-plugin-font')).not.toBeNull()
     expect(root().style.getPropertyValue('--font-family')).toContain('Sakura')
     expect(root().style.getPropertyValue('--font-size-base')).toBe('17px')
   })
@@ -95,7 +95,7 @@ describe('首屏预应用', () => {
     // 模拟应用重启：DOM 与内联样式清空，只剩 localStorage
     reset()
     window.localStorage.setItem(
-      'moli-theme-cache-v1',
+      'xuyu-theme-cache-v1',
       JSON.stringify({
         themeId: 'plugin:com.you.sakura',
         colors: { 'bg-primary': '#101010' },
@@ -112,7 +112,7 @@ describe('首屏预应用', () => {
     applyPluginTheme('plugin:x', { colors: { 'bg-primary': '#000' } })
     // 覆盖成「上次退出时是内置暗色」的缓存
     window.localStorage.setItem(
-      'moli-theme-cache-v1',
+      'xuyu-theme-cache-v1',
       JSON.stringify({ themeId: 'dark', colors: {}, metrics: {}, plugin: false })
     )
     bootstrapThemeFromCache()

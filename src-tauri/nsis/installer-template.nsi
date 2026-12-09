@@ -395,6 +395,23 @@ Var InstalledDirCount
 Section Install
   SetOutPath $INSTDIR
 
+  ; ===== v1.2.0 品牌迁移：接管旧产品「Moli Min」（com.moli.min）=====
+  ; 1) 先移交旧数据目录到新 bundle id。必须在旧卸载器之前：旧卸载器静默运行时
+  ;    带 /DELETEAPPDATA 才删数据，这里不传，但先搬走是双保险。
+  ;    目标目录已存在则不覆盖，交给应用首启迁移（paths.rs）兜底。
+  ${If} ${FileExists} "$APPDATA\com.moli.min\*.*"
+  ${AndIfNot} ${FileExists} "$APPDATA\${BUNDLEID}\*.*"
+    Rename "$APPDATA\com.moli.min" "$APPDATA\${BUNDLEID}"
+  ${EndIf}
+
+  ; 2) 静默卸载旧产品（清旧程序目录/快捷方式/卸载注册表项）。
+  ;    不传 /DELETEAPPDATA；数据已在上一步搬走。失败不阻塞安装。
+  ReadRegStr $0 SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moli Min" "UninstallString"
+  ${If} $0 != ""
+    ExecWait '$0 /S' $1
+  ${EndIf}
+  ; ===== 品牌迁移段结束 =====
+
   !ifmacrodef NSIS_HOOK_PREINSTALL
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif

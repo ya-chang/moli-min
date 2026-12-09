@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.0] - 2026-12-09
+
+**絮语 Xuyu 一次性品牌迁移**（计划见 `docs/MIGRATION-PLAN.md`）：产品由 moli-min 更名为「絮语 Xuyu」，历史 Release 全部保留。升级用户数据无缝迁移（安装器移交 + 应用首启双保险），内置 updater 可从 1.1.x 直接升级。验证：107 rust 用例（含 3 个新增迁移用例，串行）、124 vitest、typecheck 干净、NSIS 签名构建通过。
+
+### Changed
+
+- **品牌**：`productName` `Moli Min` → `絮语 Xuyu`（安装包 `Xuyu-Setup-x.y.z.exe`）；窗口标题「絮语 Xuyu」；可执行文件 `moli-min-tauri.exe` → `xuyu.exe`；设置「关于」页、通知胶囊同步更名。
+- **identifier**：`com.moli.min` → `app.xuyu.desktop`。数据目录随之变更，双向迁移：NSIS 安装器在安装前把 `%APPDATA%\com.moli.min` 整体移交到新目录（目标已存在则不覆盖），应用首启 `paths::migrate_from_legacy` 兜底覆盖免安装升级路径，幂等标记防重复执行。
+- **插件包扩展名**：`.moli-plugin` → `.xuyu-plugin`（安装筛选、导出命名、拖放提示同步）；内部键名 `moli-theme-cache-v1` / `moli-plugin-font` / `moli:ctx-window:` 等一并更名（主题缓存会重建一次，无损）。
+- **仓库**：GitHub `ya-chang/moli-min` → `ya-chang/xuyu`（旧链接自动重定向）；updater 端点与 `latest.json` 下载地址改用新仓库。
+- **NSIS 安装器**：新增旧产品「Moli Min」接管段——先移交数据目录，再静默卸载旧版（不带 /DELETEAPPDATA），避免产品更名后旧安装成孤儿。
+
+### Fixed
+
+- 插件最低版本提示文案「插件需要 Moli …」→「插件需要 絮语 Xuyu …」。
+
 ## [1.1.4] - 2026-12-09
 
 De-WeChat branding prep (ahead of the v1.2.0 rename to 絮语 Xuyu) plus the plugin-marketplace loop. Verified with 104 rust tests (`--test-threads=1`), 124 vitest tests (24 files), clean typecheck and release build.

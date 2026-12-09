@@ -23,7 +23,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $repo
 
 $version = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
-Write-Output "== moli-min $version 开始打包 =="
+Write-Output "== xuyu $version 开始打包 =="
 
 $env:CARGO_TARGET_DIR = $TargetDir
 $env:PATH = "C:\Users\admin\.cargo\bin;$repo\src-tauri\.cargo\toolchain\bin;$env:PATH"
@@ -39,8 +39,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $bundleDir = Join-Path $TargetDir 'x86_64-pc-windows-gnu\release\bundle\nsis'
-# Tauri 产物名是 "<productName>_<version>_x64-setup.exe"（productName = "Moli Min"），
-# 归档统一改名成 Moli-Setup-<version>.exe，latest.json 里的 url 也按这个文件名生成。
+# Tauri 产物名是 "<productName>_<version>_x64-setup.exe"（productName = "絮语 Xuyu"），
+# 归档统一改名成 Xuyu-Setup-<version>.exe，latest.json 里的 url 也按这个文件名生成。
 $bundleExe = Get-ChildItem -LiteralPath $bundleDir -Filter "*_$version`_x64-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 $bundleSig = if ($bundleExe) { Get-Item -LiteralPath "$($bundleExe.FullName).sig" -ErrorAction SilentlyContinue } else { $null }
 if (-not $bundleExe -or -not $bundleSig) {
@@ -48,8 +48,8 @@ if (-not $bundleExe -or -not $bundleSig) {
     exit 1
 }
 
-$archiveExe = Join-Path $ArchiveDir "Moli-Setup-$version.exe"
-$archiveSig = Join-Path $ArchiveDir "Moli-Setup-$version.exe.sig"
+$archiveExe = Join-Path $ArchiveDir "Xuyu-Setup-$version.exe"
+$archiveSig = Join-Path $ArchiveDir "Xuyu-Setup-$version.exe.sig"
 
 # 归档：先复制产物，确认落盘后再清缓存
 if (-not (Test-Path -LiteralPath $ArchiveDir)) { New-Item -ItemType Directory -Path $ArchiveDir | Out-Null }
@@ -60,7 +60,7 @@ Write-Output ("归档：{0}（{1:N1} MB，SHA256 {2}）" -f $archived.FullName, 
     (Get-FileHash -LiteralPath $archived.FullName -Algorithm SHA256).Hash)
 
 # latest.json 的 url 指向 GitHub Release 资产，BaseURL 必须带版本号
-$releaseBaseUrl = "https://github.com/ya-chang/moli-min/releases/download/v$version"
+$releaseBaseUrl = "https://github.com/ya-chang/xuyu/releases/download/v$version"
 & node scripts/make-latest-json.js src-tauri/tauri.conf.json $ArchiveDir $version $releaseBaseUrl
 if ($LASTEXITCODE -ne 0) { Write-Output 'latest.json 刷新失败'; exit $LASTEXITCODE }
 Copy-Item -LiteralPath (Join-Path $ArchiveDir 'latest.json') -Destination (Join-Path $repo 'latest.json') -Force

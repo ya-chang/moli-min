@@ -39,7 +39,7 @@ pub async fn test_notification(app: AppHandle, params: Value) -> Result<bool, St
     let character_name = params
         .get("characterName")
         .and_then(Value::as_str)
-        .unwrap_or("Moli");
+        .unwrap_or("絮语");
     let content = params
         .get("content")
         .and_then(Value::as_str)

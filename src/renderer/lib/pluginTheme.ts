@@ -49,8 +49,8 @@ const CSS_VAR: Record<string, string> = {}
 for (const key of THEME_COLOR_KEYS) CSS_VAR[key] = `--${key}`
 for (const key of THEME_METRIC_KEYS) CSS_VAR[key] = `--${key}`
 
-const PLUGIN_FONT_ID = 'moli-plugin-font'
-const CACHE_KEY = 'moli-theme-cache-v1'
+const PLUGIN_FONT_ID = 'xuyu-plugin-font'
+const CACHE_KEY = 'xuyu-theme-cache-v1'
 const BUBBLE_VARS = [
   '--bubble-self-image',
   '--bubble-self-slice',

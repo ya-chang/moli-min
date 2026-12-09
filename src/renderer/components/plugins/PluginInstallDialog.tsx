@@ -46,7 +46,7 @@ export function PluginInstallDialog({ onClose, onInstalled }: PluginInstallDialo
 
         <div className="plugin-dialog__body">
           <div className="plugin-dialog__drop">
-            把 <code>.moli-plugin</code> 文件直接拖进这个页面也可以安装
+            把 <code>.xuyu-plugin</code> 文件直接拖进这个页面也可以安装
           </div>
 
           <div className="plugin-dialog__row">
@@ -57,7 +57,7 @@ export function PluginInstallDialog({ onClose, onInstalled }: PluginInstallDialo
             >
               选择本地文件…
             </button>
-            <span className="plugin-dialog__hint">支持 .moli-plugin / .zip</span>
+            <span className="plugin-dialog__hint">支持 .xuyu-plugin / .zip</span>
           </div>
 
           <div className="plugin-dialog__divider">或从链接安装</div>
@@ -68,7 +68,7 @@ export function PluginInstallDialog({ onClose, onInstalled }: PluginInstallDialo
               type="text"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://.../sakura.moli-plugin"
+              placeholder="https://.../sakura.xuyu-plugin"
               spellCheck={false}
             />
             <button

@@ -118,7 +118,7 @@ describe('pluginStore 安装与卸载', () => {
       return null
     })
     const file = {
-      name: 'pack.moli-plugin',
+      name: 'pack.xuyu-plugin',
       arrayBuffer: async () => new Uint8Array([80, 75, 3, 4]).buffer
     } as unknown as File
     const info = await usePluginStore.getState().installFile(file)

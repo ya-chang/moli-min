@@ -11,8 +11,8 @@ const version = process.argv[4]
 const baseUrl = process.argv[5] || '__BASE_URL__'
 
 const conf = JSON.parse(fs.readFileSync(confPath, 'utf8'))
-const bundleName = `Moli Min_${version}_x64-setup.exe`
-const sigPath = path.join(deskDir, `Moli-Setup-${version}.exe.sig`)
+const bundleName = `絮语 Xuyu_${version}_x64-setup.exe`
+const sigPath = path.join(deskDir, `Xuyu-Setup-${version}.exe.sig`)
 
 if (!fs.existsSync(sigPath)) {
   console.error('找不到签名文件：' + sigPath)
@@ -20,11 +20,11 @@ if (!fs.existsSync(sigPath)) {
 }
 
 const signature = fs.readFileSync(sigPath, 'utf8').trim()
-const fileName = `Moli-Setup-${version}.exe`
+const fileName = `Xuyu-Setup-${version}.exe`
 
 const latest = {
   version,
-  notes: `Moli Min ${version} 更新`,
+  notes: `絮语 Xuyu ${version} 更新`,
   pub_date: new Date().toISOString(),
   platforms: {
     'windows-x86_64': {

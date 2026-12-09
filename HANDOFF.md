@@ -1,14 +1,13 @@
-# HANDOFF：moli-min 交接状态
+# HANDOFF：絮语 Xuyu（原 moli-min）交接状态
 
 > 这是给"新对话"的入口文件。**状态以 `git log` 和实际运行为准**，本文件只是指路，不是权威。
 > 每次收工前更新本文件的「当前状态」和「下一步」，不要改任务书（PROMPT-*）。
 
 ## 当前状态
 
-- 版本：**1.1.4**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
-- HEAD：`f5f402a`（去微信化 + 插件市场默认源/更新提示）；1.1.4 打包发布进行中
-- 1.1.3 已发布 GitHub Release；1.1.4 内容 = 插件市场默认源 + 更新提示 + 去微信化 + CHANGELOG/README/跨平台笔记补账
-- 下一个发版按共识是 **v1.2.0**（改名「絮语 Xuyu」一次性迁移，目标 2027-01 中旬）
+- 版本：**1.2.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
+- **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
+- 打包发布 1.2.0 进行中（`Xuyu-Setup-1.2.0.exe`）；GitHub Release v1.2.0 + 演示物料（`docs/DEMO-SCRIPT.md`）同批交付。
 
 ## 已经做完的（1.1.x）
 

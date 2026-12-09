@@ -1,11 +1,11 @@
 {
-  "version": "1.1.4",
-  "notes": "Moli Min 1.1.4 更新",
-  "pub_date": "2026-12-09T03:45:57.307Z",
+  "version": "1.2.0",
+  "notes": "絮语 Xuyu 1.2.0 更新",
+  "pub_date": "2026-12-09T04:36:23.638Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOFRRNEJUZXJrT3dMVjNLMXBYYkVVYzR6K3pDdXNlUk9rM3pQWk11Rlk1czI5UkJ6YlNoT0w4emYxY0ExK0UxZHVBekFFdWl0YkFSbTg0RFR0RmVDU1FLd1NHeFdKbEFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2Nzg3OTU2CWZpbGU6TW9saSBNaW5fMS4xLjRfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMS40CjcxbkxBSVM1UU52ZlZyeXNmaDlQT1JmMVpiM0hwTndsVWtYMFI5MCtxbE84Z2NTcXBBQ0tUTTZ0WEdKcVcvaXZicmlWTUJ0cGNyYnN4cDhzMFNWQkF3PT0K",
-      "url": "https://github.com/ya-chang/moli-min/releases/download/v1.1.4/Moli-Setup-1.1.4.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTOFRRNEJUZXJrTzVHZEl1UlVHTHY1eGEzanh2VFVNQ3hYbExNbUU5aFp4SDB3VU9WLytRNkUvc0Z0Z3dMVmRzc3QyTmgyK0ZQVWtWMkpiemFQM0o2UG5WODZEU0paTHdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzkwOTgyCWZpbGU657Wu6K+tIFh1eXVfMS4yLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMi4wCnRFa1NFQzA0ZklqWHhUS1B3RE41L2krdjlWVWxRa1NrcnM0RlBlclA4OWFHMWluR3hNL2c3M3BZSTgwRUROZDlyUU9pcHVFMndNYkNlRmJXYTVtdUJ3PT0K",
+      "url": "https://github.com/ya-chang/xuyu/releases/download/v1.2.0/Xuyu-Setup-1.2.0.exe"
     }
   }
 }

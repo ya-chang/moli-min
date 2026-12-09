@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Moli Min",
-  "version": "1.1.4",
-  "identifier": "com.moli.min",
+  "productName": "絮语 Xuyu",
+  "version": "1.2.0",
+  "identifier": "app.xuyu.desktop",
   "build": {
     "beforeDevCommand": "npm run dev:vite",
     "devUrl": "http://localhost:5173",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Moli",
+        "title": "絮语 Xuyu",
         "width": 1200,
         "height": 800,
         "minWidth": 900,
@@ -28,8 +28,8 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$APPDATA/com.moli.min/plugins/**",
-          "$APPDATA/com.moli.min/assets/**"
+          "$APPDATA/app.xuyu.desktop/plugins/**",
+          "$APPDATA/app.xuyu.desktop/assets/**"
         ]
       }
     }
@@ -66,7 +66,7 @@
       "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNCRTRFQTREMDEwRTREQkMKUldTOFRRNEJUZXJrTzVIQ1FFQ3hNeFJEN1VzQ0NYVXoxMjlQVjhoVzhVNGRGbUo1enJyaHRuWE8K",
       "endpoints": [
-        "https://raw.githubusercontent.com/ya-chang/moli-min/main/latest.json"
+        "https://raw.githubusercontent.com/ya-chang/xuyu/main/latest.json"
       ],
       "windows": {
         "installMode": "passive"

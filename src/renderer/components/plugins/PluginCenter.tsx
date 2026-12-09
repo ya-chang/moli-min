@@ -420,7 +420,7 @@ export function PluginCenter(): React.JSX.Element {
 
       {dragActive && (
         <div className="plugin-center__dropzone">
-          <div className="plugin-center__dropzone-text">松手即安装 .moli-plugin</div>
+          <div className="plugin-center__dropzone-text">松手即安装 .xuyu-plugin</div>
         </div>
       )}
 

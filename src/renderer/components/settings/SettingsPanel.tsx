@@ -422,7 +422,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
           </div>
 
           <div className="settings-section settings-about">
-            <h4>关于 Moli Min</h4>
+            <h4>关于 絮语 Xuyu</h4>
             <div className="settings-about__info">
               <div className="settings-about__item">
                 <span className="settings-about__label">版本</span>
@@ -434,7 +434,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
               </div>
               <div className="settings-about__item">
                 <span className="settings-about__label">项目地址</span>
-                <span className="settings-about__value">github.com/ya-chang/moli-min</span>
+                <span className="settings-about__value">github.com/ya-chang/xuyu</span>
               </div>
             </div>
             <p className="settings-about__desc">对话由你配置的模型服务直接生成，消息只在本机保存。</p>

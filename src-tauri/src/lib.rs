@@ -72,5 +72,5 @@ pub fn run() {
             commands::plugin::provider_probe
         ])
         .run(tauri::generate_context!())
-        .expect("Moli Tauri 应用启动失败");
+        .expect("絮语 Xuyu 应用启动失败");
 }
