@@ -12,6 +12,7 @@ import { useChatBgStore } from '../../stores/chatBgStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
+import { pickPatReply } from '../../lib/patEgg'
 import { EmptyChatIcon, WaveIcon } from '../icons/Icons'
 import './ChatWindow.css'
 
@@ -190,6 +191,21 @@ export function ChatWindow(): React.JSX.Element {
 
     const { updateLastMessage } = useChatListStore.getState()
     updateLastMessage(charId, `你碰了碰${targetName}的${finalSuffix}`)
+
+    // 彩蛋：对方有机会「碰回来」，小概率掉落彩蛋（纯本地，不走模型，断网可演）
+    const reply = pickPatReply(Math.random(), targetName, finalSuffix)
+    if (reply.kind === 'pat') {
+      addMessage({
+        role: 'system',
+        content: reply.text,
+        type: 'pat',
+        metadata: { from: targetName, to: '你', suffix: reply.suffix }
+      })
+      updateLastMessage(charId, reply.text)
+    } else if (reply.kind === 'egg') {
+      addMessage({ role: 'assistant', content: reply.text, type: 'text' })
+      updateLastMessage(charId, reply.text)
+    }
   }, [currentSession?.name, patSuffix])
 
   const handlePatSuffixChange = useCallback((suffix: string): void => {

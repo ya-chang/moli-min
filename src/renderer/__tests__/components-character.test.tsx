@@ -20,13 +20,20 @@ beforeEach(() => {
 })
 
 function mockList(characters: Array<Record<string, unknown>>, activeId: string | null): void {
-  invoke.mockImplementation(async (channel: string) => {
+  invoke.mockImplementation(async (channel: string, args?: Record<string, unknown>) => {
     if (channel === 'character:list') return characters
     if (channel === 'character:active') {
       return characters.find((item) => item.id === activeId) ?? null
     }
     if (channel === 'character:create') return { id: 'new-id', name: '新角色' }
     if (channel === 'character:delete' || channel === 'character:switch') return true
+    if (channel === 'character:share-export') {
+      const fileName = (args?.params as { fileName?: string } | undefined)?.fileName ?? '角色'
+      return { path: `C:\\share\\${fileName}.xuyu-share` }
+    }
+    if (channel === 'character:share-import') {
+      return { id: 'imported-id', name: '导入角色', promptPackCount: 2 }
+    }
     return null
   })
 }
@@ -108,5 +115,30 @@ describe('CharacterSelector', () => {
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith('character:delete', { id: 'a' })
     })
+  })
+
+  it('卡片分享按钮调用 character:share-export 并带 id/fileName', async () => {
+    mockList([{ id: 'a', name: '小薇', avatar: '🌸' }], null)
+    render(<CharacterSelector />)
+    fireEvent.click(await screen.findByLabelText('分享 小薇'))
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith('character:share-export', {
+        id: 'a',
+        fileName: '小薇'
+      })
+    })
+    expect(await screen.findByText('「小薇」的分享包已导出')).toBeTruthy()
+  })
+
+  it('导入分享包按钮调用 character:share-import 并刷新列表', async () => {
+    mockList([{ id: 'a', name: '小薇', avatar: '🌸' }], null)
+    render(<CharacterSelector />)
+    fireEvent.click(await screen.findByTitle('导入角色分享包（.xuyu-share）'))
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith('character:share-import')
+    })
+    expect(await screen.findByText('已导入「导入角色」，含 2 个提示词包')).toBeTruthy()
+    // 导入后重新拉取列表
+    expect(invoke.mock.calls.filter(([channel]) => channel === 'character:list').length).toBeGreaterThanOrEqual(2)
   })
 })

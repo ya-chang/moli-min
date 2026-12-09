@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.0] - 2026-12-09
+
+分享包 + 碰一碰彩蛋：角色一键导出 `.xuyu-share` 分享包（人设+头像+提示词包，绝不外带服务商配置与密钥），双击头像「碰一碰」对方会碰回来、小概率掉稀有彩蛋。随版本附带插件市场源切换到 GitHub Pages（raw 兜底）。验证：112 rust 用例（串行，含 5 个新增分享包校验用例）、138 vitest（26 文件）、typecheck 干净、NSIS 签名构建通过。
+
+### Added
+
+- **角色分享包（.xuyu-share）**：角色卡「分享」一键打包导出人设 + 头像 + 提示词包内容（zip = share.json）；角色管理页「导入分享包」还原为新角色（提示词包还原为可编辑本地包、图片头像自动落盘）。安全红线：分享包字段白名单，provider / model / baseUrl / apiKey 绝不进包；导入侧同样只认白名单字段，zip-slip、超限、非法头像 mime 一律拒收。
+- **碰一碰彩蛋**：双击对方头像「碰一碰」后对方有机会「碰回来」（碰一碰消息），约 10% 掉稀有彩蛋回复；纯本地模板不走模型，断网可演。彩蛋掷点抽成纯函数 `lib/patEgg.ts`，可测可控。
+
+### Changed
+
+- **插件市场源**：默认 registry 从 raw.githubusercontent 切换到 GitHub Pages（`ya-chang.github.io/xuyu-plugins/registry.json`），拉取失败自动回退 raw 地址（自定义源不回退），解决 raw 拉取不稳定问题。
+- DEMO-SCRIPT 演示动线同步分享包与彩蛋环节。
+
 ## [1.3.0] - 2026-12-09
 
 市场体验升级：搜索筛选、批量更新、主题装前预览。配套 xuyu-plugins 仓库新增单插件校验 CLI（`validate-plugin.ps1`）、开发指南（`docs/DEVELOPING.md`）与 2 个新官方示例插件（星空主题 / 元气打气），registry 为主题条目内嵌预览色板。验证：107 rust 用例（串行）、128 vitest、typecheck 干净、NSIS 签名构建通过。

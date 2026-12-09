@@ -209,6 +209,47 @@
 .char-selector__card:hover .char-selector__delete { opacity: 1; }
 .char-selector__delete:hover { background: var(--unread-badge); color: #fff; }
 
+/* 分享按钮：挨着删除按钮，hover 卡片时出现 */
+.char-selector__share {
+  position: absolute;
+  top: 6px;
+  right: 32px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.char-selector__card:hover .char-selector__share { opacity: 1; }
+.char-selector__share:hover { background: var(--primary-color); color: #fff; }
+
+/* 导入分享包按钮：头部「新建」旁的次级按钮 */
+.char-selector__import {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.char-selector__import:hover {
+  background: var(--bg-secondary);
+  border-color: var(--primary-color);
+}
+
 /* 遮罩与对话框 */
 .char-selector__overlay {
   position: fixed;

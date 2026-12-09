@@ -34,6 +34,9 @@ pub fn run() {
             commands::character::character_switch,
             commands::character::character_update,
             commands::character::character_delete,
+            // 1.4.0：角色分享包（.xuyu-share）
+            commands::character::character_share_export,
+            commands::character::character_share_import,
             commands::settings::settings_get,
             commands::settings::settings_update,
             commands::settings::user_load_profile,

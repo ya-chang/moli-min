@@ -68,6 +68,14 @@ fn find_avatar(id: &str) -> Option<(String, String)> {
     None
 }
 
+/// 角色分享包导出用：把头像文件读回 dataUrl；没有头像文件时返回 None。
+pub(crate) fn avatar_data_url(id: &str) -> Option<String> {
+    let (ext, path) = find_avatar(id)?;
+    let bytes = fs::read(Path::new(&path)).ok()?;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    Some(format!("data:{};base64,{}", mime_for_ext(&ext), encoded))
+}
+
 #[tauri::command]
 pub async fn avatar_save(params: Value) -> Result<Value, String> {
     let id = params

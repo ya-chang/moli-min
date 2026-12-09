@@ -21,6 +21,7 @@ import {
 import {
   SparklesIcon,
   CloseIcon,
+  FileIcon,
   WarningIcon,
   UserPlaceholderIcon,
 } from '../icons/Icons'
@@ -205,6 +206,40 @@ export function CharacterSelector(): React.JSX.Element {
     await load()
   }
 
+  const handleImportShare = async (): Promise<void> => {
+    try {
+      const result = await window.electronAPI?.invoke('character:share-import') as
+        { id?: string; name?: string; promptPackCount?: number } | null
+      if (result?.id) {
+        invalidateCharacterConfigCache()
+        const packs = result.promptPackCount ?? 0
+        setNotice(`已导入「${result.name ?? '角色'}」${packs > 0 ? `，含 ${packs} 个提示词包` : ''}`)
+        await load()
+      } else {
+        setNotice('已取消导入')
+      }
+    } catch (error) {
+      // 后端「已取消导入 / 分享包不合法」等错误以 reject 返回
+      const message = error instanceof Error ? error.message : String(error)
+      console.warn('[CharacterSelector] share import failed:', error)
+      setNotice(message.includes('取消') ? '已取消导入' : `导入失败：${message.slice(0, 60)}`)
+    }
+  }
+
+  const handleExportShare = async (char: CharacterConfig): Promise<void> => {
+    try {
+      const result = await window.electronAPI?.invoke('character:share-export', {
+        id: char.id,
+        fileName: char.name
+      }) as { path?: string } | null
+      setNotice(result?.path ? `「${char.name}」的分享包已导出` : '已取消导出')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.warn('[CharacterSelector] share export failed:', error)
+      setNotice(message.includes('取消') ? '已取消导出' : `导出失败：${message.slice(0, 60)}`)
+    }
+  }
+
   return (
     <div className="char-selector">
       <div className="char-selector__header">
@@ -215,6 +250,13 @@ export function CharacterSelector(): React.JSX.Element {
             <div className="char-selector__title-sub">共 {characters.length} 个角色</div>
           </div>
         </div>
+        <button
+          className="char-selector__import"
+          onClick={() => void handleImportShare()}
+          title="导入角色分享包（.xuyu-share）"
+        >
+          导入分享包
+        </button>
         <button className="char-selector__add" onClick={() => setShowCreate(true)} title="新建角色">
           <span className="char-selector__add-plus">+</span> 新建
         </button>
@@ -272,6 +314,17 @@ export function CharacterSelector(): React.JSX.Element {
                   {PROVIDER_LABELS[char.provider ?? ''] ?? char.provider ?? '默认'} · {char.model ?? '默认模型'}
                 </div>
               </div>
+              <button
+                className="char-selector__share"
+                title={`导出「${char.name}」分享包`}
+                aria-label={`分享 ${char.name}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void handleExportShare(char)
+                }}
+              >
+                <FileIcon size={12} />
+              </button>
               <button
                 className="char-selector__delete"
                 title={`删除「${char.name}」`}

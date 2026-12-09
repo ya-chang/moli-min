@@ -25,6 +25,9 @@ const ARG_NAMES: Record<string, string[]> = {
   'character:switch': ['params'],
   'character:update': ['params'],
   'character:delete': ['params'],
+  // 1.4.0 角色分享包
+  'character:share-export': ['params'],
+  'character:share-import': [],
   'settings:get': [],
   'settings:update': ['updates'],
   'user:loadProfile': [],
