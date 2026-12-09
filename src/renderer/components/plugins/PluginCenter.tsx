@@ -9,7 +9,9 @@ import { PluginInstallDialog } from './PluginInstallDialog'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
 
-const DEFAULT_REGISTRY_URL = 'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json'
+// 市场源：GitHub Pages 部署（CDN 边缘加速），raw.githubusercontent 兜底
+const DEFAULT_REGISTRY_URL = 'https://ya-chang.github.io/xuyu-plugins/registry.json'
+const FALLBACK_REGISTRY_URL = 'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json'
 
 interface RegistryEntry {
   id: string
@@ -115,7 +117,13 @@ export function PluginCenter(): React.JSX.Element {
       const value = await window.electronAPI?.invoke('plugin:registry', { url })
       setRegistryEntries(parseRegistry(value))
     } catch {
-      /* 更新提示只是锦上添花，拉不到就当没有 */
+      // 主源失败自动切 raw 兜底，拉不到就当没有
+      try {
+        const value = await window.electronAPI?.invoke('plugin:registry', { url: FALLBACK_REGISTRY_URL })
+        setRegistryEntries(parseRegistry(value))
+      } catch {
+        /* 更新提示只是锦上添花 */
+      }
     }
   }
 
@@ -155,10 +163,18 @@ export function PluginCenter(): React.JSX.Element {
     if (marketBusy) return
     setMarketBusy(true)
     setMarketError('')
+    const url = registryUrl.trim()
     try {
-      const value = await window.electronAPI?.invoke('plugin:registry', { url: registryUrl.trim() })
+      let value
+      try {
+        value = await window.electronAPI?.invoke('plugin:registry', { url })
+      } catch (err) {
+        // 主源失败自动切 raw 兜底；用户自定义地址不兜底，直接报错
+        if (url !== DEFAULT_REGISTRY_URL) throw err
+        value = await window.electronAPI?.invoke('plugin:registry', { url: FALLBACK_REGISTRY_URL })
+      }
       setRegistryEntries(parseRegistry(value))
-      void window.electronAPI?.invoke('settings:update', { registryUrl: registryUrl.trim() }).catch(() => {})
+      void window.electronAPI?.invoke('settings:update', { registryUrl: url }).catch(() => {})
     } catch (err) {
       setMarketEntriesError(err)
     } finally {

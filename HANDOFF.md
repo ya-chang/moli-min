@@ -28,7 +28,7 @@
 
 > 共识：定位「絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用」，四支柱=高度自定义/轻量化/本地数据/插件市场；moli-upstream 冻结归档；1 月中旬前不做移动端。逐项落地中：
 
-- ✅ ①默认市场源：`PluginCenter.tsx` DEFAULT_REGISTRY_URL → `https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json`（社区仓库 `ya-chang/xuyu-plugins`，含 4 示例插件 + manifest 规范 + 校验 CLI + 开发指南 + registry 构建脚本 + CI）
+- ✅ ①默认市场源：`PluginCenter.tsx` DEFAULT_REGISTRY_URL → `https://ya-chang.github.io/xuyu-plugins/registry.json`（GitHub Pages 部署，raw.githubusercontent 自动兜底；社区仓库 `ya-chang/xuyu-plugins`，含 4 示例插件 + manifest 规范 + 校验 CLI + 开发指南 + registry 构建脚本 + CI）
 - ✅ ②插件版本更新提示：`checkUpdates()` 打开即后台静默拉 registry；已装卡片有新版本显示「更新」按钮；市场卡按钮三态 安装/更新/重新安装 + 角标
 - ✅ ③去微信化（v1.2.0 改名的前置）：
   - 「拍一拍」→「碰一碰」（UI 文案/后缀键名之外的全部展示与生成文案；`intent.rs` 的 `pat_target` 兼容旧「拍了拍」写法，历史数据不丢）
