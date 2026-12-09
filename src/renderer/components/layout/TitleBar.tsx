@@ -189,7 +189,7 @@ export function TitleBar({
                   修改对象头像
                 </div>
                 <div className="titlebar__dropdown-item" onClick={handleEditPatSuffix}>
-                  修改拍一拍后缀
+                  修改碰一碰后缀
                 </div>
                 <div className="titlebar__dropdown-divider" />
                 <div className="titlebar__dropdown-item" onClick={() => { setShowMenu(false); handleExport('txt') }}>

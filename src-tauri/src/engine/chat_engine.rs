@@ -18,7 +18,7 @@ use crate::engine::stubs::{
 };
 use crate::store::models;
 
-const DEFAULT_PERSONA: &str = "你是一个温柔体贴的恋人，说话自然亲切，像真人微信聊天一样。可以用表情、语气词、叠字。回复不要太长，像真人打字一样。【重要】绝对不要重复自己说过的话，每句话只说一遍。不要出现两段一模一样的内容，也不要换几个字再说一遍同样的意思。如果你发现自己要重复前面说过的话，请换一个新话题或新角度。";
+const DEFAULT_PERSONA: &str = "你是一个温柔体贴的恋人，说话自然亲切，像真人聊天一样。可以用表情、语气词、叠字。回复不要太长，像真人打字一样。【重要】绝对不要重复自己说过的话，每句话只说一遍。不要出现两段一模一样的内容，也不要换几个字再说一遍同样的意思。如果你发现自己要重复前面说过的话，请换一个新话题或新角度。";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -291,7 +291,7 @@ impl ChatEngine {
                 .get("role")
                 .and_then(Value::as_str)
                 .unwrap_or("user");
-            // 前端会把「拍了拍」「表情」「红包」等系统事件一并写进历史。
+            // 前端会把「碰一碰」「表情」「红包」等系统事件一并写进历史。
             // 原样透传 system 角色会夹在对话中间，部分 OpenAI 兼容商家直接 400；
             // 这里统一折算成 user（这些都是用户侧动作），并丢掉空内容。
             let role = match raw_role {
@@ -360,7 +360,7 @@ impl ChatEngine {
     ) -> Result<String, String> {
         let id = params.message_id.clone();
 
-        // 1. 规则分析：拍一拍 / 意图预判，调用行保留
+        // 1. 规则分析：碰一碰 / 意图预判，调用行保留
         if let Some(target) = intent::pat_target(&params.content) {
             let response = intent::pat_reply(&target);
             let chunks = splitter::split(&response);

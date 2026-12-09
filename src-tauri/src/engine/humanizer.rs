@@ -185,7 +185,7 @@ fn char_similarity(a: &str, b: &str) -> f64 {
     (2 * intersection) as f64 / (short.len() + long.len()) as f64
 }
 
-/// 真人微信聊天：按句号/感叹号/问号拆分后每 1-2 句合并为一条。
+/// 真人聊天：按句号/感叹号/问号拆分后每 1-2 句合并为一条。
 pub fn split_message(message: &str) -> Vec<String> {
     if message.chars().count() < 15 {
         return vec![message.to_string()];

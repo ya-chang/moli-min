@@ -235,7 +235,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   }
 
   const themeItems = [
-    { id: 'default', label: '默认绿', color: '#07C160' },
+    { id: 'default', label: '絮蓝', color: '#5B6CE8' },
     { id: 'dark', label: '暗色', color: '#1A1A1A' },
     { id: 'pink', label: '粉色', color: '#FF6B9D' },
     ...plugins

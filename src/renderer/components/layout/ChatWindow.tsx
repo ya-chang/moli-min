@@ -125,7 +125,7 @@ export function ChatWindow(): React.JSX.Element {
     }
   }, [messages, isLoading, isAutoScroll])
 
-  // 切换角色：清掉上一段会话的临时 UI 状态并回读该角色的背景/头像/拍一拍后缀
+  // 切换角色：清掉上一段会话的临时 UI 状态并回读该角色的背景/头像/碰一碰后缀
   useEffect(() => {
     // 快速 A→B 连切时，A 的 kvGet 可能晚于 B 返回并覆盖 B 的头像/后缀
     let cancelled = false
@@ -183,13 +183,13 @@ export function ChatWindow(): React.JSX.Element {
 
     addMessage({
       role: 'system',
-      content: `你拍了拍${targetName}的${finalSuffix}`,
+      content: `你碰了碰${targetName}的${finalSuffix}`,
       type: 'pat',
       metadata: { from: '我', to: targetName, suffix: finalSuffix }
     })
 
     const { updateLastMessage } = useChatListStore.getState()
-    updateLastMessage(charId, `你拍了拍${targetName}的${finalSuffix}`)
+    updateLastMessage(charId, `你碰了碰${targetName}的${finalSuffix}`)
   }, [currentSession?.name, patSuffix])
 
   const handlePatSuffixChange = useCallback((suffix: string): void => {

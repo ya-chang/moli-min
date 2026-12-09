@@ -2,7 +2,7 @@
 //
 // 为什么必须压缩：kv.json 是「整文件读-改-写」，头像和自定义聊天背景都塞在 kv 里。
 // 一张手机原图（3~8MB）转成 base64 会把 kv.json 撑到 10MB+，
-// 之后每次 kv:get（切角色要读头像、拍一拍后缀、聊天背景）都要解析整个文件。
+// 之后每次 kv:get（切角色要读头像、碰一碰后缀、聊天背景）都要解析整个文件。
 
 export const AVATAR_MAX_INPUT_BYTES = 8 * 1024 * 1024
 export const BACKGROUND_MAX_INPUT_BYTES = 16 * 1024 * 1024

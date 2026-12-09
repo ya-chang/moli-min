@@ -5,10 +5,10 @@
 
 ## 当前状态
 
-- 版本：**1.1.2**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` 三处）
-- HEAD：`fae93bd Release v1.1.2: fix IPC params bridge, token/context UI, unified character form`
-- 工作区：**有未提交改动**（本轮代码优化，见「已经做完的」末尾；另 `HANDOFF.md` 本身仍是 untracked）
-- 上一个大版本 1.0.9 已发布到 GitHub Release，1.1.x 的发布状态需现场核实（`latest.json` 指向哪个版本）
+- 版本：**1.1.3**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
+- HEAD：`9c09d75 Release v1.1.3: unify token/context display, conditional auth header, export filter`（GitHub Release v1.1.3 已发布，含 `Moli-Setup-1.1.3.exe` + `.sig`）
+- 工作区：**有未提交改动** = 共识清单执行进度（①默认市场源 ②插件版本更新提示 ③去微信化），见下节
+- 下一个发版按共识是 **v1.2.0**（改名「絮语 Xuyu」一次性迁移，目标 2027-01 中旬）
 
 ## 已经做完的（1.1.x）
 
@@ -22,11 +22,23 @@
 - 提示词变量：`lib/promptVars.ts`、`lib/promptAssembly.ts`
 - 测试：`plugin-center` / `plugin-prompt` / `plugin-store` / `plugin-theme`
 
-## 本轮优化（未提交）
+## 共识清单执行进度（未提交）
+
+> 共识：定位「絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用」，四支柱=高度自定义/轻量化/本地数据/插件市场；moli-upstream 冻结归档；1 月中旬前不做移动端。逐项落地中：
+
+- ✅ ①默认市场源：`PluginCenter.tsx` DEFAULT_REGISTRY_URL → `https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/registry.json`（社区仓库 `ya-chang/xuyu-plugins`，含 2 示例插件 + manifest 规范 + registry 构建脚本 + CI）
+- ✅ ②插件版本更新提示：`checkUpdates()` 打开即后台静默拉 registry；已装卡片有新版本显示「更新」按钮；市场卡按钮三态 安装/更新/重新安装 + 角标
+- ✅ ③去微信化（v1.2.0 改名的前置）：
+  - 「拍一拍」→「碰一碰」（UI 文案/后缀键名之外的全部展示与生成文案；`intent.rs` 的 `pat_target` 兼容旧「拍了拍」写法，历史数据不丢）
+  - 「微信」字样全清（`APP_NAME`→「絮语」、persona 文案、CSS/TS 注释）；`data/characters/` 用户数据不动
+  - 主色弃 `#07C160` → 絮语蓝紫 `#5B6CE8`（hover `#4A5AD4`；暗色 `#6C7BF0`；气泡 `#D8DFFB`/暗 `#414D9E`；链接蓝 `#4A6FE3`；在线点 `#34C759`），全部组件 CSS 回退值同步；主题预设「默认绿」→「絮蓝」
+  - 红包默认祝福「恭喜发财」→「一点小心意」（红包功能保留，视觉本就是通用礼物卡）
+- 验证：`tsc --noEmit` ✅、`npx vitest run` 24 文件/124 用例 ✅、`cargo test -- --test-threads=1` 全绿 ✅
+
+## 已完成的 1.1.3 优化（已提交 9c09d75）
 
 - 前端：`tokenUsage.formatTokensExact` 修复「114 / 128k」单位不一致 → 现显示 `≈114 / 128,000`（带千分位）；`InputArea` 历史 token 改用 `useMemo`，清掉无用 `void characterId` 与 `.catch` 缩进
-- 后端：`router.rs` 空 apiKey 时不再发 `Authorization: Bearer ` 空头（与 provider probe/models 一致）；`chat.rs` 导出过滤拍一拍/表情/红包，不再导出 `[emoji:xxx]` 占位
-- 验证：`npm run typecheck` ✅、`npx vitest run` 122 通过 ✅、`cargo test` 104 通过 ✅（构建后已清 cargo 缓存）
+- 后端：`router.rs` 空 apiKey 时不再发 `Authorization: Bearer ` 空头（与 provider probe/models 一致）；`chat.rs` 导出过滤碰一碰/表情/红包，不再导出 `[emoji:xxx]` 占位
 
 ## 已知欠账
 
@@ -36,10 +48,9 @@
 
 ## 下一步候选（按性价比）
 
-1. 补 CHANGELOG 1.1.x + 重跑基线（半小时，先把账对上）
-2. 写一个示例插件包（主题 + 提示词各一个）放进仓库，给别人当模板，也是答辩演示素材
-3. `registry.json` 填真实条目，验证市场页能拉到
-4. 插件包版本更新提示（"有新版本"标记已有的话，验证实际能不能装）
+1. 共识清单④起：跨平台技术验证笔记、CHANGELOG 1.1.x 补账、3 分钟演示动线素材
+2. v1.2.0 改名迁移（一次性）：GitHub 仓库改名（REST API `PATCH /repos/ya-chang/moli-min`，旧链接自动重定向）、productName/appId、README/演示稿/发布页
+3. 插件市场闭环打磨（70% 权重）：registry 实装验证、更新提示实测、更多社区插件
 
 ## 环境与命令
 

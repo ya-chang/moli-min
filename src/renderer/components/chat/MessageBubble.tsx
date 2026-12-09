@@ -1,5 +1,5 @@
 // src/renderer/components/chat/MessageBubble.tsx
-// 消息气泡 — 支持文本/拍一拍/红包/引用/语音/表情包/图片等类型
+// 消息气泡 — 支持文本/碰一碰/红包/引用/语音/表情包/图片等类型
 
 import { useRef } from 'react'
 import { QuoteMessage } from './QuoteMessage'
@@ -114,7 +114,7 @@ export function MessageBubble({
         className="message-avatar"
         onClick={isUser ? handleAvatarClick : undefined}
         onDoubleClick={!isUser && onPat ? () => onPat(displayAvatar, '') : undefined}
-        title={isUser ? '点击上传头像' : '双击拍一拍'}
+        title={isUser ? '点击上传头像' : '双击碰一碰'}
       >
         {displayAvatar.startsWith('data:image') ? (
           <img src={displayAvatar} alt="avatar" />

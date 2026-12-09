@@ -164,7 +164,7 @@ pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
     }))
 }
 
-/// 导出时只保留真正的文本消息，跳过拍一拍 / 表情 / 红包这些本地事件占位。
+/// 导出时只保留真正的文本消息，跳过碰一碰 / 表情 / 红包这些本地事件占位。
 /// 旧版只过滤 pat，导致 "[emoji:xxx]"、"我: [表情包]" 这类占位正文一起被导出。
 fn is_exportable_text(message: &Value) -> bool {
     !matches!(
@@ -338,7 +338,7 @@ mod tests {
         assert_eq!(out.last().unwrap().is_last, true);
     }
 
-    /// 导出只保留文本消息：拍一拍 / 表情 / 红包这些本地事件占位必须被跳过。
+    /// 导出只保留文本消息：碰一碰 / 表情 / 红包这些本地事件占位必须被跳过。
     #[test]
     fn export_skips_event_messages() {
         assert!(is_exportable_text(&serde_json::json!({

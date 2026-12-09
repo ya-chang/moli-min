@@ -78,7 +78,7 @@ export function invalidateCharacterConfigCache(): void {
 /**
  * 拼装发给模型的历史。
  * - 丢掉报错气泡：错误文案不是 AI 说过的话，带上去会污染上下文；
- * - 丢掉拍一拍 / 表情 / 红包：这些是本地事件，正文只是占位符；
+ * - 丢掉碰一碰 / 表情 / 红包：这些是本地事件，正文只是占位符；
  * - 系统事件统一按 user 处理（引擎侧也会再兜一次）。
  */
 function buildHistory(list: Message[]): Array<{ role: 'user' | 'assistant'; content: string }> {

@@ -1,5 +1,5 @@
 /* src/renderer/components/chat/InputArea.css */
-/* 聊天输入区域样式 - 微信PC端风格 */
+/* 聊天输入区域样式 - 聊天软件风格 */
 
 .input-area {
   border-top: 1px solid var(--border-color);
@@ -184,7 +184,7 @@
 }
 
 .input-area__ctx-item--active {
-  color: var(--online-color, #07C160);
+  color: var(--online-color, #34C759);
   font-weight: 600;
 }
 
@@ -207,7 +207,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--primary-color, #07c160);
+  background: var(--primary-color, #5B6CE8);
   transition: width 0.2s ease;
 }
 

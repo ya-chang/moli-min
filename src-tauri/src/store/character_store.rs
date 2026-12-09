@@ -210,7 +210,7 @@ impl CharacterStore {
             let default = Self::build_from_params(&json!({
                 "name": "小薇",
                 "avatar": "🌸",
-                "persona": "你是用户的小薇，温柔体贴，像真人微信聊天一样自然回应。回复不要太长。",
+                "persona": "你是用户的小薇，温柔体贴，像真人聊天一样自然回应。回复不要太长。",
                 "traits": ["温柔", "体贴"],
                 "catchphrase": "嗯嗯~",
                 "provider": "deepseek",

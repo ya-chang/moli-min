@@ -776,8 +776,8 @@ select.contact-detail__input {
 }
 
 .notification-settings-tab.active {
-  color: var(--primary-color, #07c160);
-  border-bottom: 2px solid var(--primary-color, #07c160);
+  color: var(--primary-color, #5B6CE8);
+  border-bottom: 2px solid var(--primary-color, #5B6CE8);
 }
 
 /* 内容区 */
@@ -831,7 +831,7 @@ select.contact-detail__input {
 }
 
 .notification-settings-input-sm:focus {
-  border-color: var(--primary-color, #07c160);
+  border-color: var(--primary-color, #5B6CE8);
 }
 
 .notification-settings-unit {
@@ -850,7 +850,7 @@ select.contact-detail__input {
 }
 
 .notification-settings-color:focus {
-  border-color: var(--primary-color, #07c160);
+  border-color: var(--primary-color, #5B6CE8);
 }
 
 /* Toggle 开关 */
@@ -890,7 +890,7 @@ select.contact-detail__input {
 }
 
 .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
-  background: var(--primary-color, #07c160);
+  background: var(--primary-color, #5B6CE8);
 }
 
 .notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
@@ -906,7 +906,7 @@ select.contact-detail__input {
 .notification-settings-test-btn {
   width: 100%;
   padding: 10px;
-  background: var(--primary-color, #07c160);
+  background: var(--primary-color, #5B6CE8);
   color: white;
   border: none;
   border-radius: 8px;

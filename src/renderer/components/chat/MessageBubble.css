@@ -1,5 +1,5 @@
 /* src/renderer/components/chat/MessageBubble.css */
-/* 消息气泡样式 - 微信PC端风格 */
+/* 消息气泡样式 - 聊天软件风格 */
 
 /* 系统消息 */
 .message-system {
@@ -295,7 +295,7 @@ html.has-bubble-other .message-bubble--other::before {
   width: 18px;
   height: 18px;
   cursor: pointer;
-  accent-color: #07c160;
+  accent-color: #5B6CE8;
 }
 
 .message-row--selected {

@@ -25,7 +25,7 @@ export function RedPacket({ amount, message, opened }: RedPacketProps): React.JS
         {isOpened ? '🧧' : '💰'}
       </div>
       <div className="red-packet__info">
-        <div className="red-packet__message">{message || '恭喜发财'}</div>
+        <div className="red-packet__message">{message || '一点小心意'}</div>
         <div className="red-packet__amount">
           {isOpened ? `¥${amount.toFixed(2)}` : '点击领取'}
         </div>

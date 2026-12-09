@@ -5,7 +5,7 @@
 import providersData from '../renderer/data/providers.json'
 
 // 应用信息
-export const APP_NAME = '微信AI恋人'
+export const APP_NAME = '絮语'
 // 版本由 vite/vitest 从 package.json 注入（单一真源）；非构建上下文回退到当前版本。
 // 审计 1.0.6：原硬编码 '1.4.0' 是上游残留，设置面板"关于"长期显示错误版本。
 declare const __APP_VERSION__: string | undefined
@@ -18,7 +18,7 @@ export const WINDOW_HEIGHT = 800
 export const MIN_WINDOW_WIDTH = 900
 export const MIN_WINDOW_HEIGHT = 600
 
-// 布局尺寸 (微信PC端比例)
+// 布局尺寸 (聊天软件布局比例)
 export const SIDE_NAV_WIDTH = 54
 export const CHAT_LIST_WIDTH = 260
 export const CHAT_WINDOW_MIN_WIDTH = 400

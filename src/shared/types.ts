@@ -20,7 +20,7 @@ export interface QuoteMeta {
   quotedRole: 'user' | 'assistant'
 }
 
-// 拍一拍的元数据
+// 碰一碰的元数据
 export interface PatMeta {
   from: string
   to: string

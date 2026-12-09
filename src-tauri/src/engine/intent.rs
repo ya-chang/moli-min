@@ -142,21 +142,21 @@ pub fn classify(content: &str) -> IntentResult {
     }
 }
 
-/// 拍一拍规则：^拍了拍.*?(?:的(.+))?$
+/// 碰一碰规则：^碰了碰.*?(?:的(.+))?$
+/// 兼容旧版「拍了拍」写法，历史消息/旧习惯输入仍可触发。
 pub fn pat_target(content: &str) -> Option<String> {
     let trimmed = content.trim();
-    if !trimmed.starts_with("拍了拍") {
-        return None;
-    }
-    trimmed
-        .find('的')
-        .map(|index| trimmed[index + '的'.len_utf8()..].trim().to_string())
+    let rest = trimmed
+        .strip_prefix("碰了碰")
+        .or_else(|| trimmed.strip_prefix("拍了拍"))?;
+    rest.find('的')
+        .map(|index| rest[index + '的'.len_utf8()..].trim().to_string())
 }
 
 pub fn pat_reply(target: &str) -> String {
     if target.is_empty() {
-        "拍了拍你的肩膀，乖~".to_string()
+        "碰了碰你的肩膀，乖~".to_string()
     } else {
-        format!("拍了拍{}的肩膀，乖~", target)
+        format!("碰了碰{}的肩膀，乖~", target)
     }
 }

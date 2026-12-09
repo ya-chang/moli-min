@@ -46,7 +46,7 @@
 }
 
 .model-config__hint--ok {
-  color: var(--online-color, #07C160);
+  color: var(--online-color, #34C759);
 }
 
 .model-config__label-row {
@@ -85,8 +85,8 @@
 }
 
 .model-config__inline-btn:hover:not(:disabled) {
-  color: var(--primary-color, #07C160);
-  border-color: var(--primary-color, #07C160);
+  color: var(--primary-color, #5B6CE8);
+  border-color: var(--primary-color, #5B6CE8);
 }
 
 .model-config__inline-btn:disabled {

@@ -304,7 +304,7 @@
 .create-advanced-toggle {
   padding: 8px 0;
   font-size: 13px;
-  color: var(--primary-color, #07C160);
+  color: var(--primary-color, #5B6CE8);
   cursor: pointer;
   user-select: none;
 }

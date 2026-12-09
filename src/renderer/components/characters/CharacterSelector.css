@@ -407,8 +407,8 @@
 }
 
 .char-selector__avatar-upload:hover {
-  border-color: var(--primary-color, #07C160);
-  color: var(--primary-color, #07C160);
+  border-color: var(--primary-color, #5B6CE8);
+  color: var(--primary-color, #5B6CE8);
 }
 
 .char-selector__templates {

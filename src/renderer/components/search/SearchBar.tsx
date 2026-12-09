@@ -44,7 +44,7 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
 
     const messages = useChatStore.getState().messages
     const matched = messages
-      // 表情包/拍一拍/红包的正文只是 [emoji:xxx] 之类占位符，搜到也没有跳转意义
+      // 表情包/碰一碰/红包的正文只是 [emoji:xxx] 之类占位符，搜到也没有跳转意义
       .filter((m) => (!m.type || m.type === 'text') && !m.content.startsWith('[emoji:'))
       .filter((m) => m.content.toLowerCase().includes(kw))
       .map((m) => ({

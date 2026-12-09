@@ -1,5 +1,5 @@
-﻿// src/renderer/components/chat/QuoteMessage.tsx
-// 引用消息展示 — 微信风格
+// src/renderer/components/chat/QuoteMessage.tsx
+// 引用消息展示 — 聊天软件风格
 
 import './QuoteMessage.css'
 
