@@ -460,3 +460,83 @@
   line-height: 1.5;
   word-break: break-word;
 }
+
+/* --- 市场体验：搜索 / 分类筛选 / 批量更新 --- */
+.plugin-market__search {
+  max-width: 260px;
+}
+
+.plugin-market__filters {
+  display: flex;
+  gap: 6px;
+}
+
+.plugin-chip {
+  padding: 5px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.plugin-chip:hover {
+  background: var(--bg-hover);
+}
+
+.plugin-chip--active {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.plugin-btn--primary {
+  background: var(--primary-color);
+}
+
+/* --- 装前预览：色板 + 预览横幅 --- */
+.plugin-card__swatches {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 2px;
+}
+
+.plugin-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+}
+
+.plugin-card--previewing {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+.plugin-preview__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--primary-color);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-preview__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  animation: plugin-preview-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes plugin-preview-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}

@@ -73,10 +73,14 @@ beforeEach(() => {
               type: 'theme',
               author: 'you',
               description: '与已装同版本',
-              downloadUrl: 'https://example.com/sakura-1.0.0.xuyu-plugin'
+              downloadUrl: 'https://example.com/sakura-1.0.0.xuyu-plugin',
+              preview: { colors: { 'primary-color': '#ff8fab', 'bg-primary': '#fff0f5' }, metrics: {} }
             }
           ]
         }
+      }
+      if (channel === 'plugin:install-url') {
+        return { id: 'x', name: 'x', version: '2.0.0', type: 'prompt', author: '', description: '', homepage: '', minAppVersion: '', enabled: true, local: false, path: '' }
       }
       return null
     }),
@@ -127,5 +131,53 @@ describe('PluginCenter', () => {
     // com.you.pack 市场 2.0.0 > 已装 1.0.0 → 更新；com.market.pack 未安装 → 安装
     expect(screen.getByText('更新')).toBeTruthy()
     expect(screen.getByText('安装')).toBeTruthy()
+  })
+
+  it('市场搜索：输入关键词过滤名称/描述/作者', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    fireEvent.change(screen.getByPlaceholderText('搜索名称 / 描述 / 作者'), { target: { value: '樱花' } })
+    expect(screen.getByText('樱花气泡')).toBeTruthy()
+    expect(screen.queryByText('市场补丁')).toBeNull()
+    fireEvent.change(screen.getByPlaceholderText('搜索名称 / 描述 / 作者'), { target: { value: '' } })
+    fireEvent.change(screen.getByPlaceholderText('搜索名称 / 描述 / 作者'), { target: { value: '来自市场' } })
+    expect(screen.getByText('市场补丁')).toBeTruthy()
+    expect(screen.queryByText('樱花气泡')).toBeNull()
+  })
+
+  it('市场分类筛选：美化/能力 页签只显示对应类型', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '美化' }))
+    expect(screen.getByText('樱花气泡')).toBeTruthy()
+    expect(screen.queryByText('市场补丁')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '能力' }))
+    expect(screen.queryByText('樱花气泡')).toBeNull()
+    expect(screen.getByText('市场补丁')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '全部' }))
+    expect(screen.getByText('市场补丁')).toBeTruthy()
+    expect(screen.getByText('樱花气泡')).toBeTruthy()
+  })
+
+  it('批量更新：有新版时显示「全部更新（N）」，点击后逐个更新', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText(/全部更新（1）/)).toBeTruthy())
+    fireEvent.click(screen.getByText(/全部更新（1）/))
+    await waitFor(() => expect(screen.getByText(/已更新 1 个插件到最新版/)).toBeTruthy())
+  })
+
+  it('主题装前预览：带 preview 的主题卡显示色板与「试一试」，预览横幅可退出', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('试一试')).toBeTruthy())
+    fireEvent.click(screen.getByText('试一试'))
+    expect(screen.getByText(/正在预览「樱花气泡」/)).toBeTruthy()
+    expect(screen.getByText('预览中')).toBeTruthy()
+    fireEvent.click(screen.getByText('退出预览'))
+    expect(screen.queryByText(/正在预览/)).toBeNull()
+    expect(screen.getByText('试一试')).toBeTruthy()
   })
 })

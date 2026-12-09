@@ -5,11 +5,11 @@
 
 ## 当前状态
 
-- 版本：**1.2.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
+- 版本：**1.3.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
-- v1.2.0 已发布（GitHub Release v1.2.0 + `Xuyu-Setup-1.2.0.exe`）；演示物料 `docs/DEMO-SCRIPT.md`。
-- **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）。registry 已重建推送（0be8f05）。
-- 下一步（用户指定顺序）：**#13 市场体验**（搜索/分类、批量更新管理、主题装前实时预览）→ #10 证据资产 → #14 分享包+碰一碰彩蛋 → #12 主题预设包（液态玻璃等，GitHub 调研）。
+- **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）。
+- **v1.3.0 = 市场体验已完成**：市场搜索+分类页签、批量更新（全部更新 N，串行带进度）、主题装前实时预览（registry `preview` 色板 + 「试一试」临时套色 + 退出/安装横幅）。registry 构建脚本已为主题条目内嵌 preview 快照。
+- 下一步（用户指定顺序）：#10 证据资产 → #14 分享包+碰一碰彩蛋 → #12 主题预设包（液态玻璃等，GitHub 调研）。
 
 ## 已经做完的（1.1.x）
 

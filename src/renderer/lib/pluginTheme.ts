@@ -194,6 +194,28 @@ function removePluginFont(): void {
   document.getElementById(PLUGIN_FONT_ID)?.remove()
 }
 
+/**
+ * 市场「装前预览」：只把颜色/尺寸数据值临时写进 CSS 变量，不写缓存、不动气泡图和字体。
+ * 退出预览由调用方走 store.applyActiveTheme() 恢复正式主题。
+ */
+export function applyThemePreview(payload: {
+  colors?: Record<string, unknown>
+  metrics?: Record<string, unknown>
+}): void {
+  const el = root()
+  el.removeAttribute('data-theme')
+  el.setAttribute('data-theme-plugin', 'preview')
+  for (const key of Object.keys(CSS_VAR)) el.style.removeProperty(CSS_VAR[key])
+  const colors = sanitizeColors(payload.colors)
+  for (const [key, value] of Object.entries(colors)) {
+    el.style.setProperty(CSS_VAR[key], value)
+  }
+  const metrics = sanitizeMetrics(payload.metrics)
+  for (const [key, value] of Object.entries(metrics)) {
+    el.style.setProperty(CSS_VAR[key], value)
+  }
+}
+
 function cacheTheme(cache: ThemeCache): void {
   try {
     window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache))

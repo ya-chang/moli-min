@@ -2,8 +2,9 @@
 // 插件中心：已安装 / 市场两个页签 + 三种安装方式（拖入、本地文件、URL）。
 // 主题包是全局单选；提示词包这里的开关只表示「可用于角色」，实际对谁生效在角色详情里控制。
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePluginStore, type PluginInfo } from '../../stores/pluginStore'
+import { applyThemePreview } from '../../lib/pluginTheme'
 import { PluginInstallDialog } from './PluginInstallDialog'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
@@ -19,6 +20,10 @@ interface RegistryEntry {
   description?: string
   homepage?: string
   downloadUrl: string
+  preview?: {
+    colors?: Record<string, string>
+    metrics?: Record<string, string>
+  }
 }
 
 function versionParts(version: string): number[] {
@@ -49,6 +54,7 @@ function parseRegistry(value: unknown): RegistryEntry[] {
     const type = record.type === 'theme' || record.type === 'prompt' ? record.type : null
     const downloadUrl = typeof record.downloadUrl === 'string' ? record.downloadUrl : ''
     if (!type || !downloadUrl) continue
+    const previewRaw = (record.preview as { colors?: unknown; metrics?: unknown } | undefined) ?? {}
     entries.push({
       id: String(record.id ?? ''),
       name: String(record.name ?? '未命名插件'),
@@ -57,7 +63,14 @@ function parseRegistry(value: unknown): RegistryEntry[] {
       author: typeof record.author === 'string' ? record.author : '',
       description: typeof record.description === 'string' ? record.description : '',
       homepage: typeof record.homepage === 'string' ? record.homepage : '',
-      downloadUrl
+      downloadUrl,
+      preview:
+        previewRaw.colors && typeof previewRaw.colors === 'object'
+          ? {
+              colors: previewRaw.colors as Record<string, string>,
+              metrics: (previewRaw.metrics ?? {}) as Record<string, string>
+            }
+          : undefined
     })
   }
   return entries
@@ -88,6 +101,13 @@ export function PluginCenter(): React.JSX.Element {
   const [registryEntries, setRegistryEntries] = useState<RegistryEntry[]>([])
   const [marketBusy, setMarketBusy] = useState(false)
   const [marketError, setMarketError] = useState('')
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'theme' | 'prompt'>('all')
+  const [previewEntry, setPreviewEntry] = useState<RegistryEntry | null>(null)
+  const previewEntryRef = useRef<RegistryEntry | null>(null)
+  previewEntryRef.current = previewEntry
+  const [batchRunning, setBatchRunning] = useState(false)
+  const applyActiveTheme = usePluginStore((s) => s.applyActiveTheme)
 
   // 静默拉一次 registry，只为更新角标；失败不打扰用户
   const checkUpdates = async (url: string): Promise<void> => {
@@ -111,6 +131,13 @@ export function PluginCenter(): React.JSX.Element {
     }).catch(() => {})
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // 关掉插件中心（组件卸载）时如果还在预览，恢复正式主题，绝不把预览留在界面上
+  useEffect(() => {
+    return () => {
+      if (previewEntryRef.current) void usePluginStore.getState().applyActiveTheme()
+    }
   }, [])
 
   const notify = (text: string): void => {
@@ -224,6 +251,61 @@ export function PluginCenter(): React.JSX.Element {
   const handleUpdate = async (entry: RegistryEntry): Promise<void> => {
     await handleMarketInstall(entry)
   }
+
+  // 批量更新：逐个串行更新所有有新版的已装插件，单个失败不影响其余
+  const pendingUpdates = useMemo(() => {
+    return registryEntries.filter((entry) => {
+      const installed = plugins.find((plugin) => plugin.id === entry.id)
+      return installed ? isNewer(entry.version, installed.version) : false
+    })
+  }, [registryEntries, plugins])
+
+  const handleUpdateAll = async (): Promise<void> => {
+    if (batchRunning || pendingUpdates.length === 0) return
+    setBatchRunning(true)
+    setError('')
+    let ok = 0
+    const failed: string[] = []
+    for (const entry of pendingUpdates) {
+      setBusyId(entry.id)
+      try {
+        await installUrl(entry.downloadUrl)
+        ok += 1
+      } catch {
+        failed.push(entry.name)
+      }
+    }
+    setBusyId('')
+    setBatchRunning(false)
+    if (failed.length === 0) {
+      notify(`已更新 ${ok} 个插件到最新版`)
+    } else {
+      notify(`已更新 ${ok} 个插件，${failed.join('、')} 更新失败`)
+    }
+  }
+
+  // 装前预览：主题包先把 registry 里的颜色/尺寸快照临时套到界面上，不满意一键恢复
+  const handlePreview = (entry: RegistryEntry): void => {
+    if (!entry.preview?.colors) return
+    setPreviewEntry(entry)
+    applyThemePreview({ colors: entry.preview.colors, metrics: entry.preview.metrics })
+  }
+
+  const handleExitPreview = (): void => {
+    setPreviewEntry(null)
+    void applyActiveTheme()
+  }
+
+  // 市场搜索 + 分类筛选
+  const filteredEntries = useMemo(() => {
+    const keyword = search.trim().toLowerCase()
+    return registryEntries.filter((entry) => {
+      if (typeFilter !== 'all' && entry.type !== typeFilter) return false
+      if (!keyword) return true
+      return [entry.name, entry.description, entry.author, entry.id]
+        .some((text) => (text || '').toLowerCase().includes(keyword))
+    })
+  }, [registryEntries, search, typeFilter])
 
   const handleDrop = async (event: React.DragEvent): Promise<void> => {
     event.preventDefault()
@@ -377,6 +459,46 @@ export function PluginCenter(): React.JSX.Element {
                 {marketBusy ? '拉取中…' : '刷新'}
               </button>
             </div>
+            <div className="plugin-market__bar">
+              <input
+                className="plugin-input plugin-market__search"
+                type="text"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="搜索名称 / 描述 / 作者"
+              />
+              <div className="plugin-market__filters">
+                {([['all', '全部'], ['theme', '美化'], ['prompt', '能力']] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    className={`plugin-chip ${typeFilter === value ? 'plugin-chip--active' : ''}`}
+                    onClick={() => setTypeFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {pendingUpdates.length > 0 && (
+                <button
+                  className="plugin-btn plugin-btn--primary"
+                  disabled={batchRunning || marketBusy}
+                  onClick={() => void handleUpdateAll()}
+                  title="把所有有新版本的已装插件更新到最新版"
+                >
+                  {batchRunning ? `更新中 ${busyId ? `(${pendingUpdates.findIndex((e) => e.id === busyId) + 1}/${pendingUpdates.length})` : ''}` : `全部更新（${pendingUpdates.length}）`}
+                </button>
+              )}
+            </div>
+            {previewEntry && (
+              <div className="plugin-preview__bar" role="status">
+                <span className="plugin-preview__dot" />
+                正在预览「{previewEntry.name}」，点「退出预览」恢复当前主题
+                <button className="plugin-btn plugin-btn--primary" disabled={busyId === previewEntry.id} onClick={() => void handleMarketInstall(previewEntry)}>
+                  安装此主题
+                </button>
+                <button className="plugin-btn" onClick={handleExitPreview}>退出预览</button>
+              </div>
+            )}
             {marketError && <div className="plugin-center__message plugin-center__message--error" role="alert">{marketError}</div>}
             {!marketError && registryEntries.length === 0 && !marketBusy && (
               <div className="plugin-center__empty">
@@ -384,13 +506,19 @@ export function PluginCenter(): React.JSX.Element {
                 <div className="plugin-center__empty-sub">可以换一个 registry 地址，或直接从链接 / 本地文件安装。</div>
               </div>
             )}
+            {!marketError && registryEntries.length > 0 && filteredEntries.length === 0 && (
+              <div className="plugin-center__empty">
+                <div className="plugin-center__empty-title">没有匹配的插件</div>
+                <div className="plugin-center__empty-sub">换个关键词，或把分类切回「全部」。</div>
+              </div>
+            )}
             <div className="plugin-grid">
-              {registryEntries.map((entry) => {
+              {filteredEntries.map((entry) => {
                 const installed = installedIds.has(entry.id)
                 const installedVersion = plugins.find((plugin) => plugin.id === entry.id)?.version
                 const hasMarketUpdate = installedVersion ? isNewer(entry.version, installedVersion) : false
                 return (
-                  <div className="plugin-card" key={`${entry.id}-${entry.version}`}>
+                  <div className={`plugin-card ${previewEntry?.id === entry.id ? 'plugin-card--previewing' : ''}`} key={`${entry.id}-${entry.version}`}>
                     <div className="plugin-card__head">
                       <span className="plugin-card__name">{entry.name}</span>
                       <span className={`plugin-badge plugin-badge--${entry.type}`}>{typeLabel(entry.type)}</span>
@@ -399,9 +527,30 @@ export function PluginCenter(): React.JSX.Element {
                     <div className="plugin-card__meta">
                       {entry.author || '匿名作者'} · v{entry.version}
                     </div>
+                    {entry.preview?.colors && (
+                      <div className="plugin-card__swatches" aria-hidden="true">
+                        {(['primary-color', 'bg-primary', 'bubble-self', 'bubble-other', 'text-primary'] as const).map((key) => (
+                          <span
+                            key={key}
+                            className="plugin-swatch"
+                            style={{ background: entry.preview?.colors?.[key] || 'transparent' }}
+                            title={key}
+                          />
+                        ))}
+                      </div>
+                    )}
                     <div className="plugin-card__desc">{entry.description || '这个插件没有写说明。'}</div>
                     <div className="plugin-card__actions">
                       <div className="plugin-card__spacer" />
+                      {entry.type === 'theme' && entry.preview?.colors && (
+                        <button
+                          className="plugin-link"
+                          disabled={previewEntry?.id === entry.id}
+                          onClick={() => handlePreview(entry)}
+                        >
+                          {previewEntry?.id === entry.id ? '预览中' : '试一试'}
+                        </button>
+                      )}
                       <button
                         className="plugin-btn"
                         disabled={marketBusy || busyId === entry.id}
