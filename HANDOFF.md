@@ -5,9 +5,9 @@
 
 ## 当前状态
 
-- 版本：**1.1.3**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
-- HEAD：`9c09d75 Release v1.1.3: unify token/context display, conditional auth header, export filter`（GitHub Release v1.1.3 已发布，含 `Moli-Setup-1.1.3.exe` + `.sig`）
-- 工作区：**有未提交改动** = 共识清单执行进度（①默认市场源 ②插件版本更新提示 ③去微信化），见下节
+- 版本：**1.1.4**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
+- HEAD：`f5f402a`（去微信化 + 插件市场默认源/更新提示）；1.1.4 打包发布进行中
+- 1.1.3 已发布 GitHub Release；1.1.4 内容 = 插件市场默认源 + 更新提示 + 去微信化 + CHANGELOG/README/跨平台笔记补账
 - 下一个发版按共识是 **v1.2.0**（改名「絮语 Xuyu」一次性迁移，目标 2027-01 中旬）
 
 ## 已经做完的（1.1.x）
@@ -22,7 +22,7 @@
 - 提示词变量：`lib/promptVars.ts`、`lib/promptAssembly.ts`
 - 测试：`plugin-center` / `plugin-prompt` / `plugin-store` / `plugin-theme`
 
-## 共识清单执行进度（未提交）
+## 共识清单执行进度
 
 > 共识：定位「絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用」，四支柱=高度自定义/轻量化/本地数据/插件市场；moli-upstream 冻结归档；1 月中旬前不做移动端。逐项落地中：
 
@@ -33,7 +33,8 @@
   - 「微信」字样全清（`APP_NAME`→「絮语」、persona 文案、CSS/TS 注释）；`data/characters/` 用户数据不动
   - 主色弃 `#07C160` → 絮语蓝紫 `#5B6CE8`（hover `#4A5AD4`；暗色 `#6C7BF0`；气泡 `#D8DFFB`/暗 `#414D9E`；链接蓝 `#4A6FE3`；在线点 `#34C759`），全部组件 CSS 回退值同步；主题预设「默认绿」→「絮蓝」
   - 红包默认祝福「恭喜发财」→「一点小心意」（红包功能保留，视觉本就是通用礼物卡）
-- 验证：`tsc --noEmit` ✅、`npx vitest run` 24 文件/124 用例 ✅、`cargo test -- --test-threads=1` 全绿 ✅
+- ✅ ④文档补账：CHANGELOG 补 [1.1.2]/[1.1.3]/[1.1.4]（1.1.0/1.1.1 为未单独发布的开发迭代，已在 1.1.2 说明）；README 重写去机翻乱码并新增插件系统章节；TEST_REPORT 更新 1.1.4 测试基线（104 rust / 124 vitest）；`docs/CROSS-PLATFORM.md` 跨平台技术验证笔记
+- 验证：`tsc --noEmit` ✅、`npx vitest run` 24 文件/124 用例 ✅、`cargo test -- --test-threads=1` 104 全绿 ✅
 
 ## 已完成的 1.1.3 优化（已提交 9c09d75）
 

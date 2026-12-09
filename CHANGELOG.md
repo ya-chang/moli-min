@@ -2,6 +2,48 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.1.4] - 2026-12-09
+
+De-WeChat branding prep (ahead of the v1.2.0 rename to 絮语 Xuyu) plus the plugin-marketplace loop. Verified with 104 rust tests (`--test-threads=1`), 124 vitest tests (24 files), clean typecheck and release build.
+
+### Added
+
+- **Plugin marketplace default source:** the plugin center now points at the community registry `ya-chang/xuyu-plugins` (`registry.json`), a standalone repo for submitting, reviewing and publishing plugins. Two official sample plugins and the manifest spec live there.
+- **Plugin update notifications:** opening the plugin center silently checks the registry in the background; installed plugins with a newer version show an 「更新」 button, and market cards have three states (安装 / 更新 / 重新安装) with an update badge.
+- **Cross-platform verification notes:** `docs/CROSS-PLATFORM.md` records what a macOS/Linux port must verify (toolchain, webview, bundles, updater signing, data paths) — planning notes only, no code change.
+
+### Changed (de-WeChat)
+
+- **拍一拍 → 碰一碰:** new pat messages, chat-list previews and hints use 「碰一碰」; the backend intent rule still accepts the legacy 「拍了拍」 phrasing so old history and habit-typed input keep working.
+- **Brand color:** primary `#07C160` (WeChat green) replaced with 絮蓝 `#5B6CE8` (dark theme `#6C7BF0`), self-bubble `#D8DFFB`/`#414D9E`, link blue `#4A6FE3`, online dot `#34C759`; all component CSS fallbacks updated. The theme preset 「默认绿」 is now 「絮蓝」.
+- **Wording scrub:** no 「微信」 references remain in source (app name is now 「絮语」, persona prompts say 「像真人聊天一样」); the red-packet default greeting is 「一点小心意」. Historical docs (AUDIT-*/PROMPT-*) keep their original wording on purpose.
+
+## [1.1.3] - 2026-12-09
+
+Unified token/context display and export filtering. Verified with 104 rust tests, 122 vitest tests, clean typecheck and release build.
+
+### Fixed
+
+- **「114 / 128k」 unit ambiguity:** the context capsule mixed an estimated token count with a `128k` shorthand. It now shows `≈114 / 128,000` with thousands separators (`formatTokensExact`); history token cost is memoized instead of recomputed per render.
+- **Empty `Authorization` header:** `router.rs` no longer sends `Authorization: Bearer ` when the API key is empty (aligned with provider probe/models behavior).
+- **Export included local event placeholders:** exported chat logs now skip 碰一拍/表情/红包 placeholder lines (`is_exportable_text`), so no `[emoji:xxx]` noise in exports.
+
+## [1.1.2] - 2026-12-08
+
+Plugin system debut (61 files, +6,895 lines): theme packs, prompt packs and the plugin center. Covers the unpublished 1.1.0/1.1.1 development iterations — those version numbers were never released separately.
+
+### Added
+
+- **Plugin system** (`src-tauri/src/plugin/` + `commands/plugin.rs`): zip install, manifest validation, zip-slip and size whitelists, install rollback; theme packs (variable whitelist, nine-slice bubbles, backgrounds, fonts) with single-active selection; prompt packs scoped to one character; local pack export.
+- **Plugin center UI** (`components/plugins/`): installed / market tabs, install dialog.
+- **Prompt variables:** `lib/promptVars.ts` + `lib/promptAssembly.ts`.
+- **Token/context UI** and the foundation for pluggable model providers (`router.rs`).
+
+### Fixed
+
+- **IPC params bridge:** Tauri invoke argument passing fixed end to end.
+- **Unified character form:** create/edit dialogs share one form path.
+
 ## [1.0.9] - 2026-12-08
 
 Third audit pass: storage path performance, avatar data placement, interaction details, and an editable character detail page. No new npm dependency, no scope change; `knowledge` / `data/` untouched. Verified with 90 rust tests (`--test-threads=1`), 82 vitest tests, clean typecheck and build.
