@@ -5,12 +5,13 @@
 
 ## 当前状态
 
-- 版本：**1.3.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）
+- 版本：**1.4.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致），Release v1.4.0(id=474854680) 已附安装包+签名。
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
 - **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）。
 - **v1.3.0 = 市场体验已完成**：市场搜索+分类页签、批量更新（全部更新 N，串行带进度）、主题装前实时预览（registry `preview` 色板 + 「试一试」临时套色 + 退出/安装横幅）。registry 构建脚本已为主题条目内嵌 preview 快照。
 - **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（安装包 7.1MB≈Electron 版 1/12、运行内存 156.9MB、数据目录 27.7KB 全本地、主题/插件市场能力清单，附复测方法）。
-- 下一步（用户指定顺序）：#14 分享包+碰一碰彩蛋 → #12 主题预设包（液态玻璃等，GitHub 调研）。
+- **v1.4.0 = 分享包 + 碰一碰彩蛋已完成**：角色分享包 `.xuyu-share`（`store/share_pack.rs` 校验核心 + `character_share_export/import` 命令，字段白名单、绝不外带 provider/model/baseUrl/apiKey，zip-slip/超限/非法 mime 拒收；角色卡「分享」+ 页面「导入分享包」）；碰一碰彩蛋（双击头像对方碰回来 ~45%、掉稀有彩蛋 ~10%，纯本地 `lib/patEgg.ts` 可测）。附带插件市场源切换 GitHub Pages + raw 兜底（`PluginCenter.tsx` 双源）。测试基线更新：112 rust（串行）/ 138 vitest（26 文件）。
+- 下一步（用户指定顺序）：#12 主题预设包（液态玻璃等，GitHub 调研 liquid glass/glassmorphism 项目，可参考 meta/astryx 的主题配色组织）。
 
 ## 已经做完的（1.1.x）
 
