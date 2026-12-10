@@ -5,7 +5,9 @@ import { useRef } from 'react'
 import { QuoteMessage } from './QuoteMessage'
 import { PatMessage } from './PatMessage'
 import { RedPacket } from './RedPacket'
+import { InlineEmojiText } from './InlineEmojiText'
 import { useUserStore } from '../../stores/userStore'
+import { useStickerStore } from '../../stores/stickerStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
 import { WarningIcon } from '../icons/Icons'
@@ -27,6 +29,22 @@ interface MessageBubbleProps {
   selectMode?: boolean
   selected?: boolean
   onSelect?: (id: string, selected: boolean) => void
+}
+
+/** 贴纸消息：按「显示大小」滑杆缩放（默认 100% ≈ 120px），不进正文气泡 */
+function StickerView({ metadata }: { metadata: Record<string, unknown> }): React.JSX.Element {
+  const sizePercent = useStickerStore((s) => s.settings.sizePercent)
+  const dataUrl = (metadata.filePath as string) || ''
+  const base = 120
+  const px = Math.round((base * sizePercent) / 100)
+  return (
+    <img
+      className="message-sticker"
+      src={dataUrl}
+      alt={(metadata.emojiName as string) || '表情'}
+      style={{ width: px, height: px }}
+    />
+  )
 }
 
 export function MessageBubble({
@@ -137,6 +155,8 @@ export function MessageBubble({
             message={(metadata as unknown as RedPacketMeta).message}
             opened={(metadata as unknown as RedPacketMeta).opened}
           />
+        ) : type === 'emoji' && metadata ? (
+          <StickerView metadata={metadata} />
         ) : (
           <div
             className={`message-bubble ${isUser ? 'message-bubble--self' : 'message-bubble--other'} ${status === 'error' ? 'message-bubble--error' : ''}`}
@@ -161,7 +181,7 @@ export function MessageBubble({
                 {content || '消息发送失败'}
               </span>
             ) : (
-              <span className="message-text">{content}</span>
+              <span className="message-text"><InlineEmojiText text={content} /></span>
             )}
           </div>
         )}

@@ -34,6 +34,27 @@ export interface RedPacketMeta {
   opened: boolean
 }
 
+// 贴纸条目（1.5.0 表情图库）：标签一律显式给定（包自带或用户手填），不做自动打标
+export interface StickerEntry {
+  id: string
+  name: string
+  source: 'user' | 'plugin' | 'builtin'
+  packId: string
+  group: string
+  emotion: string[]
+  scene: string[]
+  keywords: string[]
+  useCount: number
+  lastUsedAt: number
+  dataUrl: string
+}
+
+export interface StickerSettings {
+  enabled: boolean
+  frequencyMode: 'rare' | 'normal' | 'often'
+  sizePercent: number
+}
+
 export interface Character {
   id: string
   name: string

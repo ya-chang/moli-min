@@ -4,7 +4,10 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useChat, loadCharacterConfigList } from '../../hooks/useChat'
 import { contextWindowFor, estimateMessagesTokens, estimateTokens, formatTokens, formatTokensExact, readContextOverride, writeContextOverride, CONTEXT_PRESETS } from '../../lib/tokenUsage'
-import { FileIcon, HistoryIcon } from '../icons/Icons'
+import { FileIcon, HistoryIcon, StickerIcon, EmojiIcon } from '../icons/Icons'
+import { StickerPanel } from './StickerPanel'
+import { EmojiPicker } from './EmojiPicker'
+import type { EmojiItem } from '../../data/emojiCatalog'
 import './InputArea.css'
 
 interface InputAreaProps {
@@ -27,7 +30,9 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
   const [ctxOverride, setCtxOverride] = useState<number | null>(null)
   const ctxWrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const { messages: chatMessages, sendMessage } = useChat()
+  const [stickerOpen, setStickerOpen] = useState(false)
+  const [emojiOpen, setEmojiOpen] = useState(false)
+  const { messages: chatMessages, sendMessage, sendEmojiMessage } = useChat()
   const messages = Array.isArray(chatMessages) ? chatMessages : []
 
   // 读当前角色的模型，用来把上下文用量换算成百分比（走 useChat 的 5 秒缓存）
@@ -121,6 +126,19 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
     }
   }
 
+  // 内置表情插到光标处（加在文字后面就是把光标放句尾点）
+  const insertEmoji = (item: EmojiItem): void => {
+    const element = inputRef.current
+    const start = element?.selectionStart ?? inputValue.length
+    const end = element?.selectionEnd ?? inputValue.length
+    setInputValue(inputValue.slice(0, start) + item.char + inputValue.slice(end))
+    requestAnimationFrame(() => {
+      element?.focus()
+      const caret = start + item.char.length
+      element?.setSelectionRange(caret, caret)
+    })
+  }
+
   return (
     <div className="input-area">
       {quoteMessage && (
@@ -133,6 +151,37 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
       {/* 工具栏（输入框上方） */}
       <div className="input-area__toolbar">
         <div className="input-area__toolbar-left">
+          <div className="input-area__emoji-wrapper">
+            <button
+              className={`input-area__tool-btn ${emojiOpen ? 'input-area__tool-btn--active' : ''}`}
+              title="表情"
+              aria-label="表情"
+              disabled={disabled}
+              onClick={() => setEmojiOpen((open) => !open)}
+            >
+              <EmojiIcon size={19} />
+            </button>
+            {emojiOpen && !disabled && (
+              <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
+            )}
+          </div>
+          <div className="input-area__emoji-wrapper">
+            <button
+              className={`input-area__tool-btn ${stickerOpen ? 'input-area__tool-btn--active' : ''}`}
+              title="表情包"
+              aria-label="表情包"
+              disabled={disabled}
+              onClick={() => setStickerOpen((open) => !open)}
+            >
+              <StickerIcon size={19} />
+            </button>
+            {stickerOpen && !disabled && (
+              <StickerPanel
+                onPick={(sticker) => sendEmojiMessage(sticker.id, sticker.dataUrl)}
+                onClose={() => setStickerOpen(false)}
+              />
+            )}
+          </div>
           <button
             className="input-area__tool-btn input-area__tool-btn--disabled"
             title="文件发送暂未开放"

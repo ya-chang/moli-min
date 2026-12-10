@@ -3,3 +3,4 @@ pub mod json_store;
 pub mod models;
 pub mod paths;
 pub mod share_pack;
+pub mod sticker_store;

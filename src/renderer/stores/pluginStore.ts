@@ -16,7 +16,7 @@ export interface PluginInfo {
   id: string
   name: string
   version: string
-  type: 'theme' | 'prompt'
+  type: 'theme' | 'prompt' | 'sticker-pack'
   author: string
   description: string
   homepage: string

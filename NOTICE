@@ -1,0 +1,8 @@
+絮语 Xuyu — 第三方致谢
+
+本产品 1.5.0「表情包系统」的离线预标注 + 运行时纯文本标签检索机制，
+参考了 dsh-nekowhale-stickers（https://github.com/Loping151/dsh-nekowhale-stickers）的设计思路。
+
+该参考项目以 Apache License 2.0 发布（代码）；本仓库仅借鉴机制概念，
+未复制其代码与素材（其表情素材为 CC BY-NC，不使用）。
+本仓库的表情素材均为原创生成，检索与插件实现为原创代码。

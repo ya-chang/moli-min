@@ -99,6 +99,28 @@ export const HistoryIcon = ({ size = 20, className, strokeWidth }: IconProps): J
   </svg>
 )
 
+/** 表情包 / 贴纸 — lucide: smile */
+export const StickerIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+    <line x1="9" x2="9.01" y1="9" y2="9" />
+    <line x1="15" x2="15.01" y1="9" y2="9" />
+  </svg>
+)
+
+/** 内置表情（插到文字后面） — smile-plus */
+export const EmojiIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <circle cx="11" cy="11" r="8.5" />
+    <path d="M7.5 13.5s1.5 2 3.5 2 3.5-2 3.5-2" />
+    <line x1="8.8" x2="8.81" y1="8.8" y2="8.8" />
+    <line x1="13.2" x2="13.21" y1="8.8" y2="8.8" />
+    <line x1="18" x2="18" y1="4.5" y2="8.5" />
+    <line x1="16" x2="20" y1="6.5" y2="6.5" />
+  </svg>
+)
+
 /** 眼睛（图片理解已启用） — lucide: eye */
 
 /** 眼睛关闭（图片理解未启用） — lucide: eye-off */

@@ -72,7 +72,15 @@ pub fn run() {
             commands::plugin::provider_update,
             commands::plugin::provider_overrides,
             commands::plugin::provider_models,
-            commands::plugin::provider_probe
+            commands::plugin::provider_probe,
+            // 1.5.0：表情图库引擎
+            commands::sticker::sticker_list,
+            commands::sticker::sticker_add,
+            commands::sticker::sticker_update,
+            commands::sticker::sticker_delete,
+            commands::sticker::sticker_search,
+            commands::sticker::sticker_settings,
+            commands::sticker::sticker_touch
         ])
         .run(tauri::generate_context!())
         .expect("絮语 Xuyu 应用启动失败");

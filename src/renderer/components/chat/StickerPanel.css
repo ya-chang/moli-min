@@ -1,0 +1,251 @@
+/* StickerPanel.css — 表情面板（1.5.0） */
+
+.sticker-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 360px;
+  max-height: 440px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary, #fff);
+  border: 1px solid var(--border-color, #e5e5ea);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  z-index: 60;
+  overflow: hidden;
+}
+
+.sticker-panel__header {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+
+.sticker-panel__search {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color, #e5e5ea);
+  border-radius: 8px;
+  background: var(--bg-primary, #f7f7fa);
+  color: var(--text-primary, #1c1c1e);
+  font-size: 12px;
+  outline: none;
+}
+
+.sticker-panel__tool-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #e5e5ea);
+  border-radius: 8px;
+  background: var(--bg-primary, #f7f7fa);
+  color: var(--text-primary, #1c1c1e);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sticker-panel__tool-btn:hover {
+  background: var(--bg-hover, #eeeef2);
+}
+
+.sticker-panel__tool-btn--active {
+  background: var(--primary-color, #ff6b9d);
+  border-color: var(--primary-color, #ff6b9d);
+  color: #fff;
+}
+
+.sticker-panel__tool-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sticker-panel__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 4px 12px 8px;
+  border-bottom: 1px solid var(--border-color, #e5e5ea);
+  font-size: 12px;
+  color: var(--text-secondary, #6b6b70);
+}
+
+.sticker-panel__control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sticker-panel__control select {
+  height: 24px;
+  border: 1px solid var(--border-color, #e5e5ea);
+  border-radius: 6px;
+  background: var(--bg-primary, #f7f7fa);
+  color: var(--text-primary, #1c1c1e);
+  font-size: 12px;
+}
+
+.sticker-panel__control--slider {
+  flex: 1;
+  min-width: 150px;
+}
+
+.sticker-panel__control--slider input[type='range'] {
+  flex: 1;
+}
+
+.sticker-panel__grid-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+
+.sticker-panel__section-title {
+  font-size: 11px;
+  color: var(--text-secondary, #8e8e93);
+  margin: 4px 0 6px;
+}
+
+.sticker-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sticker-panel__cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-primary, #f7f7fa);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.sticker-panel__cell:hover {
+  border-color: var(--primary-color, #ff6b9d);
+}
+
+.sticker-panel__cell--manage {
+  outline: 1px dashed var(--border-color, #d1d1d6);
+}
+
+.sticker-panel__cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sticker-panel__cell-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 9px;
+  line-height: 14px;
+}
+
+.sticker-panel__empty {
+  padding: 24px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary, #8e8e93);
+}
+
+.sticker-panel__footer {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-color, #e5e5ea);
+}
+
+/* 打标/编辑对话框 */
+.sticker-panel__dialog-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 70;
+}
+
+.sticker-panel__dialog {
+  width: 300px;
+  max-height: 90%;
+  overflow-y: auto;
+  background: var(--bg-secondary, #fff);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sticker-panel__dialog-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #1c1c1e);
+}
+
+.sticker-panel__dialog-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 10px;
+  align-self: center;
+}
+
+.sticker-panel__dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary, #6b6b70);
+}
+
+.sticker-panel__dialog input {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color, #e5e5ea);
+  border-radius: 6px;
+  background: var(--bg-primary, #f7f7fa);
+  color: var(--text-primary, #1c1c1e);
+  font-size: 12px;
+  outline: none;
+}
+
+.sticker-panel__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sticker-panel__dialog-btn {
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color, #e5e5ea);
+  border-radius: 8px;
+  background: var(--bg-primary, #f7f7fa);
+  color: var(--text-primary, #1c1c1e);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sticker-panel__dialog-btn--primary {
+  background: var(--primary-color, #ff6b9d);
+  border-color: var(--primary-color, #ff6b9d);
+  color: #fff;
+}
+
+.sticker-panel__dialog-btn--danger {
+  color: #d93025;
+  border-color: rgba(217, 48, 37, 0.4);
+}

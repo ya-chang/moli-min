@@ -322,3 +322,11 @@ html.has-bubble-other .message-bubble--other::before {
   margin-right: 4px;
   color: var(--unread-badge);
 }
+
+/* 贴纸消息（1.5.0）：独立贴纸，不套正文气泡；大小由「显示大小」滑杆控制 */
+.message-sticker {
+  display: block;
+  border-radius: 12px;
+  object-fit: contain;
+  background: transparent;
+}

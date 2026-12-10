@@ -22,7 +22,7 @@ interface RegistryEntry {
   id: string
   name: string
   version: string
-  type: 'theme' | 'prompt'
+  type: 'theme' | 'prompt' | 'sticker-pack'
   author?: string
   description?: string
   homepage?: string
@@ -60,7 +60,10 @@ function parseRegistry(value: unknown): RegistryEntry[] {
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
     const record = item as Record<string, unknown>
-    const type = record.type === 'theme' || record.type === 'prompt' ? record.type : null
+    const type =
+      record.type === 'theme' || record.type === 'prompt' || record.type === 'sticker-pack'
+        ? record.type
+        : null
     const downloadUrl = typeof record.downloadUrl === 'string' ? record.downloadUrl : ''
     if (!type || !downloadUrl) continue
     const previewRaw =
@@ -92,7 +95,7 @@ function parseRegistry(value: unknown): RegistryEntry[] {
 }
 
 function typeLabel(type: PluginInfo['type']): string {
-  return type === 'theme' ? '美化' : '能力'
+  return type === 'theme' ? '美化' : type === 'sticker-pack' ? '表情' : '能力'
 }
 
 // 官方源按 LXI → raw → GitHub Pages 顺序兜底；自定义用户源只试一次，失败直接报错
@@ -193,7 +196,7 @@ export function PluginCenter(): React.JSX.Element {
   const [errorDetail, setErrorDetail] = useState('')
   const [detailEntry, setDetailEntry] = useState<RegistryEntry | null>(null)
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState<'all' | 'theme' | 'prompt'>('all')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'theme' | 'prompt' | 'sticker-pack'>('all')
   const [previewEntry, setPreviewEntry] = useState<RegistryEntry | null>(null)
   const previewEntryRef = useRef<RegistryEntry | null>(null)
   previewEntryRef.current = previewEntry
@@ -642,7 +645,7 @@ export function PluginCenter(): React.JSX.Element {
                 placeholder="搜索名称 / 描述 / 作者"
               />
               <div className="plugin-market__filters">
-                {([['all', '全部'], ['theme', '美化'], ['prompt', '能力']] as const).map(([value, label]) => (
+                {([['all', '全部'], ['theme', '美化'], ['prompt', '能力'], ['sticker-pack', '表情']] as const).map(([value, label]) => (
                   <button
                     key={value}
                     className={`plugin-chip ${typeFilter === value ? 'plugin-chip--active' : ''}`}

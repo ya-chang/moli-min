@@ -27,3 +27,7 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+
+# 表情素材原始文件（1536px/动图原图），入库的是压缩后的资源，不提交
+.sticker-src/
+.emoji-src/

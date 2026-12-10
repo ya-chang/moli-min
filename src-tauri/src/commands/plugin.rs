@@ -56,13 +56,25 @@ pub async fn plugin_install_data(params: Value) -> Result<Value, String> {
     let info = tokio::task::spawn_blocking(move || plugin::install_zip(&bytes))
         .await
         .map_err(|error| format!("安装任务失败：{}", error))??;
+    import_sticker_pack_if_needed(&info)?;
     serde_json::to_value(info).map_err(|error| error.to_string())
+}
+
+/// sticker-pack 安装成功后把贴纸导入图库（标签随包分发、导入即用、可改）。
+fn import_sticker_pack_if_needed(info: &plugin::PluginInfo) -> Result<(), String> {
+    if info.kind != "sticker-pack" {
+        return Ok(());
+    }
+    let items = plugin::sticker_pack_items(&info.id)?;
+    crate::store::sticker_store::import_pack(&info.id, &items)?;
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn plugin_install_url(params: Value) -> Result<Value, String> {
     let url = required(&params, "url")?;
     let info = plugin::install_url(&url).await?;
+    import_sticker_pack_if_needed(&info)?;
     serde_json::to_value(info).map_err(|error| error.to_string())
 }
 
@@ -92,6 +104,7 @@ pub async fn plugin_install_dialog(app: AppHandle) -> Result<Value, String> {
     let info = tokio::task::spawn_blocking(move || plugin::install_zip(&bytes))
         .await
         .map_err(|error| format!("安装任务失败：{}", error))??;
+    import_sticker_pack_if_needed(&info)?;
     serde_json::to_value(info).map_err(|error| error.to_string())
 }
 
@@ -99,6 +112,8 @@ pub async fn plugin_install_dialog(app: AppHandle) -> Result<Value, String> {
 pub async fn plugin_uninstall(params: Value) -> Result<Value, String> {
     let id = required(&params, "id")?;
     plugin::uninstall(&id)?;
+    // 卸载表情包时清掉它导入的贴纸（只删本包条目）
+    let _ = crate::store::sticker_store::remove_pack(&id);
     Ok(json!({ "ok": true }))
 }
 

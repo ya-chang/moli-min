@@ -1,7 +1,7 @@
 // 插件运行时（1.1.0）：解析、校验、安装、卸载、启停。
 //
 // 安全边界（必须写在代码里）：
-// 1. 只接受 theme / prompt 两类插件，未知类型拒装。
+// 1. 只接受 theme / prompt / sticker-pack 三类插件，未知类型拒装。
 // 2. zip 解压防 zip-slip；包内只允许固定文件名与 assets/ 一层文件。
 // 3. 单图 ≤ 2 MB、字体 ≤ 3 MB；扩展名白名单 png/jpg/jpeg/webp/gif 与 ttf/otf/woff/woff2，
 //    资源文件放根目录或 assets/ 一层子目录（与 xuyu-plugins 的校验脚本、manifest-spec 一致）。
@@ -9,6 +9,7 @@
 // 5. 卸载提示词包前检查角色引用，被引用就拦下并列出角色名。
 
 pub mod prompt_pack;
+pub mod sticker_pack;
 pub mod theme;
 
 use base64::Engine;
@@ -45,6 +46,8 @@ pub struct PluginEntry {
     pub theme: Option<String>,
     #[serde(default)]
     pub prompt: Option<String>,
+    #[serde(default)]
+    pub sticker_pack: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,11 +103,16 @@ fn entry_name(manifest: &PluginManifest) -> Result<String, String> {
     let expected = match manifest.kind.as_str() {
         "theme" => "theme.json",
         "prompt" => "prompt.json",
-        other => return Err(format!("未知插件类型：{}（只支持 theme / prompt）", other)),
+        "sticker-pack" => "sticker.json",
+        other => return Err(format!("未知插件类型：{}（只支持 theme / prompt / sticker-pack）", other)),
     };
     match &manifest.entry {
         Some(entry) => {
-            let declared = if manifest.kind == "theme" { entry.theme.as_deref() } else { entry.prompt.as_deref() };
+            let declared = match manifest.kind.as_str() {
+                "theme" => entry.theme.as_deref(),
+                "prompt" => entry.prompt.as_deref(),
+                _ => entry.sticker_pack.as_deref(),
+            };
             match declared {
                 Some(path) if path.trim() == expected => Ok(expected.to_string()),
                 Some(path) => Err(format!("entry 必须指向 {}，实际为 {}", expected, path)),
@@ -163,9 +171,9 @@ pub fn validate_manifest(manifest: &PluginManifest) -> Result<(), String> {
     if parse_version(&manifest.version).len() < 2 {
         return Err(format!("插件版本号不合法：{}", manifest.version));
     }
-    if !matches!(manifest.kind.as_str(), "theme" | "prompt") {
+    if !matches!(manifest.kind.as_str(), "theme" | "prompt" | "sticker-pack") {
         return Err(format!(
-            "未知插件类型：{}（只支持 theme / prompt，脚本类插件一律拒装）",
+            "未知插件类型：{}（只支持 theme / prompt / sticker-pack，脚本类插件一律拒装）",
             manifest.kind
         ));
     }
@@ -403,6 +411,23 @@ pub fn plugin_theme_payload_in(root: &Path, id: &str) -> Result<theme::ThemePayl
     theme::parse_and_validate(&text, &dir)
 }
 
+/// 读取已安装表情包的贴纸清单（供安装后导入 sticker_store；标签随包分发）。
+pub fn sticker_pack_items(
+    id: &str,
+) -> Result<
+    Vec<(String, Vec<u8>, String, Vec<String>, Vec<String>, Vec<String>, String)>,
+    String,
+> {
+    let dir = plugin_dir_in(&paths::plugins_dir(), id)?;
+    let manifest = read_manifest(&dir)?;
+    if manifest.kind != "sticker-pack" {
+        return Err(format!("{} 不是表情包插件", id));
+    }
+    let text = fs::read_to_string(dir.join("sticker.json"))
+        .map_err(|error| format!("读取 sticker.json 失败：{}", error))?;
+    sticker_pack::import_items(&text, &dir)
+}
+
 /// 受控删除：只清理插件目录内已知的两层结构（文件 + assets/ 一层），不递归任意目录。
 fn remove_plugin_dir(dir: &Path) {
     if !dir.is_dir() {
@@ -445,7 +470,7 @@ fn check_archive_entry(name: &str) -> Result<(), String> {
     if name.contains('\\') {
         return Err(format!("插件包内路径不能用反斜杠：{}", name));
     }
-    if matches!(name, "plugin.json" | "theme.json" | "prompt.json" | "README.md") {
+    if matches!(name, "plugin.json" | "theme.json" | "prompt.json" | "sticker.json" | "README.md") {
         return Ok(());
     }
     // 资源文件：根目录扁平放置，或 assets/ 一层子目录（如 assets/chat-bg.png）。
@@ -523,6 +548,10 @@ fn validate_plugin_dir(dir: &Path) -> Result<PluginManifest, String> {
         }
         "prompt" => {
             prompt_pack::parse_and_validate(&text)?;
+        }
+        "sticker-pack" => {
+            sticker_pack::parse_and_validate(&text)?;
+            sticker_pack::validate_asset_paths(&text, dir)?;
         }
         _ => return Err("未知插件类型".to_string()),
     }
@@ -843,7 +872,7 @@ pub fn fork_prompt_pack(id: &str, new_name: &str) -> Result<PluginInfo, String> 
 
 fn collect_plugin_files(dir: &Path) -> Vec<(String, PathBuf)> {
     let mut files: Vec<(String, PathBuf)> = Vec::new();
-    for name in ["plugin.json", "theme.json", "prompt.json", "README.md"] {
+    for name in ["plugin.json", "theme.json", "prompt.json", "sticker.json", "README.md"] {
         let path = dir.join(name);
         if path.is_file() {
             files.push((name.to_string(), path));
@@ -1344,5 +1373,46 @@ mod tests {
         let other = temp_root("export-back");
         let info = install_zip_in(&other, &bytes).unwrap();
         assert_eq!(info.name, "导出包");
+    }
+
+    #[test]
+    fn sticker_pack_installs_with_tags_and_rejects_missing_image() {
+        let root = temp_root("stickerpack");
+        let png: &[u8] = b"\x89PNG-fake";
+        let manifest_json =
+            r#"{"id":"com.xuyu.stk","name":"贴纸包","version":"1.0.0","type":"sticker-pack","entry":{"stickerPack":"sticker.json"}}"#;
+        let sticker_json = r#"{"name":"贴纸包","stickers":[{"file":"a.png","name":"开心","emotion":["开心"],"scene":["日常"],"keywords":["耶"],"group":"默认"}]}"#;
+        let mut buffer = Cursor::new(Vec::new());
+        {
+            let mut writer = zip::ZipWriter::new(&mut buffer);
+            let options = zip::write::SimpleFileOptions::default();
+            writer
+                .start_file("plugin.json", options)
+                .unwrap();
+            writer.write_all(manifest_json.as_bytes()).unwrap();
+            writer.start_file("sticker.json", options).unwrap();
+            writer.write_all(sticker_json.as_bytes()).unwrap();
+            writer.start_file("a.png", options).unwrap();
+            writer.write_all(png).unwrap();
+            writer.finish().unwrap();
+        }
+        let info = install_zip_in(&root, &buffer.into_inner()).unwrap();
+        assert_eq!(info.kind, "sticker-pack");
+
+        // 图片缺失的包必须拒装
+        let bad_manifest = r#"{"id":"com.xuyu.stk2","name":"坏包","version":"1.0.0","type":"sticker-pack"}"#;
+        let bad_sticker = r#"{"name":"坏包","stickers":[{"file":"missing.png","name":"x"}]}"#;
+        let mut bad = Cursor::new(Vec::new());
+        {
+            let mut writer = zip::ZipWriter::new(&mut bad);
+            let options = zip::write::SimpleFileOptions::default();
+            writer.start_file("plugin.json", options).unwrap();
+            writer.write_all(bad_manifest.as_bytes()).unwrap();
+            writer.start_file("sticker.json", options).unwrap();
+            writer.write_all(bad_sticker.as_bytes()).unwrap();
+            writer.finish().unwrap();
+        }
+        let error = install_zip_in(&root, &bad.into_inner()).unwrap_err();
+        assert!(error.contains("不存在"), "实际错误：{}", error);
     }
 }

@@ -12,6 +12,7 @@ use crate::engine::chat_engine::{ChatEngine, SendParams, StreamEvent};
 use crate::engine::humanizer::Rng;
 use crate::engine::splitter;
 use crate::store::json_store;
+use crate::store::sticker_store;
 
 fn message_id() -> String {
     let millis = std::time::SystemTime::now()
@@ -156,6 +157,26 @@ pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
 
     let (result, ()) = tokio::join!(engine_future, deliver_future);
     let content = result?;
+
+    // 1.5.0 表情包：回复完成后按情绪/场景词打分挑一张贴纸跟发（总开关+频率三档控制，
+    // 纯文本检索、随机去重、无命中就不发）。独立 emoji 事件，复用前端既有处理分支。
+    if let Some(sticker) = sticker_store::pick_for_text(&content, &mut Rng::new()) {
+        sticker_store::touch_usage(&sticker.id);
+        let payload = serde_json::json!({
+            "chunkId": format!("emoji_{}_{}", id, sticker.id),
+            "emoji": true,
+            "emojiId": sticker.id,
+            "emojiName": sticker.name,
+            "emojiFilePath": sticker_store::data_url_of(&sticker.id).unwrap_or_default(),
+            "characterId": params.get("characterId").and_then(Value::as_str).unwrap_or("default"),
+            "content": "",
+            "index": 0,
+            "total": 1,
+            "isLast": true
+        });
+        let _ = window.emit("chat:chunk", &payload);
+    }
+
     Ok(json!({
         "id": id,
         "content": content,
