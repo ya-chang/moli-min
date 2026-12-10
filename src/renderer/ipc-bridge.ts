@@ -45,6 +45,10 @@ const ARG_NAMES: Record<string, string[]> = {
   'sticker:search': ['params'],
   'sticker:settings': ['params'],
   'sticker:touch': ['params'],
+  // 1.5.1 红包/转账虚拟账本（仅供娱乐）
+  'redpacket:ledger': [],
+  'redpacket:record': ['params'],
+  'redpacket:adjust': ['params'],
   'notification:settings-updated': ['settings'],
   'notification:clicked': ['payload'],
   'notification:hidden': ['payload'],

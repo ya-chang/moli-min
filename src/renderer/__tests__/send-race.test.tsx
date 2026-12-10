@@ -70,6 +70,7 @@ describe('发送并发锁', () => {
     const call = invoke.mock.calls.find((c) => c[0] === 'chat:send')
     expect(call).toBeDefined()
     expect(call![1].model).toBe('model-session')
-    expect(call![1].persona).toBe('persona-session')
+    // persona 由该角色的人设 + 系统附加的红包/转账标记说明组成，人设来源必须是 session 角色
+    expect(call![1].persona).toContain('persona-session')
   })
 })

@@ -80,7 +80,11 @@ pub fn run() {
             commands::sticker::sticker_delete,
             commands::sticker::sticker_search,
             commands::sticker::sticker_settings,
-            commands::sticker::sticker_touch
+            commands::sticker::sticker_touch,
+            // 1.5.1：红包/转账虚拟账本
+            commands::redpacket::redpacket_ledger,
+            commands::redpacket::redpacket_record,
+            commands::redpacket::redpacket_adjust
         ])
         .run(tauri::generate_context!())
         .expect("絮语 Xuyu 应用启动失败");

@@ -121,6 +121,16 @@ export const EmojiIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX
   </svg>
 )
 
+/** 红包/转账 — 礼包 */
+export const RedPacketIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <rect x="3" y="8" width="18" height="13" rx="2" />
+    <path d="M3 12h18" />
+    <path d="M12 8v13" />
+    <path d="M7 8c0-2 2-3 5-3s5 1 5 3" />
+  </svg>
+)
+
 /** 眼睛（图片理解已启用） — lucide: eye */
 
 /** 眼睛关闭（图片理解未启用） — lucide: eye-off */

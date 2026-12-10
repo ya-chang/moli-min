@@ -9,10 +9,66 @@ import { useUserStore } from '../stores/userStore'
 import { resolvePromptPacks } from '../stores/pluginStore'
 import { assemblePersona } from '../lib/promptAssembly'
 import { estimateMessagesTokens, estimateTokens, type TokenUsage } from '../lib/tokenUsage'
+import { extractMoneyActions } from '../lib/money'
+import { useLedgerStore } from '../stores/ledgerStore'
 import type { Message } from '../stores/chatStore'
+import type { RedPacketMeta } from '@shared/types'
 
 // 模块级去重：记录已处理的 chunkId，防止 StrictMode 重复处理
 const processedChunkIds = new Set<string>()
+
+// 1.5.1：AI 主动发红包/转账 —— 从回复文本提取 [[红包|金额|祝福语]] / [[转账|金额|留言]]
+// 标记转成卡片消息（留在消息流里可回看），并把用户之前发出、还待收的转账标记为已收款。
+const finalizeMoneyActions = (ownerId: string, content: string): string => {
+  const { text, actions } = extractMoneyActions(content)
+  const store = useChatStore.getState()
+  for (const action of actions) {
+    const meta: RedPacketMeta =
+      action.kind === 'transfer'
+        ? {
+            kind: 'transfer',
+            amount: action.amountCents / 100,
+            message: action.message,
+            opened: true,
+            status: 'pending'
+          }
+        : {
+            kind: 'normal',
+            amount: action.amountCents / 100,
+            message: action.message,
+            opened: false,
+            status: 'received'
+          }
+    store.addMessage({
+      role: 'assistant',
+      content: action.kind === 'transfer' ? '[转账]' : '[红包]',
+      type: 'red_packet',
+      metadata: { ...(meta as unknown as Record<string, unknown>), characterId: ownerId },
+      characterId: ownerId
+    })
+    useChatListStore
+      .getState()
+      .updateLastMessage(ownerId, action.kind === 'transfer' ? '[转账]' : '[红包]')
+  }
+  // AI 回复 = 对方"到场"，用户发给它的待收转账自动转为已收款（钱在发送时已记支出）
+  const pending = (store.messagesByCharacter[ownerId] || []).filter((message) => {
+    const meta = message.metadata as RedPacketMeta | undefined
+    return (
+      message.type === 'red_packet' &&
+      message.role === 'user' &&
+      meta?.kind === 'transfer' &&
+      meta?.status === 'pending'
+    )
+  })
+  for (const message of pending) {
+    store.updateMessage(
+      message.id,
+      { metadata: { ...(message.metadata ?? {}), status: 'received' } },
+      ownerId
+    )
+  }
+  return text
+}
 
 // 判断一段重复单元是否只是「同一个字重复」——「哈哈哈哈」「嗯嗯嗯」是正常语气，
 // 不能被当成模型复读删掉。
@@ -99,6 +155,7 @@ export const useChat = (): {
   /** 返回 true 表示消息已被接受（调用方可以清空输入框）；false 表示被锁或发送前就失败 */
   sendMessage: (content: string, quoteMessageId?: string) => Promise<boolean>
   sendEmojiMessage: (emojiId: string, filePath: string) => void
+  sendRedPacketMessage: (meta: RedPacketMeta) => void
   clearMessages: () => void
 } => {
   const {
@@ -182,7 +239,7 @@ export const useChat = (): {
 
       // replace 模式：直接替换内容（人味儿处理后）
       if (data.replace) {
-        const content = data.content || current?.content || ''
+        const content = finalizeMoneyActions(ownerId, data.content || current?.content || '')
         const usage = resolveUsage(id, content, data)
         useChatStore.getState().updateMessage(id, {
           content,
@@ -198,7 +255,7 @@ export const useChat = (): {
       
       // 拼接内容并实时去重
       const rawContent = existingContent + data.content
-      const newContent = deduplicateText(rawContent)
+      const newContent = data.isLast ? finalizeMoneyActions(ownerId, deduplicateText(rawContent)) : deduplicateText(rawContent)
 
       const patch: Partial<Message> = {
         content: newContent,
@@ -288,6 +345,12 @@ export const useChat = (): {
       user: useUserStore.getState().name || '',
       time: new Date()
     }).text
+
+    // 1.5.1：告知 AI 红包/转账标记约定 —— 想发就在回复里写标记，系统转成卡片消息
+    persona +=
+      '\n\n【红包/转账标记】想给对方发红包或转账时，在回复文本里写标记即可：' +
+      '[[红包|金额|祝福语]]（普通红包）或 [[转账|金额|留言]]。金额单位元（0.01~9999.99，两位小数内），' +
+      '祝福语/留言 30 字以内。标记会被系统转成红包卡片，不出现在文字里。仅在合适的时机偶尔使用，不要每条都发。'
 
     // 更新聊天列表的 lastMessage 为用户消息
     updateLastMessage(charId, content.length > 20 ? content.slice(0, 20) + '...' : content)
@@ -426,5 +489,24 @@ export const useChat = (): {
     })
   }
 
-  return { messages, isLoading, sendMessage, sendEmojiMessage, clearMessages }
+  // 1.5.1 发红包/转账：消息进流（留痕可回看），用户侧发送即记支出（仅供娱乐）
+  const sendRedPacketMessage = (meta: RedPacketMeta): void => {
+    const charId = useChatStore.getState().currentCharacterId || DEFAULT_CHAR.id
+    updateLastMessage(charId, meta.kind === 'transfer' ? '[转账]' : '[红包]')
+    addMessage({
+      role: 'user',
+      content: meta.kind === 'transfer' ? '[转账]' : '[红包]',
+      type: 'red_packet',
+      metadata: { ...(meta as unknown as Record<string, unknown>), characterId: charId },
+      characterId: charId
+    })
+    void useLedgerStore.getState().record({
+      direction: 'expense',
+      kind: meta.kind === 'lucky' ? 'lucky' : meta.kind === 'transfer' ? 'transfer' : 'red_packet',
+      amountCents: Math.round(meta.amount * 100),
+      note: meta.kind === 'transfer' ? '转出' : meta.kind === 'lucky' ? '发出手气红包' : '发出红包'
+    })
+  }
+
+  return { messages, isLoading, sendMessage, sendEmojiMessage, sendRedPacketMessage, clearMessages }
 }

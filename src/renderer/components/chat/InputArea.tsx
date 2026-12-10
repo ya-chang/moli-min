@@ -4,9 +4,10 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useChat, loadCharacterConfigList } from '../../hooks/useChat'
 import { contextWindowFor, estimateMessagesTokens, estimateTokens, formatTokens, formatTokensExact, readContextOverride, writeContextOverride, CONTEXT_PRESETS } from '../../lib/tokenUsage'
-import { FileIcon, HistoryIcon, StickerIcon, EmojiIcon } from '../icons/Icons'
+import { FileIcon, HistoryIcon, StickerIcon, EmojiIcon, RedPacketIcon } from '../icons/Icons'
 import { StickerPanel } from './StickerPanel'
 import { EmojiPicker } from './EmojiPicker'
+import { RedPacketPanel } from './RedPacketPanel'
 import type { EmojiItem } from '../../data/emojiCatalog'
 import './InputArea.css'
 
@@ -32,7 +33,8 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [stickerOpen, setStickerOpen] = useState(false)
   const [emojiOpen, setEmojiOpen] = useState(false)
-  const { messages: chatMessages, sendMessage, sendEmojiMessage } = useChat()
+  const [redPacketOpen, setRedPacketOpen] = useState(false)
+  const { messages: chatMessages, sendMessage, sendEmojiMessage, sendRedPacketMessage } = useChat()
   const messages = Array.isArray(chatMessages) ? chatMessages : []
 
   // 读当前角色的模型，用来把上下文用量换算成百分比（走 useChat 的 5 秒缓存）
@@ -179,6 +181,23 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
               <StickerPanel
                 onPick={(sticker) => sendEmojiMessage(sticker.id, sticker.dataUrl)}
                 onClose={() => setStickerOpen(false)}
+              />
+            )}
+          </div>
+          <div className="input-area__emoji-wrapper">
+            <button
+              className={`input-area__tool-btn ${redPacketOpen ? 'input-area__tool-btn--active' : ''}`}
+              title="红包/转账"
+              aria-label="红包/转账"
+              disabled={disabled}
+              onClick={() => setRedPacketOpen((open) => !open)}
+            >
+              <RedPacketIcon size={19} />
+            </button>
+            {redPacketOpen && !disabled && (
+              <RedPacketPanel
+                onSend={(meta) => sendRedPacketMessage(meta)}
+                onClose={() => setRedPacketOpen(false)}
               />
             )}
           </div>

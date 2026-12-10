@@ -27,11 +27,36 @@ export interface PatMeta {
   suffix: string
 }
 
-// 红包的元数据
+// 红包/转账的元数据（1.5.1）：kind 区分普通红包/拼手气/转账
 export interface RedPacketMeta {
+  kind: 'normal' | 'lucky' | 'transfer'
+  /** 实际金额（元）：转账=金额；拼手气=拆出金额 */
   amount: number
+  /** 拼手气总金额（元），仅 kind=lucky */
+  totalAmount?: number
+  /** 祝福语 / 转账留言 */
   message: string
+  /** 封面文案（红包卡片大字） */
+  cover?: string
+  /** 红包是否已拆（未拆时金额打码 "¥ **.**"） */
   opened: boolean
+  /** 转账状态：pending 待收款 / received 已收款 / refunded 已退还 */
+  status: 'pending' | 'received' | 'refunded'
+}
+
+// 虚拟账本（仅供娱乐）：金额单位分
+export interface LedgerEntry {
+  id: string
+  direction: 'income' | 'expense' | 'adjust'
+  kind: 'red_packet' | 'lucky' | 'transfer' | 'manual'
+  amountCents: number
+  note: string
+  createdAt: number
+}
+
+export interface LedgerState {
+  balanceCents: number
+  entries: LedgerEntry[]
 }
 
 // 贴纸条目（1.5.0 表情图库）：标签一律显式给定（包自带或用户手填），不做自动打标

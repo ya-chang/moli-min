@@ -1,0 +1,185 @@
+/* 红包/转账面板（1.5.1） */
+.red-packet-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: 300px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-bg-elevated, #ffffff);
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+
+.red-packet-panel__tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.red-packet-panel__tab {
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.red-packet-panel__tab--active {
+  background: #c62f22;
+  border-color: #c62f22;
+  color: #fff;
+}
+
+.red-packet-panel__wallet {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  border: none;
+  background: rgba(198, 47, 34, 0.08);
+  color: #c62f22;
+  cursor: pointer;
+}
+
+.red-packet-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.red-packet-panel__lucky {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.red-packet-panel__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.red-packet-panel__field span {
+  width: 52px;
+  flex: none;
+  opacity: 0.75;
+}
+
+.red-packet-panel__field input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+
+.red-packet-panel__error {
+  font-size: 11px;
+  color: #c62f22;
+}
+
+.red-packet-panel__send {
+  margin-top: 2px;
+  padding: 8px 0;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e5483d, #c62f22);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.red-packet-panel__send:hover {
+  filter: brightness(1.05);
+}
+
+/* 零钱账本 */
+.ledger {
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.ledger__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ledger__fun {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.55;
+}
+
+.ledger__list {
+  max-height: 148px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+
+.ledger__empty {
+  font-size: 11px;
+  opacity: 0.55;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.ledger__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  padding: 3px 0;
+}
+
+.ledger__note {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+}
+
+.ledger__amount--in {
+  color: #2f7d4f;
+}
+
+.ledger__amount--out {
+  color: #c62f22;
+}
+
+.ledger__adjust {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.ledger__adjust button {
+  flex: 1;
+  font-size: 10px;
+  padding: 4px 0;
+  border-radius: 8px;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ledger__adjust button:hover {
+  background: rgba(0, 0, 0, 0.05);
+}

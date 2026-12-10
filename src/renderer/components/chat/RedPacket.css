@@ -1,50 +1,152 @@
-/* src/renderer/components/chat/RedPacket.css */
-/* 红包消息样式 — 聊天软件风格 */
-
+/* 红包/转账卡片（1.5.1） */
 .red-packet {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  background: linear-gradient(135deg, #FA9D3B 0%, #EE5D3B 100%);
-  border-radius: 8px;
-  color: white;
+  gap: 10px;
+  width: 262px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e5483d 0%, #c62f22 100%);
+  color: #fff;
   cursor: pointer;
-  min-width: 180px;
-  max-width: 240px;
-  transition: opacity 0.2s;
+  user-select: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .red-packet:hover {
-  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(198, 47, 34, 0.35);
 }
 
-.red-packet--opened {
-  background: var(--bg-secondary, #E8E8E8);
-  color: var(--text-primary);
+.red-packet--opening {
+  animation: red-packet-open 0.42s ease;
+}
+
+@keyframes red-packet-open {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.94) rotate(-1.2deg); }
+  70% { transform: scale(1.05) rotate(1deg); }
+  100% { transform: scale(1); }
 }
 
 .red-packet__icon {
-  font-size: 28px;
-  flex-shrink: 0;
+  font-size: 26px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
 }
 
 .red-packet__info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
-.red-packet__message {
-  font-size: var(--font-size-sm);
-  font-weight: 500;
+.red-packet__cover {
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  opacity: 0.95;
 }
 
 .red-packet__amount {
-  font-size: var(--font-size-xs);
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 3px;
+  letter-spacing: 0.4px;
+}
+
+.red-packet__lucky,
+.red-packet__hint {
+  font-size: 11px;
+  margin-top: 2px;
   opacity: 0.8;
+}
+
+.red-packet--opened {
+  background: linear-gradient(135deg, #f2b8ad 0%, #e8968a 100%);
+  cursor: default;
+}
+
+.red-packet--opened:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* 转账卡片 */
+.transfer-card {
+  width: 262px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f7f1e3 0%, #efe3c8 100%);
+  color: #6b5b3e;
+  border: 1px solid rgba(107, 91, 62, 0.16);
+}
+
+.transfer-card__head {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.transfer-card__amount {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 2px;
+  color: #4c3f27;
+}
+
+.transfer-card__note {
+  font-size: 12px;
+  margin-top: 3px;
+  opacity: 0.85;
+}
+
+.transfer-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.transfer-card__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.transfer-card__btn {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(107, 91, 62, 0.28);
+  background: transparent;
+  color: #6b5b3e;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.transfer-card__btn--receive {
+  background: #c62f22;
+  border-color: #c62f22;
+  color: #fff;
+}
+
+.transfer-card__btn:hover {
+  filter: brightness(1.05);
+}
+
+.transfer-card__status {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(107, 91, 62, 0.1);
+}
+
+.transfer-card__status--received {
+  color: #2f7d4f;
+  background: rgba(47, 125, 79, 0.12);
+}
+
+.transfer-card__status--refunded {
+  color: #9a6b2f;
+  background: rgba(154, 107, 47, 0.12);
 }

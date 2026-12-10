@@ -7,6 +7,7 @@ import { PatMessage } from './PatMessage'
 import { RedPacket } from './RedPacket'
 import { InlineEmojiText } from './InlineEmojiText'
 import { useUserStore } from '../../stores/userStore'
+import { useChatStore } from '../../stores/chatStore'
 import { useStickerStore } from '../../stores/stickerStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
@@ -151,9 +152,13 @@ export function MessageBubble({
 
         {type === 'red_packet' && metadata ? (
           <RedPacket
-            amount={(metadata as unknown as RedPacketMeta).amount}
-            message={(metadata as unknown as RedPacketMeta).message}
-            opened={(metadata as unknown as RedPacketMeta).opened}
+            meta={metadata as unknown as RedPacketMeta}
+            isUser={isUser}
+            onMetaChange={(patch) =>
+              useChatStore
+                .getState()
+                .updateMessage(id, { metadata: { ...(metadata ?? {}), ...patch } })
+            }
           />
         ) : type === 'emoji' && metadata ? (
           <StickerView metadata={metadata} />
