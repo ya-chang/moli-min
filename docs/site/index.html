@@ -287,11 +287,11 @@
   <div class="hero-bg"></div>
   <div class="hero-inner">
     <div>
-      <span class="hero-badge"><span class="dot"></span>v1.6.1 现已发布 · 免费开源</span>
+      <span class="hero-badge"><span class="dot"></span>v1.7.0 现已发布 · 免费开源</span>
       <h1>本地优先的<br/><span class="grad">AI 陪伴</span>桌面应用</h1>
       <p class="lead">角色、聊天记录、配置全部留在你自己电脑上。主题美化包、提示词能力包、角色分享包——样子与人格，都由你定义。</p>
       <div class="hero-actions">
-        <a class="btn-primary" href="https://github.com/ya-chang/xuyu/releases/download/v1.6.1/Xuyu-Setup-1.6.1.exe">
+        <a class="btn-primary" href="https://github.com/ya-chang/xuyu/releases/download/v1.7.0/Xuyu-Setup-1.7.0.exe">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
           下载 Windows 版
         </a>
@@ -380,21 +380,21 @@
   <div class="download-card">
     <div>
       <h2>下载絮语 Xuyu</h2>
-      <div class="ver-line">当前版本 <b>v1.6.1</b> · 2026-12-11 09:38 更新 · Windows x64 · 11 MB</div>
+      <div class="ver-line">当前版本 <b>v1.7.0</b> · 2026-12-11 10:34 更新 · Windows x64 · 11 MB</div>
       <div class="dl-actions">
-        <a class="dl-btn" href="https://github.com/ya-chang/xuyu/releases/download/v1.6.1/Xuyu-Setup-1.6.1.exe">
+        <a class="dl-btn" href="https://github.com/ya-chang/xuyu/releases/download/v1.7.0/Xuyu-Setup-1.7.0.exe">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
-          下载 Xuyu-Setup-1.6.1.exe
+          下载 Xuyu-Setup-1.7.0.exe
         </a>
-        <a class="dl-btn alt" href="https://github.com/ya-chang/xuyu/releases/download/v1.6.1/Xuyu-Setup-1.6.1.exe.sig">下载签名 .sig</a>
+        <a class="dl-btn alt" href="https://github.com/ya-chang/xuyu/releases/download/v1.7.0/Xuyu-Setup-1.7.0.exe.sig">下载签名 .sig</a>
       </div>
     </div>
     <div class="hash-box">
       <div class="label">
-        <span>SHA256（Xuyu-Setup-1.6.1.exe）</span>
+        <span>SHA256（Xuyu-Setup-1.7.0.exe）</span>
         <button class="copy-btn" id="copyHash" type="button">复制</button>
       </div>
-      <div class="hash" id="hashText">D0DA0E8687909F584586DBEB0FBA5BCD1180CBC9BDE3FDD9AEF716B9E405BA31</div>
+      <div class="hash" id="hashText">2060A601CEEF1BA7CB6B8545B169CF559EBE8B5E6433C01D40CC74FFBAA6C543</div>
       <div class="hint">下载后可用 <code style="color:rgba(255,255,255,.8);background:rgba(255,255,255,.12)">Get-FileHash</code> 校验一致性。</div>
     </div>
   </div>
@@ -407,7 +407,7 @@
     <h2>更新日志</h2>
   </div>
   <div class="logs">
-    <section class="log"><h3><span class="ver-chip">v1.4.2</span><span class="date">2026-12-09</span></h3><p>LXI 站点迁移：插件市场主源从 GitHub 切到 LXI 独立站点（xuyu.lxi.be），官方发布页与插件市场静态页上线；客户端新增三级兜底链与下载换镜像重试，根治 raw.githubusercontent 拉取 / 下载失败问题。市场体验升级：插件卡片带预览图、点击看详情页，网络错误改为友好提示，官方发布页与市场页整体改版。验证：114 rust 用例（串行，含 1 个新增根目录资源回归用例）、147 vitest（26 文件，含 4 个新增市场源兜底 / 详情弹窗用例）、typecheck 干净、NSIS 签名构建通过。</p><h4>Added</h4><ul><li><strong>LXI 官方站点（xuyu.lxi.be）</strong>：官方发布页（项目四支柱简介、GitHub Release 直链下载、安装包大小与 SHA256、CHANGELOG 摘要、仓库与插件市场入口）+ 插件市场静态浏览页 <code>market.html</code>（分类 / 搜索 / 色板预览 / 下载），<code>registry.json</code> 与 <code>dist/*.xuyu-plugin</code> 同站托管。仓库与 Release 仍在 GitHub，LXI 只做站点托管与流量入口。</li><li><strong>市场源三级兜底链</strong>：默认 registry 主源 <code>https://xuyu.lxi.be/registry.json</code>，拉取失败 / 超时静默降级 <code>raw.githubusercontent.com</code> → GitHub Pages（console.warn 可查，对用户透明）；下载插件包失败自动换镜像重试（LXI → raw → Pages）；自定义用户源不兜底、单试即止。</li><li><strong>发布脚本（xuyu-plugins）</strong>：<code>build-registry.ps1 -PublishLxi</code> 构建后经 <code>publish-lxi.ps1</code>（SFTP）一键发布 registry / market.html / dist 到 LXI，push 后 LXI 与 GitHub 两处 registry 同步，GitHub Pages 保留为冗余兜底。</li><li><strong>发布页生成器</strong>：<code>scripts/build-release-page.ps1</code> 从 package.json / CHANGELOG / 安装包归档生成 <code>docs/site/index.html</code>，<code>-Publish</code> 一键发布到 LXI 站点首页。</li><li><strong>插件预览图与详情页</strong>：registry 新增 <code>image</code> 字段（<code>previews/&lt;id&gt;.jpg</code>，由 <code>build-registry.ps1</code> 自动写入），应用内市场卡片带封面图，点「详情」打开详情弹窗（预览图 / 完整说明 / 色板 / 动效参数 / 安装入口）；<code>market.html</code> 卡片与详情弹窗同样用预览图打底，附三重下载镜像链接。</li></ul><h4>Changed</h4><ul><li>设置里保存的旧官方市场地址一律归一到 LXI 主源；文档同步市场地址表述（README / docs/DEVELOPING.md / docs/manifest-spec.md / docs/EVIDENCE.md）。</li><li><strong>官网改版</strong>：官方发布页重做（渐变 Hero + 预览拼贴、四支柱特性卡、插件预览图集、深色下载卡带 SHA256 一键复制、更新日志时间线）；<code>market.html</code> 重做（Hero 手机样机、分类筛选、卡片封面图、详情弹窗）。</li></ul><h4>Fixed</h4><ul><li><strong>插件包安装</strong>：允许主题包把背景 / 气泡 / 字体等资源放在包根目录安装（此前误只放行 <code>assets/</code> 导致拒装）。</li><li>修复上述回归用例自身的两处问题：fixture <code>theme.json</code> 内含十六进制色值 <code>&quot;#…&quot;</code> 会提前终止 <code>r#&quot;...&quot;#</code> 原始字符串（改用 <code>r##&quot;...&quot;##</code>），以及 <code>bubble.self.width</code> 超出 40~600 校验范围（改为 200）。</li><li><strong>市场错误提示友好化</strong>：拉取 / 下载失败不再把 <code>error sending request for url (…)</code> 之类的原始网络错误直接抛给用户，改为一句话说明 +「重试」按钮，原始错误收进「技术详情」与 console。</li><li><strong>市场分类选中态</strong>：「全部 / 美化 / 能力」选中态改为实心填充（此前悬停时会被浅色背景盖掉，只剩蓝色描边）。</li></ul></section><section class="log"><h3><span class="ver-chip">v1.4.1</span><span class="date">2026-12-09</span></h3><p>主题预设包 + 主题动效规范：主题包新增 <code>motion</code> 字段（气泡浮现 / 开关微交互 / 背景流光 / 节奏四键白名单预设，只点名不写 CSS，旧包完全兼容），配套 xuyu-plugins 上架 4 套官方主题预设（液态玻璃 / 果冻 / 极简纸感 / 赛博霓虹），装前预览同步支持动效。验证：113 rust 用例（串行，含 1 个新增动效校验用例）、143 vitest（26 文件，含 5 个新增动效用例）、typecheck 干净、NSIS 签名构建通过。</p><h4>Added</h4><ul><li><strong>主题动效规范（<code>theme.json</code> 的 <code>motion</code> 字段）</strong>：<code>bubble-enter</code>（none / fade-rise / jelly / glass-float / pop）、<code>toggle</code>（default / apple / jelly / glass / metal / cyber）、<code>background-flow</code>（none / aurora / sheen / scan / drift）、<code>speed</code>（slow / normal / fast），全部为枚举预设名，后端白名单校验 + 前端二次过滤，绝不注入 CSS 文本；不写 <code>motion</code> 完全向后兼容，带 <code>minAppVersion: 1.4.1</code> 的动效主题在旧版上会被友好拒装。CSS 动画气质参考夏夏动效库（MIT）的果冻弹跳 / 液态玻璃 / 极简苹果 / 金属拨杆 / 全息赛博开关，以纯 CSS keyframes 重新演绎。</li><li><strong>市场装前预览支持动效</strong>：registry <code>preview</code> 快照新增 <code>motion</code>，「试一试」临时套色时同步演示动效，退出预览一并恢复。</li><li><strong>4 套官方主题预设包</strong>（xuyu-plugins）：液态玻璃（磨砂玻璃气泡 + 流光）、果冻（糖果色 + Q弹压扁回弹）、极简纸感（暖米纸面 + 纸片落位，无背景流光）、赛博霓虹（深空霓虹 + 扫描线）；每套含 CSS 变量覆盖集、气泡九宫格、聊天背景、OFL 开源字体与动效适配，registry 条目内嵌 preview 色板与动效快照。</li></ul><h4>Changed</h4><ul><li>xuyu-plugins <code>validate-plugin.ps1</code> / <code>build-registry.ps1</code> 同步动效白名单（三处一致），气泡资源检查适配 <code>bubble.self/other</code> 格式；<code>docs/manifest-spec.md</code> 补 motion 字段与九宫格规范说明。</li></ul></section>
+    <section class="log"><h3><span class="ver-chip">v1.7.0</span><span class="date">2026-12-11</span></h3><p>界面图标全面换成图标包 + 思考过程显示开关 + 头像点开角色详情页。功能图标统一取自 lucide-static v1.88.0（2506 个 SVG 的图标包），由 <code>tmp/icon-pack-backup/gen-icons.js</code> 一键生成 <code>Icons.tsx</code>（29 个组件，currentColor 描边跟随主题），清掉界面上遗留的 &#215; / &#183;&#183;&#183; / &#128444;️ / ↻ / ▾ 等字符图标。思考过程可在设置里开关显示；聊天页点头像直达角色详情页，双击仍是碰一碰。验证：193 vitest（35 文件，含 8 个新增用例）、cargo 132 用例（串行）、typecheck 干净、NSIS 签名构建通过。</p><h4>Added</h4><ul><li><strong>「显示思考过程」开关</strong>（设置 → 聊天显示）：控制气泡上方的模型思考过程是否展示，关闭后不再渲染思考块，回复内容不受影响；状态存 <code>settings.json</code>，启动时恢复。</li><li><strong>聊天页点头像打开角色详情页</strong>：点击聊天标题栏头像或消息里的对方头像，直接打开对象详情（改头像 / 名字 / 模型服务 / API Key / 性格与人设 / 人格补丁），详情页「返回」回到来处（聊天或通讯录）；单击延迟 220ms 与「双击碰一碰」共存不打架。</li></ul><h4>Changed</h4><ul><li><strong>界面图标统一图标包</strong>：侧边栏 / 输入工具栏 / 标题栏 / 弹窗关闭 / 新建 / 更多菜单 / 展开收起 / 返回 / 刷新 / 图片选择等全部按钮图标来自 lucide-static 图标包，新增 MoreIcon / PlusIcon / ChevronDownIcon / ChevronRightIcon / ArrowLeftIcon / RefreshIcon / UploadIcon / FolderPlusIcon 等导出；<code>Icons.tsx</code> 由生成脚本产出，改图标改映射表重跑即可。</li><li>新增图标审计回归用例：组件 JSX 不允许再出现字符图标，且图标引用必须能解析到 <code>Icons.tsx</code> 导出。</li></ul></section><section class="log"><h3><span class="ver-chip">v1.6.1</span><span class="date">2026-12-11</span></h3><p>修复豆包等思考模型的渲染：此前 <code>reasoning_content</code> 流式字段被整体丢弃，思考过程完全看不到。现在思考过程在气泡上方以可折叠块展示，流式输出时默认展开（「思考中…」），完成后收起，随时可点开回看。验证：180 vitest（31 文件，含新增 reasoning 渲染用例）、cargo 132 用例（串行）、typecheck 干净。</p><h4>Fixed</h4><ul><li><strong>思考模型 reasoning 渲染</strong>：<code>router.rs</code> / <code>chat_engine.rs</code> / <code>chat.rs</code> 全链路保留 <code>reasoning_content</code> 并写进消息 <code>reasoning</code> 字段，前端 <code>MessageBubble</code> 新增可折叠思考过程块（▾/▸ 折叠、流式默认展开、结束收起）。</li></ul></section>
   </div>
 </section>
 
