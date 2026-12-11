@@ -11,7 +11,7 @@ import { buildPersona } from '../../services/character'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import { kvSetSync } from '../../ipc/storage'
-import { SearchIcon } from '../icons/Icons'
+import { SearchIcon, CloseIcon, PlusIcon } from '../icons/Icons'
 import {
   ModelConfigFields,
   resolvedBaseUrlOf,
@@ -97,10 +97,14 @@ export function ChatList(): React.JSX.Element {
             }}
           />
           {searchText && (
-            <button className="chat-list__search-clear" onClick={() => setSearchText('')}>×</button>
+            <button className="chat-list__search-clear" onClick={() => setSearchText('')} aria-label="清空搜索">
+              <CloseIcon size={12} />
+            </button>
           )}
         </div>
-        <button className="chat-list__add-btn" onClick={() => setShowCreate(true)} title="新建对象">+</button>
+        <button className="chat-list__add-btn" onClick={() => setShowCreate(true)} title="新建对象" aria-label="新建对象">
+          <PlusIcon size={16} />
+        </button>
       </div>
 
       <div className="chat-list__items">
@@ -293,7 +297,9 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
       <div className="create-card create-card--wide" onClick={(e) => e.stopPropagation()}>
         <div className="create-card__header">
           <h3 className="create-card__title">创建新对象</h3>
-          <button className="create-card__close" onClick={onClose}>×</button>
+          <button className="create-card__close" onClick={onClose} aria-label="关闭">
+            <CloseIcon size={12} />
+          </button>
         </div>
 
         <div className="create-card__scroll">

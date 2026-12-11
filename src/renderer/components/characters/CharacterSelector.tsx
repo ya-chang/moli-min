@@ -22,6 +22,7 @@ import {
   SparklesIcon,
   CloseIcon,
   FileIcon,
+  PlusIcon,
   WarningIcon,
   UserPlaceholderIcon,
 } from '../icons/Icons'
@@ -258,7 +259,7 @@ export function CharacterSelector(): React.JSX.Element {
           导入分享包
         </button>
         <button className="char-selector__add" onClick={() => setShowCreate(true)} title="新建角色">
-          <span className="char-selector__add-plus">+</span> 新建
+          <span className="char-selector__add-plus"><PlusIcon size={14} /></span> 新建
         </button>
       </div>
 

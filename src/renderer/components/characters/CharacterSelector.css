@@ -66,7 +66,7 @@
 
 .char-selector__add:hover { background: var(--primary-hover); }
 .char-selector__add:active { transform: scale(0.97); }
-.char-selector__add-plus { font-size: 18px; line-height: 1; font-weight: 500; }
+.char-selector__add-plus { display: inline-flex; align-items: center; vertical-align: -2px; margin-right: 2px; }
 
 /* 提示条 */
 .char-selector__notice {

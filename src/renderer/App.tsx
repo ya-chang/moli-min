@@ -9,6 +9,7 @@ import { useUserStore } from './stores/userStore'
 import { useChatStore } from './stores/chatStore'
 import { useChatListStore } from './stores/chatListStore'
 import { useChatSessionStore } from './stores/chatSessionStore'
+import { useUIStore } from './stores/uiStore'
 import { loadCharactersAndSessions, type CharacterRecord } from './services/character'
 import { kvGet, kvSet } from './ipc/storage'
 import { usePluginStore } from './stores/pluginStore'
@@ -17,6 +18,7 @@ import { applyProviderOverrides } from '@shared/constants'
 interface AppSettings {
   theme?: string
   fontSize?: number
+  showThinking?: boolean
 }
 
 /** 用户点过「跳过此版本」后记录的版本号，同版本不再重复弹窗 */
@@ -31,6 +33,9 @@ async function applySettings(): Promise<void> {
       '--font-size-base',
       `${typeof fontSize === 'number' ? fontSize : 14}px`
     )
+    if (typeof settings?.showThinking === 'boolean') {
+      useUIStore.getState().setShowThinking(settings.showThinking)
+    }
   } catch (error) {
     console.warn('[app] settings:get failed:', error)
   }

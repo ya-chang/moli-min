@@ -6,8 +6,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { usePluginStore } from '../../stores/pluginStore'
+import { useUIStore } from '../../stores/uiStore'
 import { APP_VERSION, applyProviderOverrides } from '@shared/constants'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { CloseIcon, PlusIcon } from '../icons/Icons'
 import './SettingsPanel.css'
 
 interface SettingsPanelProps {
@@ -18,6 +20,7 @@ interface LoadedSettings {
   theme?: string
   fontSize?: number
   providerListUrl?: string
+  showThinking?: boolean
 }
 
 const BG_PRESETS = [
@@ -54,6 +57,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const [providerBusy, setProviderBusy] = useState(false)
   const currentSession = useChatSessionStore((s) => s.currentSession)
   const chatBgStore = useChatBgStore()
+  const showThinking = useUIStore((s) => s.showThinking)
+  const setShowThinking = useUIStore((s) => s.setShowThinking)
   const bgInputRef = useRef<HTMLInputElement>(null)
   const bubbleInputRef = useRef<HTMLInputElement>(null)
   // 字号滑块拖动一次会触发几十次 onChange，每一次都是一次整文件读-改-写 settings.json。
@@ -68,7 +73,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
     }
     const patch = { ...pendingSettingsRef.current }
     pendingSettingsRef.current = {}
-    if (patch.theme === undefined && patch.fontSize === undefined) return
+    if (Object.keys(patch).length === 0) return
     window.electronAPI?.invoke('settings:update', patch).catch((error) => {
       console.warn('[settings] settings:update failed:', error)
     })
@@ -85,6 +90,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       const nextFontSize = typeof settings.fontSize === 'number' ? settings.fontSize : 14
       setFontSize(nextFontSize)
       document.documentElement.style.setProperty('--font-size-base', `${nextFontSize}px`)
+      if (typeof settings.showThinking === 'boolean') {
+        useUIStore.getState().setShowThinking(settings.showThinking)
+      }
       if (typeof settings.providerListUrl === 'string') setProviderUrl(settings.providerListUrl)
     }).catch((error) => {
       if (cancelled) return
@@ -142,6 +150,11 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
     setFontSize(size)
     document.documentElement.style.setProperty('--font-size-base', `${size}px`)
     saveSettings({ fontSize: size })
+  }
+
+  const handleShowThinkingChange = (next: boolean): void => {
+    setShowThinking(next)
+    saveSettings({ showThinking: next })
   }
 
   const handleChatBgChange = (bg: string): void => {
@@ -261,7 +274,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       <div className="settings-panel" onClick={(event) => event.stopPropagation()}>
         <div className="settings-header">
           <h3>设置</h3>
-          <button className="settings-close" onClick={onClose}>×</button>
+          <button className="settings-close" onClick={onClose} aria-label="关闭设置">
+            <CloseIcon size={14} />
+          </button>
         </div>
 
         <div className="settings-content" data-settings-scroll onMouseDown={stopDrag} onPointerDown={stopDrag}>
@@ -304,6 +319,23 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
           </div>
 
           <div className="settings-section">
+            <h4>聊天显示</h4>
+            <label className="settings-switch-row">
+              <span className="settings-switch-text">
+                <span className="settings-switch-label">显示思考过程</span>
+                <span className="settings-hint">思考模型的推理过程展示在气泡上方；关闭后不再显示，回复内容不受影响</span>
+              </span>
+              <input
+                type="checkbox"
+                className="settings-switch"
+                checked={showThinking}
+                onChange={(event) => handleShowThinkingChange(event.target.checked)}
+                aria-label="显示思考过程"
+              />
+            </label>
+          </div>
+
+          <div className="settings-section">
             <h4>聊天背景</h4>
             {currentSession && (
               <p className="settings-hint">当前角色：{currentSession.name}（背景独立设置）</p>
@@ -320,7 +352,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
                 </div>
               ))}
               <div className="settings-bg-item" onClick={() => bgInputRef.current?.click()}>
-                <div className="settings-bg-preview settings-bg-preview--custom">+</div>
+                <div className="settings-bg-preview settings-bg-preview--custom"><PlusIcon size={16} /></div>
                 <span>自定义</span>
               </div>
             </div>

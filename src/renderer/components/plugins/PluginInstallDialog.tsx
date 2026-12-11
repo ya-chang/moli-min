@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { usePluginStore } from '../../stores/pluginStore'
+import { CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
 
 interface PluginInstallDialogProps {
@@ -41,7 +42,9 @@ export function PluginInstallDialog({ onClose, onInstalled }: PluginInstallDialo
       <div className="plugin-dialog" onClick={(event) => event.stopPropagation()}>
         <div className="plugin-dialog__header">
           <h3>安装插件</h3>
-          <button className="plugin-dialog__close" onClick={onClose} aria-label="关闭">×</button>
+          <button className="plugin-dialog__close" onClick={onClose} aria-label="关闭">
+            <CloseIcon size={12} />
+          </button>
         </div>
 
         <div className="plugin-dialog__body">

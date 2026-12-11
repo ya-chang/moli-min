@@ -1,6 +1,10 @@
 # moli-min 1.0 上线前测试报告
 
-> **最新基线（2026-12-09，1.4.1）**：cargo test 串行（`--test-threads=1`）**113 passed**；vitest **143/143（26 文件）**；`tsc --noEmit` exit 0。覆盖至 1.4.1 主题动效规范（`motion` 白名单校验 1 rust + 5 vitest 用例）。明细见 CHANGELOG `[1.4.1]`。
+> **最新基线（2026-12-11，1.7.0）**：cargo test 串行（`--test-threads=1`）**134 passed**（98 lib + 3 audit + 15 commands + 6 concurrency + 12 engine）；vitest **193/193（35 文件）**；`tsc --noEmit` exit 0。覆盖至 1.7.0 图标包统一（icon-pack-audit 3 用例）、思考过程开关（thinking-toggle + reasoning 渲染开关用例）、头像点开角色详情（avatar-detail 5 用例）。明细见 CHANGELOG `[1.7.0]`。
+
+> **1.6.1 基线（2026-12-11，1.6.1）**：cargo test 串行 **132 passed**；vitest **180/180（31 文件）**；`tsc --noEmit` exit 0。覆盖 reasoning_content 思考过程渲染（reasoning-render 3 用例）。明细见 CHANGELOG `[1.6.1]`。
+
+> **历史基线（2026-12-09，1.4.1）**：cargo test 串行（`--test-threads=1`）**113 passed**；vitest **143/143（26 文件）**；`tsc --noEmit` exit 0。覆盖至 1.4.1 主题动效规范（`motion` 白名单校验 1 rust + 5 vitest 用例）。明细见 CHANGELOG `[1.4.1]`。
 >
 > **1.1.4 基线（2026-12-09，1.1.4）**：cargo test 串行（`--test-threads=1`）**104 passed**（68 lib + 3 audit + 15 commands + 6 concurrency + 12 engine）；vitest **124/124（24 文件）**；`tsc --noEmit` exit 0。覆盖 1.1.2 插件系统、1.1.3 token/上下文显示统一与导出过滤、1.1.4 去微信化（碰一碰改名含旧写法兼容用例、品牌色 token）与插件市场更新提示。明细见 CHANGELOG `[1.1.2]`~`[1.1.4]`。
 >

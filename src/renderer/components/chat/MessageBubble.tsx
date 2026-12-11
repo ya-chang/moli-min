@@ -1,7 +1,7 @@
 // src/renderer/components/chat/MessageBubble.tsx
 // 消息气泡 — 支持文本/碰一碰/红包/引用/语音/表情包/图片等类型
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { QuoteMessage } from './QuoteMessage'
 import { PatMessage } from './PatMessage'
 import { RedPacket } from './RedPacket'
@@ -9,9 +9,10 @@ import { InlineEmojiText } from './InlineEmojiText'
 import { useUserStore } from '../../stores/userStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useStickerStore } from '../../stores/stickerStore'
+import { useUIStore } from '../../stores/uiStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
-import { WarningIcon } from '../icons/Icons'
+import { WarningIcon, ChevronDownIcon, ChevronRightIcon } from '../icons/Icons'
 import { formatTokens, usageFromMetadata } from '../../lib/tokenUsage'
 import './MessageBubble.css'
 
@@ -28,6 +29,8 @@ interface MessageBubbleProps {
   reasoning?: string
   onQuote?: (messageId: string) => void
   onPat?: (targetName: string, suffix: string) => void
+  /** 点击对方头像打开角色详情页 */
+  onAvatarClick?: () => void
   highlight?: boolean
   selectMode?: boolean
   selected?: boolean
@@ -40,7 +43,9 @@ function ReasoningBlock({ text, streaming }: { text: string; streaming?: boolean
   return (
     <div className="reasoning-block">
       <button type="button" className="reasoning-block__toggle" onClick={() => setOpen(!open)}>
-        <span className="reasoning-block__caret">{open ? '▾' : '▸'}</span>
+        <span className="reasoning-block__caret">
+          {open ? <ChevronDownIcon size={13} /> : <ChevronRightIcon size={13} />}
+        </span>
         思考过程
         {streaming ? <span className="reasoning-block__live">思考中…</span> : null}
       </button>
@@ -77,6 +82,7 @@ export function MessageBubble({
   reasoning,
   onQuote,
   onPat,
+  onAvatarClick,
   highlight,
   selectMode = false,
   selected = false,
@@ -84,6 +90,7 @@ export function MessageBubble({
 }: MessageBubbleProps): React.JSX.Element {
   const userAvatar = useUserStore((s) => s.avatar)
   const setUserAvatar = useUserStore((s) => s.setAvatar)
+  const showThinking = useUIStore((s) => s.showThinking)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   if (role === 'system') {
@@ -112,6 +119,31 @@ export function MessageBubble({
     if (isUser) {
       fileInputRef.current?.click()
     }
+  }
+
+  // 单击开角色详情、双击碰一碰：双击会先触发两次单击，
+  // 用 220ms 延迟单击动作，双击到来时取消，两个手势才能共存。
+  const avatarClickTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (avatarClickTimer.current) clearTimeout(avatarClickTimer.current)
+  }, [])
+
+  const handleAssistantAvatarClick = (): void => {
+    if (!onAvatarClick) return
+    if (avatarClickTimer.current) clearTimeout(avatarClickTimer.current)
+    avatarClickTimer.current = setTimeout(() => {
+      avatarClickTimer.current = null
+      onAvatarClick()
+    }, 220)
+  }
+
+  const handleAssistantAvatarDoubleClick = (): void => {
+    if (avatarClickTimer.current) {
+      clearTimeout(avatarClickTimer.current)
+      avatarClickTimer.current = null
+    }
+    onPat?.(displayAvatar, '')
   }
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -149,9 +181,9 @@ export function MessageBubble({
 
       <div
         className="message-avatar"
-        onClick={isUser ? handleAvatarClick : undefined}
-        onDoubleClick={!isUser && onPat ? () => onPat(displayAvatar, '') : undefined}
-        title={isUser ? '点击上传头像' : '双击碰一碰'}
+        onClick={isUser ? handleAvatarClick : handleAssistantAvatarClick}
+        onDoubleClick={!isUser && onPat ? handleAssistantAvatarDoubleClick : undefined}
+        title={isUser ? '点击上传头像' : onAvatarClick ? '查看角色详情（双击碰一碰）' : '双击碰一碰'}
       >
         {displayAvatar.startsWith('data:image') ? (
           <img src={displayAvatar} alt="avatar" />
@@ -168,7 +200,7 @@ export function MessageBubble({
           />
         )}
 
-        {!isUser && reasoning ? (
+        {!isUser && reasoning && showThinking ? (
           <ReasoningBlock text={reasoning} streaming={status === 'sending'} />
         ) : null}
 

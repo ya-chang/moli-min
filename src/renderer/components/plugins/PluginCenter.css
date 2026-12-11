@@ -441,6 +441,11 @@
 }
 
 .plugin-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   border: none;
   background: transparent;
   font-size: 20px;

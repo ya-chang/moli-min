@@ -10,7 +10,8 @@ import { usePluginStore, promptPlugins, type PluginInfo } from '../../stores/plu
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvSetSync } from '../../ipc/storage'
 import { fileToCompressedDataUrl } from '../../lib/image'
-import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
+import { useUIStore } from '../../stores/uiStore'
+import { MinimizeIcon, MaximizeIcon, CloseIcon, ArrowLeftIcon } from '../icons/Icons'
 import './ContactList.css'
 
 interface CharacterDetailData {
@@ -65,6 +66,7 @@ export function ContactDetail(): React.JSX.Element | null {
   const stopDrag = (e: React.MouseEvent): void => e.stopPropagation()
   const selectedContactId = useContactStore((s) => s.selectedContactId)
   const setSelectedContactId = useContactStore((s) => s.setSelectedContactId)
+  const detailReturnView = useUIStore((s) => s.detailReturnView)
   const sessions = useChatListStore((s) => s.sessions)
   const bumpAvatarVersion = useChatListStore((s) => s.bumpAvatarVersion)
   const updateSessionInfo = useChatListStore((s) => s.updateSessionInfo)
@@ -436,8 +438,19 @@ export function ContactDetail(): React.JSX.Element | null {
       />
 
       <div className="contact-detail__titlebar" data-tauri-drag-region>
-        <button className="contact-detail__back" onClick={() => setSelectedContactId(null)} onMouseDown={stopDrag}>
-          ← 返回通讯录
+        <button
+          className="contact-detail__back"
+          onClick={() => {
+            setSelectedContactId(null)
+            // 从聊天页点头像进来的，返回时回聊天；从通讯录进来的回通讯录列表
+            if (detailReturnView === 'chat') {
+              useUIStore.getState().setDetailReturnView('contacts')
+              useUIStore.getState().setView('chat')
+            }
+          }}
+          onMouseDown={stopDrag}
+        >
+          <ArrowLeftIcon size={14} /> 返回{detailReturnView === 'chat' ? '聊天' : '通讯录'}
         </button>
         <span className="contact-detail__title">对象详情</span>
         {!editing && (

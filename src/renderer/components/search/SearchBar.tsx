@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useChatStore } from '../../stores/chatStore'
-import { SearchIcon, NotFoundIcon } from '../icons/Icons'
+import { SearchIcon, NotFoundIcon, CloseIcon } from '../icons/Icons'
 import './SearchBar.css'
 
 interface SearchResult {
@@ -88,7 +88,9 @@ export function SearchBar({ visible, onClose, onJumpTo }: SearchBarProps): React
           onKeyDown={handleKeyDown}
           placeholder="搜索当前对话..."
         />
-        <button className="search-bar__close" onClick={onClose}>×</button>
+        <button className="search-bar__close" onClick={onClose} aria-label="关闭搜索">
+          <CloseIcon size={12} />
+        </button>
       </div>
 
       {hasSearched && (

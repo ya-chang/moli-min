@@ -27,6 +27,39 @@
   margin-left: 4px;
 }
 
+/* 标题栏对象头像：点击打开角色详情页 */
+.titlebar__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary, #F0F2F7);
+}
+
+.titlebar__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.titlebar__avatar-emoji {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.titlebar__avatar--clickable {
+  cursor: pointer;
+}
+
+.titlebar__avatar--clickable:hover {
+  outline: 2px solid var(--accent, #5B6CE8);
+  outline-offset: -1px;
+}
+
 .titlebar__online {
   font-size: var(--font-size-xs);
   color: var(--online-color);

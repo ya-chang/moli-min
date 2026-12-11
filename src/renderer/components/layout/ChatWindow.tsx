@@ -10,6 +10,8 @@ import { useChatStore } from '../../stores/chatStore'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { useChatListStore } from '../../stores/chatListStore'
+import { useContactStore } from '../../stores/contactStore'
+import { useUIStore } from '../../stores/uiStore'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
 import { pickPatReply } from '../../lib/patEgg'
@@ -224,6 +226,16 @@ export function ChatWindow(): React.JSX.Element {
     }
   }, [])
 
+  // 点头像打开角色详情页（复用通讯录的对象详情），返回时回到聊天
+  const handleOpenDetail = useCallback((): void => {
+    const charId = useChatSessionStore.getState().currentSession?.id
+    if (!charId) return
+    useContactStore.getState().setSelectedContactId(charId)
+    const ui = useUIStore.getState()
+    ui.setDetailReturnView('chat')
+    ui.setView('contacts')
+  }, [])
+
   const handleDelete = useCallback(async (): Promise<void> => {
     if (!currentSession?.id) return
     const deletedId = currentSession.id
@@ -335,6 +347,7 @@ export function ChatWindow(): React.JSX.Element {
         currentPatSuffix={patSuffix}
         onPatSuffixChange={handlePatSuffixChange}
         onAvatarChange={handleAvatarChange}
+        onOpenDetail={handleOpenDetail}
         onDelete={handleDelete}
         onSearch={() => setShowSearch(true)}
         onToggleDeleteMode={toggleDeleteMode}
@@ -417,6 +430,7 @@ export function ChatWindow(): React.JSX.Element {
                 reasoning={msg.reasoning}
                 onQuote={handleQuote}
                 onPat={handlePat}
+                onAvatarClick={handleOpenDetail}
                 highlight={msg.id === highlightMessageId}
                 selectMode={deleteMode}
                 selected={selectedIds.has(msg.id)}

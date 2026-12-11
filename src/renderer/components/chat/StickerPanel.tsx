@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStickerStore, orderForPanel, scoreStickerLocal } from '../../stores/stickerStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { PlusIcon, FolderPlusIcon } from '../icons/Icons'
 import type { StickerEntry } from '@shared/types'
 import './StickerPanel.css'
 
@@ -207,7 +208,7 @@ export function StickerPanel({ onPick, onClose }: StickerPanelProps): React.JSX.
           disabled={uploading}
           title="上传图片（可多选）"
         >
-          {uploading ? '导入中…' : '+ 表情'}
+          {uploading ? '导入中…' : <><PlusIcon size={13} /> 表情</>}
         </button>
         <button
           className="sticker-panel__tool-btn"
@@ -215,7 +216,7 @@ export function StickerPanel({ onPick, onClose }: StickerPanelProps): React.JSX.
           disabled={uploading}
           title="导入整个文件夹"
         >
-          + 文件夹
+          <FolderPlusIcon size={13} /> 文件夹
         </button>
         <input
           ref={fileInputRef}

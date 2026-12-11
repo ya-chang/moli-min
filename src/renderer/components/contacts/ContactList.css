@@ -233,6 +233,9 @@
   padding: 4px 8px;
   -webkit-app-region: no-drag;
   border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .contact-detail__back:hover {

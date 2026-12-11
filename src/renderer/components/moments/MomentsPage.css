@@ -118,6 +118,9 @@
 }
 
 .composer-previews__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: absolute;
   top: -6px;
   right: -6px;
@@ -141,6 +144,9 @@
 }
 
 .composer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: none;
   border-radius: 8px;
   padding: 7px 16px;

@@ -58,6 +58,9 @@
 }
 
 .chat-list__add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 32px;
   height: 32px;
@@ -89,6 +92,12 @@
 }
 
 .chat-list__search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
   position: absolute;
   right: 8px;
   top: 50%;
@@ -158,6 +167,9 @@
 }
 
 .create-card__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 28px;
   height: 28px;
   border: none;

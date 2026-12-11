@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useChat, loadCharacterConfigList } from '../../hooks/useChat'
 import { contextWindowFor, estimateMessagesTokens, estimateTokens, formatTokens, formatTokensExact, readContextOverride, writeContextOverride, CONTEXT_PRESETS } from '../../lib/tokenUsage'
-import { FileIcon, HistoryIcon, StickerIcon, EmojiIcon, RedPacketIcon } from '../icons/Icons'
+import { FileIcon, HistoryIcon, StickerIcon, EmojiIcon, RedPacketIcon, CloseIcon } from '../icons/Icons'
 import { StickerPanel } from './StickerPanel'
 import { EmojiPicker } from './EmojiPicker'
 import { RedPacketPanel } from './RedPacketPanel'
@@ -146,7 +146,9 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
       {quoteMessage && (
         <div className="input-area__quote">
           <span className="input-area__quote-content">{quoteMessage.content}</span>
-          <button className="input-area__quote-close" onClick={onClearQuote}>×</button>
+          <button className="input-area__quote-close" onClick={onClearQuote} aria-label="取消引用">
+            <CloseIcon size={12} />
+          </button>
         </div>
       )}
 

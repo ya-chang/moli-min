@@ -356,7 +356,10 @@ html.has-bubble-other .message-bubble--other::before {
 }
 
 .reasoning-block__caret {
-  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  margin-right: 2px;
 }
 
 .reasoning-block__live {

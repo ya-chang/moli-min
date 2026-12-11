@@ -786,7 +786,7 @@ export function PluginCenter(): React.JSX.Element {
               onClick={(event) => event.stopPropagation()}
             >
               <button className="plugin-dialog__close plugin-detail__close" onClick={() => setDetailEntry(null)} aria-label="关闭详情">
-                ×
+                <CloseIcon size={12} />
               </button>
               {detailEntry.image && (
                 <img

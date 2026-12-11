@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { checkForUpdates, type UpdateCheckResult } from '../../services/updater'
+import { RefreshIcon } from '../icons/Icons'
 import './UpdateDialog.css'
 
 interface UpdateDialogProps {
@@ -48,7 +49,7 @@ export function UpdateDialog({ info, onDismiss, onSkip }: UpdateDialogProps): Re
     <div className="update-dialog__overlay" role="presentation">
       <div className="update-dialog" role="dialog" aria-modal="true" aria-labelledby="update-dialog-title">
         <div className="update-dialog__header">
-          <span className="update-dialog__icon" aria-hidden="true">↻</span>
+          <span className="update-dialog__icon"><RefreshIcon size={16} /></span>
           <h2 id="update-dialog-title" className="update-dialog__title">发现新版本</h2>
         </div>
 

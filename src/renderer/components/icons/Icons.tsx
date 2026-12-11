@@ -45,8 +45,9 @@ export const ContactsIcon = ({ size = 22, className, strokeWidth }: IconProps): 
 export const SparklesIcon = ({ size = 22, className, strokeWidth }: IconProps): JSX.Element => (
   <svg {...svgProps(size, className, strokeWidth)}>
     <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
-    <path d="M20 17l.65 1.35L22 19l-1.35.65L20 21l-.65-1.35L18 19l1.35-.65z" />
-    <path d="M4 3l.44.9L5.5 4.5l-1.06.6L4 6l-.44-.9L2.5 4.5l1.06-.6z" />
+    <path d="M20 2v4" />
+    <path d="M22 4h-4" />
+    <circle cx="4" cy="20" r="2" />
   </svg>
 )
 
@@ -63,6 +64,13 @@ export const SettingsIcon = ({ size = 22, className, strokeWidth }: IconProps): 
   <svg {...svgProps(size, className, strokeWidth)}>
     <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
     <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
+/** 插件 / 拼图 — lucide: puzzle */
+export const PuzzleIcon = ({ size = 22, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" />
   </svg>
 )
 
@@ -99,29 +107,30 @@ export const HistoryIcon = ({ size = 20, className, strokeWidth }: IconProps): J
   </svg>
 )
 
-/** 表情包 / 贴纸 — lucide: smile */
+/** 表情包 / 贴纸 — lucide: sticker */
 export const StickerIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
   <svg {...svgProps(size, className, strokeWidth)}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-    <line x1="9" x2="9.01" y1="9" y2="9" />
-    <line x1="15" x2="15.01" y1="9" y2="9" />
+    <path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" />
+    <path d="M15 3v5a1 1 0 0 0 1 1h5" />
+    <path d="M8 13h.01" />
+    <path d="M16 13h.01" />
+    <path d="M10 16s.8 1 2 1c1.3 0 2-1 2-1" />
   </svg>
 )
 
-/** 内置表情（插到文字后面） — smile-plus */
+/** 内置表情（插到文字后面） — lucide: smile-plus */
 export const EmojiIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
   <svg {...svgProps(size, className, strokeWidth)}>
-    <circle cx="11" cy="11" r="8.5" />
-    <path d="M7.5 13.5s1.5 2 3.5 2 3.5-2 3.5-2" />
-    <line x1="8.8" x2="8.81" y1="8.8" y2="8.8" />
-    <line x1="13.2" x2="13.21" y1="8.8" y2="8.8" />
-    <line x1="18" x2="18" y1="4.5" y2="8.5" />
-    <line x1="16" x2="20" y1="6.5" y2="6.5" />
+    <path d="M13.267 2.08a10 10 0 1 0 8.653 8.653" />
+    <path d="M15 10V9" />
+    <path d="M16 5h6" />
+    <path d="M16.472 15a6 6 0 0 1-8.943 0" />
+    <path d="M19 2v6" />
+    <path d="M9 10V9" />
   </svg>
 )
 
-/** 红包/转账 — lucide: gift */
+/** 红包 / 转账 — lucide: gift */
 export const RedPacketIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
   <svg {...svgProps(size, className, strokeWidth)}>
     <path d="M12 7v14" />
@@ -131,9 +140,72 @@ export const RedPacketIcon = ({ size = 20, className, strokeWidth }: IconProps):
   </svg>
 )
 
-/** 眼睛（图片理解已启用） — lucide: eye */
+/** 更多菜单 / 省略号 — lucide: ellipsis */
+export const MoreIcon = ({ size = 18, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+    <circle cx="5" cy="12" r="1" />
+  </svg>
+)
 
-/** 眼睛关闭（图片理解未启用） — lucide: eye-off */
+/** 新建 / 添加 — lucide: plus */
+export const PlusIcon = ({ size = 16, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  </svg>
+)
+
+/** 上传 — lucide: upload */
+export const UploadIcon = ({ size = 16, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="M12 3v12" />
+    <path d="m17 8-5-5-5 5" />
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  </svg>
+)
+
+/** 导入文件夹 — lucide: folder-plus */
+export const FolderPlusIcon = ({ size = 16, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="M12 10v6" />
+    <path d="M9 13h6" />
+    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+  </svg>
+)
+
+/** 刷新 / 更新 — lucide: refresh-cw */
+export const RefreshIcon = ({ size = 16, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
+  </svg>
+)
+
+/** 返回 — lucide: arrow-left */
+export const ArrowLeftIcon = ({ size = 15, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="m12 19-7-7 7-7" />
+    <path d="M19 12H5" />
+  </svg>
+)
+
+/** 展开 / 下拉 — lucide: chevron-down */
+export const ChevronDownIcon = ({ size = 14, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
+
+/** 收起 / 向右 — lucide: chevron-right */
+export const ChevronRightIcon = ({ size = 14, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+)
 
 /** 空状态：对话气泡 — lucide: message-circle */
 export const EmptyChatIcon = ({ size = 56, className, strokeWidth }: IconProps): JSX.Element => (
@@ -198,12 +270,5 @@ export const CloseIcon = ({ size = 12, className, strokeWidth }: IconProps): JSX
   <svg {...svgProps(size, className, strokeWidth)}>
     <path d="M18 6 6 18" />
     <path d="m6 6 12 12" />
-  </svg>
-)
-
-/** 插件 / 拼图 — lucide: puzzle */
-export const PuzzleIcon = ({ size = 22, className, strokeWidth }: IconProps): JSX.Element => (
-  <svg {...svgProps(size, className, strokeWidth)}>
-    <path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" />
   </svg>
 )

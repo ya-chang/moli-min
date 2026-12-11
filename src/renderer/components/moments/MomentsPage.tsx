@@ -8,6 +8,7 @@ import { useMomentsStore } from '../../stores/momentsStore'
 import { useUserStore } from '../../stores/userStore'
 import { canPublishMoment, formatMomentTime, type MomentAuthorOption } from '../../lib/momentTime'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { CloseIcon, ImageIcon } from '../icons/Icons'
 import './MomentsPage.css'
 
 const MAX_IMAGES = 9
@@ -161,9 +162,10 @@ export function MomentsPage(): React.JSX.Element {
                   <button
                     type="button"
                     className="composer-previews__remove"
+                    aria-label={`移除图片${index + 1}`}
                     onClick={() => setImages(images.filter((_, i) => i !== index))}
                   >
-                    ×
+                    <CloseIcon size={11} />
                   </button>
                 </div>
               ))}
@@ -185,7 +187,7 @@ export function MomentsPage(): React.JSX.Element {
               className="composer-btn composer-btn--image"
               onClick={() => fileInputRef.current?.click()}
             >
-              🖼️ 图片（{images.length}/{MAX_IMAGES}）
+              <ImageIcon size={15} /> 图片（{images.length}/{MAX_IMAGES}）
             </button>
             <span className="composer-notice">{notice}</span>
             <button

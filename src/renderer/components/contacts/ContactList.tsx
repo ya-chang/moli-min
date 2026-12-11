@@ -6,6 +6,7 @@ import { useChatListStore } from '../../stores/chatListStore'
 import { useContactStore } from '../../stores/contactStore'
 import { kvGetSync, kvGet } from '../../ipc/storage'
 import { SearchIcon, MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
+import { useUIStore } from '../../stores/uiStore'
 import './ContactList.css'
 
 export function ContactList(): React.JSX.Element {
@@ -57,7 +58,11 @@ export function ContactList(): React.JSX.Element {
             key={session.id}
             session={session}
             selected={session.id === selectedContactId}
-            onClick={() => setSelectedContactId(session.id)}
+            onClick={() => {
+              // 从通讯录点开的详情，返回时回通讯录（覆盖从聊天页带过来的返回标记）
+              useUIStore.getState().setDetailReturnView('contacts')
+              setSelectedContactId(session.id)
+            }}
           />
         ))}
         {filteredSessions.length === 0 && (

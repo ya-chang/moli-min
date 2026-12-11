@@ -2,7 +2,7 @@
 // 聊天窗口标题栏 — "⋯"菜单 + 语音合成按钮
 
 import { useState, useRef, useEffect } from 'react'
-import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
+import { MinimizeIcon, MaximizeIcon, CloseIcon, MoreIcon } from '../icons/Icons'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import './TitleBar.css'
 
@@ -13,6 +13,8 @@ interface TitleBarProps {
   isTyping?: boolean
   onPatSuffixChange?: (suffix: string) => void
   onAvatarChange?: (dataUrl: string) => void
+  /** 点击标题栏头像打开角色详情页 */
+  onOpenDetail?: () => void
   onDelete?: () => void
   onSearch?: () => void
   onToggleDeleteMode?: () => void
@@ -28,6 +30,7 @@ export function TitleBar({
   isTyping,
   onPatSuffixChange,
   onAvatarChange,
+  onOpenDetail,
   onDelete,
   onSearch,
   onToggleDeleteMode,
@@ -150,6 +153,18 @@ export function TitleBar({
       <input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} style={{ display: 'none' }} />
 
       <div className="titlebar__left">
+        <div
+          className={`titlebar__avatar ${onOpenDetail ? 'titlebar__avatar--clickable' : ''}`}
+          onClick={onOpenDetail ? () => onOpenDetail() : undefined}
+          onMouseDown={stopDrag}
+          title={onOpenDetail ? '查看对象详情' : undefined}
+        >
+          {avatar && avatar.startsWith('data:image') ? (
+            <img src={avatar} alt="" />
+          ) : (
+            <span className="titlebar__avatar-emoji">{avatar || '💬'}</span>
+          )}
+        </div>
         <span className="titlebar__name">{name}</span>
         {isTyping ? (
           <span className="titlebar__typing">正在输入中...</span>
@@ -180,8 +195,9 @@ export function TitleBar({
               onClick={() => setShowMenu(!showMenu)}
               onMouseDown={stopDrag}
               title="更多设置"
+              aria-label="更多设置"
             >
-              ···
+              <MoreIcon size={16} />
             </button>
             {showMenu && (
               <div className="titlebar__dropdown" onMouseDown={stopDrag}>
