@@ -6,7 +6,13 @@
 ## 当前状态
 
 - 版本：**1.7.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）。
-- **v1.7.0 = 图标包全面替换 + 思考过程开关 + 头像点开角色详情**：功能图标统一取 lucide-static v1.88.0（`.icon-src/`，2506 SVG），`tmp/icon-pack-backup/gen-icons.js` 生成 `Icons.tsx`（29 导出），清掉 × / ··· / 🖼️ / ↻ / ▾ 字符图标（icon-pack-audit 回归用例守住）；设置 → 聊天显示新增「显示思考过程」开关（settings.json 持久化，关掉后气泡不再渲染 reasoning 块）；聊天标题栏头像 / 消息头像单击打开角色详情页（复用通讯录对象详情，返回按来处回聊天或通讯录），双击仍是碰一碰（220ms 延迟区分）。测试基线：**193 vitest（35 文件）/ 132 cargo（串行）**。
+- **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
+  - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
+  - ②`build-release-page.ps1` 模板 SEO 升级（title 35 字 / description 121 字 / keywords / canonical / OG+Twitter / JSON-LD SoftwareApplication 含 SHA256 / h1 唯一 + section/article / 全图 alt / 首屏图 eager）；`sitemap.xml` + `robots.txt` + `og.jpg`（1280×640）生成并发布 LXI，线上 meta/结构化数据已验证生效；market.html 同步补 meta/OG/JSON-LD。
+  - ③GitHub About（description 中英关键词 + website xuyu.lxi.be）/ Topics（10 个）/ v1.7.0 Release 美化稿已通过 API 应用；社交预览图 `docs/social-preview-1280x640.jpg`（1280×640，絮蓝 #5B6CE8 + slogan「未若柳絮因风起」+ 四支柱图标）已生成，**待手动上传 Settings → Social preview**。
+  - ④`docs/SEO.md` 体检报告（关键词矩阵 + 逐项现状/改动/验证 + GSC/Bing 提交步骤）。
+  - 门禁：tsc exit 0、vitest 193/193（35 文件）、cargo 串行 134 passed，测试只增不减；敏感扫描两仓库通过（仅测试假密钥与脚本注释命中，人工复核无风险）；站点已发布、两仓库已推送。
+- **v1.7.0 = 图标包全面替换 + 思考过程开关 + 头像点开角色详情**：功能图标统一取 lucide-static v1.88.0（`.icon-src/`，2506 SVG），`tmp/icon-pack-backup/gen-icons.js` 生成 `Icons.tsx`（29 导出），清掉 × / ··· / 🖼️ / ↻ / ▾ 字符图标（icon-pack-audit 回归用例守住）；设置 → 聊天显示新增「显示思考过程」开关（settings.json 持久化，关掉后气泡不再渲染 reasoning 块）；聊天标题栏头像 / 消息头像单击打开角色详情页（复用通讯录对象详情，返回按来处回聊天或通讯录），双击仍是碰一碰（220ms 延迟区分）。测试基线：**193 vitest（35 文件）/ 134 cargo（串行）**。
 - **v1.6.1 = 思考模型渲染修复**：`reasoning_content` 全链路保留（router/chat_engine/chat.rs），气泡上方可折叠思考块（流式默认展开、结束收起）。
 - **v1.6.0 = 朋友圈一期**：手动以「我」/角色身份发动态（文字 + 9 图）微信式时间线；内置表情换中文文件名素材（AI 识别 `[表情|名]`）；红包未拆不显示金额。
 - **v1.5.x = 表情包系统 + 红包/转账**：贴纸上传打标检索（sticker-pack 插件子类型）、内置表情；红包（普通/拼手气）/转账、拆包留痕、虚拟零钱账本、新应用图标。
@@ -15,7 +21,7 @@
 - **v1.4.0 = 分享包 + 碰一碰彩蛋已完成**：角色分享包 `.xuyu-share`（`store/share_pack.rs` 校验核心 + `character_share_export/import` 命令，字段白名单、绝不外带 provider/model/baseUrl/apiKey，zip-slip/超限/非法 mime 拒收；角色卡「分享」+ 页面「导入分享包」）；碰一碰彩蛋（双击头像对方碰回来 ~45%、掉稀有彩蛋 ~10%，纯本地 `lib/patEgg.ts` 可测）。附带插件市场源切换 GitHub Pages + raw 兜底（`PluginCenter.tsx` 双源）。
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
 - **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）+ 主题预设 4 个（见上）。registry 构建脚本为主题条目内嵌 preview 快照（色板+尺寸+动效）与预览图 image 字段。
-- **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（安装包 7.1MB≈Electron 版 1/12、运行内存 156.9MB、数据目录 27.7KB 全本地、主题/插件市场能力清单，附复测方法）。
+- **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（2026-12-11 已按 1.7.0 同口径复测更新：安装包 11.0MB≈Electron 版 1/8、冷启动 0.73s、运行内存全进程树私有 142MB、数据目录 27.7KB 起步全本地、主题/插件市场能力清单，附复测方法）。
 - 下一步：待用户指定（候选：演示动线素材、更多社区插件、朋友圈二期（AI 自主/点赞评论）、跨平台技术验证继续）。
 
 ## 已经做完的（1.1.x）
@@ -52,8 +58,8 @@
 ## 已知欠账
 
 1. ~~CHANGELOG 没有 1.1.0 / 1.1.1 / 1.1.2 的记录~~（已补，1.1.x 与 1.2.0~1.4.1 均有记录）。
-2. ~~1.1.x 的测试基线未记录在 `TEST_REPORT.md`~~（已补，最新基线 1.4.1：113 rust / 143 vitest）。
-3. `README.md` 与 `INSTALL_AND_DATA.md` 里可能还没有插件系统的说明。
+2. ~~1.1.x 的测试基线未记录在 `TEST_REPORT.md`~~（已补，最新基线见 `TEST_REPORT.md` 头部：1.7.0 = 193 vitest / 134 cargo 串行）。
+3. ~~`README.md` 与 `INSTALL_AND_DATA.md` 里可能还没有插件系统的说明~~（已补：README 重写含插件系统章节与数据目录说明，INSTALL_AND_DATA 数据布局含 plugins/stickers）。
 
 ## 下一步候选（按性价比）
 

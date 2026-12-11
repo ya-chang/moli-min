@@ -1,0 +1,37 @@
+name: 功能建议
+description: 提出新功能或改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: 欢迎提需求！请说明使用场景，帮助我们判断优先级。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题 / 使用场景
+      description: 你现在遇到什么不便？在什么场景下需要它？
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望的方案
+      description: 描述你希望絮语怎么做（可附参考截图 / 其他产品的例子）
+    validations:
+      required: true
+  - type: dropdown
+    id: pillar
+    attributes:
+      label: 关联的四支柱
+      options:
+        - 高度自定义（主题 / 提示词 / 角色）
+        - 轻量化（性能 / 体积）
+        - 本地数据（隐私 / 存储）
+        - 插件市场（生态 / 分发）
+        - 其他
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 可选。愿意参与测试或贡献 PR 的话请注明。

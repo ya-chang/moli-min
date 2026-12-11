@@ -1,6 +1,7 @@
-# Moli Min 覆盖安装与数据继承说明
+# 絮语 Xuyu 覆盖安装与数据继承说明
 
-> 实测日期：2026-12-08，实测版本：1.0.1，安装包：`Moli-Setup-1.0.1.exe`（NSIS，简体中文）。
+> 本文实测日期：2026-12-08（实测版本 1.0.1，安装包 `Moli-Setup-1.0.1.exe`），结论对后续版本持续有效。
+> **当前版本 1.7.0**（安装包 `Xuyu-Setup-1.7.0.exe`）；1.2.0 品牌迁移后产品名为「絮语 Xuyu」、identifier 为 `app.xuyu.desktop`，下文历史记录中的 `com.moli.min` / `Moli Min` 路径现对应 `%APPDATA%\app.xuyu.desktop` 与安装目录 `Local\絮语 Xuyu`（迁移带幂等标记自动移交）。
 
 ## 结论速览
 
@@ -32,14 +33,17 @@
 
 | 路径 | 内容 | 覆盖安装 | 卸载（不勾删除数据） | 卸载（勾删除数据） |
 | --- | --- | --- | --- | --- |
-| `C:\Users\admin\AppData\Roaming\com.moli.min\global\` | 全局配置、模型配置 | 保留 | **保留** | 删除 |
+| `C:\Users\admin\AppData\Roaming\app.xuyu.desktop\global\` | 全局配置、模型配置 | 保留 | **保留** | 删除 |
 | `...\characters\` | 角色 config.yaml | 保留 | **保留** | 删除 |
 | `...\messages\` | 聊天记录（生成后） | 保留 | **保留** | 删除 |
 | `...\memory\` | 记忆系统数据（生成后） | 保留 | **保留** | 删除 |
-| `...\emotions\` | 情感系统数据（生成后） | 保留 | **保留** | 删除 |
-| `C:\Users\admin\AppData\Local\Moli Min\` | 程序文件 exe / uninstall.exe / WebView2Loader.dll | 覆盖更新 | 删除 | 删除 |
+| `...\emotions\`、`...\stickers\` | 表情包 / 贴纸库 | 保留 | **保留** | 删除 |
+| `...\plugins\`、`...\avatars\` | 已装插件、角色头像 | 保留 | **保留** | 删除 |
+| `C:\Users\admin\AppData\Local\絮语 Xuyu\` | 程序文件 xuyu.exe / uninstall.exe / WebView2Loader.dll | 覆盖更新 | 删除 | 删除 |
 
-应用数据放在 `Roaming`（由 Tauri `app_data_dir()` 按 identifier `com.moli.min` 决定），与程序安装目录 `Local` 完全分离——这是覆盖安装能保留数据的根本原因。
+> 1.2.0 之前的旧路径为 `%APPDATA%\com.moli.min\` 与 `Local\Moli Min\`；品牌迁移后自动移交到上表路径（幂等标记 `.migrated-from-com.moli.min`），历史记录保留原名便于对照。
+
+应用数据放在 `Roaming`（由 Tauri `app_data_dir()` 按 identifier `app.xuyu.desktop` 决定），与程序安装目录 `Local` 完全分离——这是覆盖安装能保留数据的根本原因。
 
 ## NSIS 实际删除逻辑（来自生成的 installer.nsi）
 
@@ -93,13 +97,13 @@ Start-Process 'C:\Users\admin\AppData\Local\Moli Min\uninstall.exe' -ArgumentLis
 
 ## 覆盖安装步骤（给用户）
 
-1. 直接双击新版 `Moli-Setup-X.Y.Z.exe`（无需卸载旧版）。
+1. 直接双击新版 `Xuyu-Setup-X.Y.Z.exe`（无需卸载旧版）。
 2. 若弹出"已安装"提示，选择"添加/重新安装组件"→ 下一步。
 3. 安装完成后启动应用，角色、聊天记录、记忆、情感数据全部自动继承。
 4. 若通过应用内自动更新，无需任何操作，`passive` 模式自动覆盖。
 
 ## 回滚方法
 
-- **回滚程序版本**：桌面 `Moli安装包\` 保留 0.1.0 / 0.1.1 / 0.1.2 / 1.0.0 / 1.0.1 全部历史安装包，直接双击旧版即可覆盖降级（同版本系列支持；跨大版本建议先卸载）。
+- **回滚程序版本**：桌面 `Moli安装包\` 归档了 0.1.0 ～ 1.7.0 全部历史安装包（1.2.0 起为 `Xuyu-Setup-<版本>.exe`），直接双击旧版即可覆盖降级（同版本系列支持；跨大版本建议先卸载）。
 - **回滚应用数据**：本次实测前的数据备份在 `tmp/task2-install-backup/Roaming-data-before/`，需要时把该目录内容复制回 `C:\Users\admin\AppData\Roaming\com.moli.min\` 覆盖即可。
 - **完全清空数据**：卸载时勾选"删除应用数据"，或手动删除 `C:\Users\admin\AppData\Roaming\com.moli.min\`（会丢失全部角色与聊天记录，谨慎）。

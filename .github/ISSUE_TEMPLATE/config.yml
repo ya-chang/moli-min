@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 插件提交 / 插件问题
+    url: https://github.com/ya-chang/xuyu-plugins/issues
+    about: 主题包 / 提示词包 / 表情包的提交、审核与问题请到插件社区仓库
+  - name: 官网 / 插件市场
+    url: https://xuyu.lxi.be/
+    about: 下载、SHA256 校验与插件市场（market.html）

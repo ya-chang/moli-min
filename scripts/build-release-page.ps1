@@ -72,7 +72,7 @@ function Convert-Section([string]$sectionText) {
     if ($bullets.Count -gt 0) {
         $paras.Add('<ul>' + (($bullets | ForEach-Object { '<li>' + (Convert-MiniMarkdown $_) + '</li>' }) -join '') + '</ul>')
     }
-    return '<section class="log">' + $head + ($paras -join '') + '</section>'
+    return '<article class="log">' + $head + ($paras -join '') + '</article>'
 }
 $changelogHtml = ($sections | ForEach-Object { Convert-Section $_ }) -join ''
 
@@ -85,8 +85,50 @@ $template = @'
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>絮语 Xuyu · 官方发布页</title>
-<meta name="description" content="絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用。高度自定义、轻量化、数据本地、海量插件市场。" />
+<title>絮语 Xuyu - 本地优先的开源 AI 陪伴桌面应用 | 官方发布页</title>
+<meta name="description" content="絮语 Xuyu——本地优先的开源 AI 陪伴桌面应用（Windows 免费开源）。聊天记录与角色数据 100% 本地化、断网可用，11 MB 级轻量安装包，内置插件市场（主题美化包 / 提示词能力包）。提供下载、SHA256 校验与更新日志。" />
+<meta name="keywords" content="絮语 Xuyu,Xuyu 桌面,AI 陪伴应用,本地优先 AI 聊天,开源 AI 桌面软件,Tauri AI 应用,AI 角色扮演桌面端,插件市场 AI,轻量 AI 聊天 Windows,数据本地化" />
+<meta name="robots" content="index, follow" />
+<meta name="theme-color" content="#5B6CE8" />
+<link rel="canonical" href="https://xuyu.lxi.be/" />
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="絮语 Xuyu" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:title" content="絮语 Xuyu - 本地优先的开源 AI 陪伴桌面应用" />
+<meta property="og:description" content="聊天记录与角色数据 100% 本地化、断网可用；11 MB 级轻量安装包；内置插件市场，主题 / 提示词包一键安装。Windows 免费开源。" />
+<meta property="og:url" content="https://xuyu.lxi.be/" />
+<meta property="og:image" content="https://xuyu.lxi.be/og.jpg" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="640" />
+<meta property="og:image:alt" content="絮语 Xuyu 品牌图：未若柳絮因风起，四支柱高度自定义 / 轻量化 / 本地数据 / 插件市场" />
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="絮语 Xuyu - 本地优先的开源 AI 陪伴桌面应用" />
+<meta name="twitter:description" content="100% 本地数据 · 11 MB 级安装包 · 插件市场主题 / 提示词包一键装。Windows 免费开源 AI 聊天客户端。" />
+<meta name="twitter:image" content="https://xuyu.lxi.be/og.jpg" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "絮语 Xuyu",
+  "alternateName": "Xuyu",
+  "operatingSystem": "Windows",
+  "applicationCategory": "CommunicationApplication",
+  "applicationSubCategory": "AI 陪伴 / AI 聊天",
+  "description": "絮语 Xuyu 是本地优先的开源 AI 陪伴桌面应用：聊天记录与角色数据 100% 本地化，11 MB 级轻量安装包（Tauri 2 构建），内置插件市场提供主题美化包与提示词能力包，支持 AI 角色扮演对话。",
+  "softwareVersion": "__VERSION__",
+  "fileSize": "__SIZE_MB__ MB",
+  "downloadUrl": "__RELEASE_BASE__/__EXE_NAME__",
+  "softwareHelp": "https://github.com/ya-chang/xuyu#readme",
+  "license": "https://github.com/ya-chang/xuyu/blob/main/LICENSE",
+  "screenshot": "https://xuyu.lxi.be/og.jpg",
+  "sha256": "__SHA256__",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Organization", "name": "Xuyu", "url": "https://github.com/ya-chang/xuyu" }
+}
+</script>
 <style>
   :root {
     --brand: #5B6CE8; --brand-2: #8B5CF6; --cyan: #22D3EE;
@@ -222,7 +264,7 @@ $template = @'
     width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
     font-size: 20px; margin-bottom: 14px;
   }
-  .pillar b { font-size: 16.5px; display: block; margin-bottom: 6px; }
+  .pillar h3 { font-size: 16.5px; display: block; margin-bottom: 6px; }
   .pillar span { color: var(--muted); font-size: 13.5px; line-height: 1.7; }
 
   /* ===== 分区通用 ===== */
@@ -371,24 +413,24 @@ $template = @'
     <div>
       <span class="hero-badge"><span class="dot"></span>v__VERSION__ 现已发布 · 免费开源</span>
       <h1>本地优先的<br/><span class="grad">AI 陪伴</span>桌面应用</h1>
-      <p class="lead">角色、聊天记录、配置全部留在你自己电脑上。主题美化包、提示词能力包、角色分享包——样子与人格，都由你定义。</p>
+      <p class="lead">角色、聊天记录、配置 100% 本地化，断网可用。主题美化包、提示词能力包、角色分享包——样子与人格，都由你定义。</p>
       <div class="hero-actions">
         <a class="btn-primary" href="__RELEASE_BASE__/__EXE_NAME__">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
           下载 Windows 版
         </a>
         <a class="btn-ghost" href="https://xuyu.lxi.be/market.html">逛逛插件市场</a>
       </div>
       <div class="hero-meta">
-        <span class="meta-chip">Windows x64</span>
-        <span class="meta-chip">安装包 __SIZE_MB__ MB</span>
+        <span class="meta-chip">Windows x64 · 免费开源</span>
+        <span class="meta-chip">安装包 __SIZE_MB__ MB 级</span>
+        <span class="meta-chip">100% 本地数据</span>
         <span class="meta-chip">SHA256 校验公示</span>
-        <span class="meta-chip">Tauri 原生 · 轻量</span>
       </div>
     </div>
     <div class="hero-visual">
-      <div class="shot s1"><img src="./previews/starry-night-theme.jpg" alt="星空主题预览" loading="lazy" /></div>
-      <div class="shot s2"><img src="./previews/jelly-theme.jpg" alt="果冻主题预览" loading="lazy" /></div>
+      <div class="shot s1"><img src="./previews/starry-night-theme.jpg" alt="絮语 Xuyu 插件市场星空主题聊天界面预览" fetchpriority="high" decoding="async" /></div>
+      <div class="shot s2"><img src="./previews/jelly-theme.jpg" alt="絮语 Xuyu 插件市场果冻主题聊天界面预览" fetchpriority="high" decoding="async" /></div>
       <div class="float-chip c1"><span class="ic" style="background:#EFEBFF;color:#6A4FD8">🎨</span>海量主题一键换</div>
       <div class="float-chip c2"><span class="ic" style="background:#E2F6EA;color:#2E8B57">🔒</span>数据全程本地</div>
     </div>
@@ -399,22 +441,22 @@ $template = @'
 <section class="pillars" id="pillars">
   <div class="pillar">
     <div class="ic" style="background:#EFEBFF;color:#6A4FD8">🎨</div>
-    <b>高度自定义</b>
+    <h3>高度自定义</h3>
     <span>主题美化包、提示词能力包、角色分享包，界面与人格随心换，装前可预览。</span>
   </div>
   <div class="pillar">
     <div class="ic" style="background:#E2F6EA;color:#2E8B57">⚡</div>
-    <b>轻量化</b>
-    <span>安装包约 7 MB，Tauri 原生实现，启动快、内存占用小。</span>
+    <h3>轻量化</h3>
+    <span>安装包 __SIZE_MB__ MB 级，Tauri 原生实现，启动快、内存占用小。</span>
   </div>
   <div class="pillar">
     <div class="ic" style="background:#FDECEF;color:#C2453F">🔒</div>
-    <b>数据本地</b>
-    <span>角色、聊天记录、配置全部落在本地数据目录，不上传云端。</span>
+    <h3>本地数据</h3>
+    <span>角色、聊天记录、配置全部留在本地数据目录，不上传云端，断网可用。</span>
   </div>
   <div class="pillar">
     <div class="ic" style="background:#E6F3FE;color:#1E76C2">🧩</div>
-    <b>海量插件市场</b>
+    <h3>插件市场 AI</h3>
     <span>开放的 registry 清单与插件社区仓库，主题 / 提示词包持续增长。</span>
   </div>
 </section>
@@ -428,27 +470,27 @@ $template = @'
   </div>
   <div class="gallery">
     <a href="https://xuyu.lxi.be/market.html#/plugin/starry-night-theme">
-      <img src="./previews/starry-night-theme.jpg" alt="星空主题" loading="lazy" />
+      <img src="./previews/starry-night-theme.jpg" alt="絮语 Xuyu 插件市场星空主题美化包预览" loading="lazy" decoding="async" />
       <div class="cap">星空主题 <span>美化</span></div>
     </a>
     <a href="https://xuyu.lxi.be/market.html#/plugin/sunrise-theme">
-      <img src="./previews/sunrise-theme.jpg" alt="晨光主题" loading="lazy" />
+      <img src="./previews/sunrise-theme.jpg" alt="絮语 Xuyu 插件市场晨光主题美化包预览" loading="lazy" decoding="async" />
       <div class="cap">晨光主题 <span>美化</span></div>
     </a>
     <a href="https://xuyu.lxi.be/market.html#/plugin/liquid-glass-theme">
-      <img src="./previews/liquid-glass-theme.jpg" alt="液态玻璃主题" loading="lazy" />
+      <img src="./previews/liquid-glass-theme.jpg" alt="絮语 Xuyu 插件市场液态玻璃主题美化包预览" loading="lazy" decoding="async" />
       <div class="cap">液态玻璃主题 <span>美化</span></div>
     </a>
     <a href="https://xuyu.lxi.be/market.html#/plugin/cyber-neon-theme">
-      <img src="./previews/cyber-neon-theme.jpg" alt="赛博霓虹主题" loading="lazy" />
+      <img src="./previews/cyber-neon-theme.jpg" alt="絮语 Xuyu 插件市场赛博霓虹主题美化包预览" loading="lazy" decoding="async" />
       <div class="cap">赛博霓虹主题 <span>美化</span></div>
     </a>
     <a href="https://xuyu.lxi.be/market.html#/plugin/pep-talk-prompt">
-      <img src="./previews/pep-talk-prompt.jpg" alt="打气补丁" loading="lazy" />
+      <img src="./previews/pep-talk-prompt.jpg" alt="絮语 Xuyu 插件市场元气打气提示词能力包预览" loading="lazy" decoding="async" />
       <div class="cap">打气补丁 <span>能力</span></div>
     </a>
     <a href="https://xuyu.lxi.be/market.html#/plugin/slow-warm-prompt">
-      <img src="./previews/slow-warm-prompt.jpg" alt="慢热陪伴补丁" loading="lazy" />
+      <img src="./previews/slow-warm-prompt.jpg" alt="絮语 Xuyu 插件市场慢热陪伴提示词能力包预览" loading="lazy" decoding="async" />
       <div class="cap">慢热陪伴补丁 <span>能力</span></div>
     </a>
   </div>
@@ -469,7 +511,9 @@ $template = @'
           下载 __EXE_NAME__
         </a>
         <a class="dl-btn alt" href="__RELEASE_BASE__/__EXE_NAME__.sig">下载签名 .sig</a>
+        <a class="dl-btn alt" href="https://github.com/ya-chang/xuyu/blob/main/INSTALL_AND_DATA.md" target="_blank" rel="noopener">安装与数据说明</a>
       </div>
+      <div class="ver-line" style="margin-top:14px;font-size:13px">双击 exe 覆盖安装即可，聊天记录与角色数据本地保留；首次安装需已装 WebView2 运行时（Win10/11 通常自带）。</div>
     </div>
     <div class="hash-box">
       <div class="label">
@@ -547,9 +591,51 @@ $outPath = Join-Path $outDir 'index.html'
 Set-Content -LiteralPath $outPath -Value $html -Encoding utf8
 Write-Output "已生成 $outPath（v$version，$sizeMb MB，SHA256 $sha256）"
 
+# ---- sitemap.xml / robots.txt（覆盖首页与 market.html，发布到 LXI 根目录） ----
+$today = Get-Date -Format 'yyyy-MM-dd'
+$sitemap = @"
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://xuyu.lxi.be/</loc>
+    <lastmod>$today</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://xuyu.lxi.be/market.html</loc>
+    <lastmod>$today</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>
+"@
+$robots = @"
+User-agent: *
+Allow: /
+
+Sitemap: https://xuyu.lxi.be/sitemap.xml
+"@
+$sitemapPath = Join-Path $outDir 'sitemap.xml'
+$robotsPath = Join-Path $outDir 'robots.txt'
+Set-Content -LiteralPath $sitemapPath -Value $sitemap.Trim() -Encoding utf8
+Set-Content -LiteralPath $robotsPath -Value $robots.Trim() -Encoding utf8
+Write-Output "已生成 $sitemapPath / $robotsPath"
+
+# OG / 社交预览图（docs/site/og.jpg，1280×640，由图片生成后放入）
+$ogPath = Join-Path $outDir 'og.jpg'
+if (-not (Test-Path -LiteralPath $ogPath)) {
+    throw "缺少 OG 图 $ogPath（1280×640，见 docs/GITHUB-SETUP.md）"
+}
+
 if ($Publish) {
     $publishScript = Join-Path (Split-Path -Parent $repo) 'xuyu-plugins\scripts\publish-lxi.ps1'
     if (-not (Test-Path -LiteralPath $publishScript)) { throw "找不到发布脚本：$publishScript" }
-    & $publishScript -Files @{ $outPath = 'index.html' }
-    Write-Output '已发布到 LXI：https://xuyu.lxi.be/'
+    & $publishScript -Files @{
+        $outPath      = 'index.html'
+        $sitemapPath  = 'sitemap.xml'
+        $robotsPath   = 'robots.txt'
+        $ogPath       = 'og.jpg'
+    }
+    Write-Output '已发布到 LXI：https://xuyu.lxi.be/ （index.html / sitemap.xml / robots.txt / og.jpg）'
 }
