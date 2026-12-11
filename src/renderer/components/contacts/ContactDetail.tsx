@@ -11,6 +11,7 @@ import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvSetSync } from '../../ipc/storage'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import { useUIStore } from '../../stores/uiStore'
+import { TtsConfigFields } from '../characters/TtsConfigFields'
 import { MinimizeIcon, MaximizeIcon, CloseIcon, ArrowLeftIcon } from '../icons/Icons'
 import './ContactList.css'
 
@@ -38,6 +39,10 @@ interface Draft {
   traits: string
   catchphrase: string
   persona: string
+  /** 2.0：每角色音色 / 语速（存角色 config，覆盖全局默认） */
+  ttsVoice: string
+  ttsVoiceName: string
+  ttsRate: number | null
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -48,7 +53,10 @@ const EMPTY_DRAFT: Draft = {
   baseUrl: '',
   traits: '',
   catchphrase: '',
-  persona: ''
+  persona: '',
+  ttsVoice: '',
+  ttsVoiceName: '',
+  ttsRate: null
 }
 
 function parseTraits(raw: unknown): string[] {
@@ -308,7 +316,10 @@ export function ContactDetail(): React.JSX.Element | null {
       baseUrl: String(data.baseUrl ?? ''),
       traits: parseTraits(data.traits).join(','),
       catchphrase: String(data.catchphrase ?? ''),
-      persona: String(data.persona ?? '')
+      persona: String(data.persona ?? ''),
+      ttsVoice: String(data.ttsVoice ?? ''),
+      ttsVoiceName: String(data.ttsVoiceName ?? ''),
+      ttsRate: typeof data.ttsRate === 'number' ? data.ttsRate : null
     })
     setSaveError('')
     setEditing(true)
@@ -355,7 +366,10 @@ export function ContactDetail(): React.JSX.Element | null {
           apiKey: draft.apiKey.trim() || null,
           traits: parseTraits(draft.traits),
           catchphrase: draft.catchphrase.trim() || null,
-          persona
+          persona,
+          ttsVoice: draft.ttsVoice.trim(),
+          ttsVoiceName: draft.ttsVoiceName.trim(),
+          ttsRate: draft.ttsRate
         }
       }) as CharacterDetailData | null
 
@@ -611,6 +625,14 @@ export function ContactDetail(): React.JSX.Element | null {
                   placeholder="这段会原样作为角色设定发给模型"
                 />
               </label>
+            </div>
+
+            <div className="contact-detail__section">
+              <div className="contact-detail__section-title">语音（每角色）</div>
+              <TtsConfigFields
+                value={{ ttsVoice: draft.ttsVoice, ttsVoiceName: draft.ttsVoiceName, ttsRate: draft.ttsRate }}
+                onChange={setField}
+              />
             </div>
 
             <div className="contact-detail__actions">

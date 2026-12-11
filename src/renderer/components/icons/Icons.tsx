@@ -251,6 +251,22 @@ export const WarningIcon = ({ size = 14, className, strokeWidth }: IconProps): J
   </svg>
 )
 
+/** 朗读这条消息 — lucide: volume-2 */
+export const SpeakerIcon = ({ size = 14, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+    <path d="M16 9a5 5 0 0 1 0 6" />
+    <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+  </svg>
+)
+
+/** 停止朗读 — lucide: square */
+export const StopIcon = ({ size = 11, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+  </svg>
+)
+
 /** 窗口：最小化 — lucide: minus */
 export const MinimizeIcon = ({ size = 12, className, strokeWidth }: IconProps): JSX.Element => (
   <svg {...svgProps(size, className, strokeWidth)}>

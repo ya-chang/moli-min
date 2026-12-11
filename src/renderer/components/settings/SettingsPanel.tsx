@@ -9,6 +9,7 @@ import { usePluginStore } from '../../stores/pluginStore'
 import { useUIStore } from '../../stores/uiStore'
 import { APP_VERSION, applyProviderOverrides } from '@shared/constants'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { DEFAULT_TTS_SETTINGS, normalizeTtsSettings, type TtsSettings } from '../../lib/tts'
 import { CloseIcon, PlusIcon } from '../icons/Icons'
 import './SettingsPanel.css'
 
@@ -21,6 +22,7 @@ interface LoadedSettings {
   fontSize?: number
   providerListUrl?: string
   showThinking?: boolean
+  tts?: TtsSettings
 }
 
 const BG_PRESETS = [
@@ -55,6 +57,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const [providerUrl, setProviderUrl] = useState('')
   const [providerMessage, setProviderMessage] = useState('')
   const [providerBusy, setProviderBusy] = useState(false)
+  // 2.0 TTS：全局语音设置（默认系统语音，可选云端）
+  const [tts, setTts] = useState<TtsSettings>(DEFAULT_TTS_SETTINGS)
+  const [ttsVoices, setTtsVoices] = useState<Array<{ name: string; lang: string }>>([])
   const currentSession = useChatSessionStore((s) => s.currentSession)
   const chatBgStore = useChatBgStore()
   const showThinking = useUIStore((s) => s.showThinking)
@@ -94,9 +99,22 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
         useUIStore.getState().setShowThinking(settings.showThinking)
       }
       if (typeof settings.providerListUrl === 'string') setProviderUrl(settings.providerListUrl)
+      setTts(normalizeTtsSettings(settings.tts))
     }).catch((error) => {
       if (cancelled) return
       console.warn('[settings] settings:get failed:', error)
+    })
+
+    void window.electronAPI?.invoke('tts:voices').then((result) => {
+      if (cancelled) return
+      const list = Array.isArray(result)
+        ? (result as Array<{ name?: unknown; lang?: unknown }>)
+            .filter((item) => typeof item?.name === 'string' && item.name)
+            .map((item) => ({ name: String(item.name), lang: typeof item.lang === 'string' ? item.lang : '' }))
+        : []
+      setTtsVoices(list)
+    }).catch(() => {
+      // 系统语音列表读不到就退回系统默认音色，不打扰设置面板
     })
 
     if (currentSession?.id) {
@@ -155,6 +173,12 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const handleShowThinkingChange = (next: boolean): void => {
     setShowThinking(next)
     saveSettings({ showThinking: next })
+  }
+
+  const updateTts = (patch: Partial<TtsSettings>): void => {
+    const next = { ...tts, ...patch }
+    setTts(next)
+    saveSettings({ tts: next })
   }
 
   const handleChatBgChange = (bg: string): void => {
@@ -331,6 +355,113 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
                 checked={showThinking}
                 onChange={(event) => handleShowThinkingChange(event.target.checked)}
                 aria-label="显示思考过程"
+              />
+            </label>
+          </div>
+
+          <div className="settings-section">
+            <h4>语音朗读（TTS）</h4>
+            <p className="settings-hint">默认使用 Windows 系统语音，开箱即用；也可配置云端 TTS（服务商外置，Key 只存本机）</p>
+            <label className="settings-tts-field">
+              <span className="settings-tts-label">声音来源</span>
+              <select
+                className="settings-tts-select"
+                value={tts.provider}
+                onChange={(event) => updateTts({ provider: event.target.value === 'cloud' ? 'cloud' : 'sapi' })}
+              >
+                <option value="sapi">系统语音（免费，推荐）</option>
+                <option value="cloud">云端 TTS（需配置）</option>
+              </select>
+            </label>
+            {tts.provider === 'sapi' ? (
+              <label className="settings-tts-field">
+                <span className="settings-tts-label">默认音色</span>
+                <select
+                  className="settings-tts-select"
+                  value={tts.voice}
+                  onChange={(event) => updateTts({ voice: event.target.value })}
+                >
+                  <option value="">系统默认</option>
+                  {ttsVoices.map((voice) => (
+                    <option key={voice.name} value={voice.name}>
+                      {voice.name}
+                      {voice.lang ? `（${voice.lang}）` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <>
+                <label className="settings-tts-field">
+                  <span className="settings-tts-label">接口地址</span>
+                  <input
+                    className="settings-tts-input"
+                    type="text"
+                    value={tts.cloud.baseUrl}
+                    onChange={(event) => updateTts({ cloud: { ...tts.cloud, baseUrl: event.target.value } })}
+                    placeholder="https://.../v1（OpenAI 兼容 /audio/speech）"
+                    spellCheck={false}
+                  />
+                </label>
+                <label className="settings-tts-field">
+                  <span className="settings-tts-label">API Key</span>
+                  <input
+                    className="settings-tts-input"
+                    type="password"
+                    value={tts.cloud.apiKey}
+                    onChange={(event) => updateTts({ cloud: { ...tts.cloud, apiKey: event.target.value } })}
+                    placeholder="sk-...（只保存在本机）"
+                    autoComplete="new-password"
+                    spellCheck={false}
+                  />
+                </label>
+                <label className="settings-tts-field">
+                  <span className="settings-tts-label">模型</span>
+                  <input
+                    className="settings-tts-input"
+                    type="text"
+                    value={tts.cloud.model}
+                    onChange={(event) => updateTts({ cloud: { ...tts.cloud, model: event.target.value } })}
+                    placeholder="如 tts-1"
+                    spellCheck={false}
+                  />
+                </label>
+                <label className="settings-tts-field">
+                  <span className="settings-tts-label">音色 voice</span>
+                  <input
+                    className="settings-tts-input"
+                    type="text"
+                    value={tts.cloud.voice}
+                    onChange={(event) => updateTts({ cloud: { ...tts.cloud, voice: event.target.value } })}
+                    placeholder="如 alloy"
+                    spellCheck={false}
+                  />
+                </label>
+              </>
+            )}
+            <div className="settings-tts-field">
+              <span className="settings-tts-label">语速</span>
+              <input
+                type="range"
+                min="-10"
+                max="10"
+                value={tts.rate}
+                onChange={(event) => updateTts({ rate: Number(event.target.value) })}
+                className="settings-slider"
+              />
+              <span className="settings-slider-value">{tts.rate}</span>
+            </div>
+            <label className="settings-switch-row">
+              <span className="settings-switch-text">
+                <span className="settings-switch-label">新消息自动朗读</span>
+                <span className="settings-hint">对方的完整回复到达后自动朗读，每条只读一次；点消息上的喇叭可随时手动朗读</span>
+              </span>
+              <input
+                type="checkbox"
+                className="settings-switch"
+                checked={tts.autoRead}
+                onChange={(event) => updateTts({ autoRead: event.target.checked })}
+                aria-label="新消息自动朗读"
               />
             </label>
           </div>

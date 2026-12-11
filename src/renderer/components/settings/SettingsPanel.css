@@ -148,6 +148,32 @@
   margin-bottom: 12px;
 }
 
+/* 2.0 TTS 设置行 */
+.settings-tts-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.settings-tts-label {
+  flex: 0 0 72px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.settings-tts-select,
+.settings-tts-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color, #e2e2e2);
+  border-radius: 6px;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #333);
+  font-size: var(--font-size-xs);
+}
+
 /* 主题 */
 .settings-theme-list {
   display: flex;

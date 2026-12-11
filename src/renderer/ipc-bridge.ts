@@ -54,6 +54,10 @@ const ARG_NAMES: Record<string, string[]> = {
   'moments:publish': ['params'],
   'moments:delete': ['params'],
   'notification:settings-updated': ['settings'],
+  // 2.0：TTS 语音（朗读 / 停止 / 系统语音列表）
+  'tts:voices': [],
+  'tts:speak': ['params'],
+  'tts:stop': [],
   'notification:clicked': ['payload'],
   'notification:hidden': ['payload'],
   'notification:hide': [],

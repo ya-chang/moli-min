@@ -227,6 +227,34 @@ html.has-bubble-other .message-bubble--other::before {
   color: #777777;
 }
 
+/* 2.0 TTS：点按朗读，轻量幽灵按钮不抢正文 */
+.message-tts {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary, #8a8a8a);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.message-tts:hover {
+  opacity: 1;
+  background: rgba(91, 108, 232, 0.1);
+}
+
+.message-tts--active {
+  opacity: 1;
+  color: #5b6ce8;
+  background: rgba(91, 108, 232, 0.12);
+}
+
 /* 每条模型回复的 token 用量：跟时间同一行，弱化到不抢正文 */
 .message-usage {
   font-size: 10px;

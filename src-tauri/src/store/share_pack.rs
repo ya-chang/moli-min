@@ -333,6 +333,21 @@ mod tests {
         }
     }
 
+    /// 2.0 TTS：每角色音色 / 语速只存本机角色配置，绝不进分享包。
+    #[test]
+    fn export_never_leaks_tts_settings() {
+        let text = build_share_json(&sample()).unwrap();
+        assert!(!text.contains("ttsVoice"));
+        assert!(!text.contains("ttsRate"));
+        assert!(!text.contains("ttsModel"));
+        assert!(!text.contains("ttsVoiceName"));
+        let mut value: Value = serde_json::from_str(&text).unwrap();
+        value["ttsVoice"] = json!("Microsoft Huihui Desktop");
+        assert!(parse_share_json(&value.to_string())
+            .unwrap_err()
+            .contains("不支持字段"));
+    }
+
     #[test]
     fn rejects_unknown_fields_and_bad_format() {
         let mut value: Value = serde_json::from_str(&build_share_json(&sample()).unwrap()).unwrap();

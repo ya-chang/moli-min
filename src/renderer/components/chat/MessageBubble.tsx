@@ -11,8 +11,9 @@ import { useChatStore } from '../../stores/chatStore'
 import { useStickerStore } from '../../stores/stickerStore'
 import { useUIStore } from '../../stores/uiStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { speak, stopSpeak } from '../../lib/tts'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
-import { WarningIcon, ChevronDownIcon, ChevronRightIcon } from '../icons/Icons'
+import { WarningIcon, ChevronDownIcon, ChevronRightIcon, SpeakerIcon, StopIcon } from '../icons/Icons'
 import { formatTokens, usageFromMetadata } from '../../lib/tokenUsage'
 import './MessageBubble.css'
 
@@ -92,6 +93,8 @@ export function MessageBubble({
   const setUserAvatar = useUserStore((s) => s.setAvatar)
   const showThinking = useUIStore((s) => s.showThinking)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // 2.0 TTS：点按朗读这条消息；再按一次停止
+  const [speaking, setSpeaking] = useState(false)
 
   if (role === 'system') {
     return (
@@ -157,6 +160,18 @@ export function MessageBubble({
     } catch (error) {
       console.warn('[MessageBubble] avatar compress failed:', error)
     }
+  }
+
+  const handleToggleSpeak = (): void => {
+    if (speaking) {
+      stopSpeak()
+      setSpeaking(false)
+      return
+    }
+    const characterId = useChatStore.getState().findMessageCharacter(id)
+    speak(content, characterId)
+      .then(() => setSpeaking(true))
+      .catch(() => setSpeaking(false))
   }
 
   return (
@@ -246,6 +261,17 @@ export function MessageBubble({
         )}
 
         <div className="message-meta">
+          {!isUser && type === 'text' && content && status !== 'error' && (
+            <button
+              type="button"
+              className={`message-tts ${speaking ? 'message-tts--active' : ''}`}
+              onClick={handleToggleSpeak}
+              title={speaking ? '停止朗读' : '朗读这条消息'}
+              aria-label={speaking ? '停止朗读' : '朗读这条消息'}
+            >
+              {speaking ? <StopIcon size={11} /> : <SpeakerIcon size={13} />}
+            </button>
+          )}
           <span className="message-time">{time}</span>
           {usage && usage.totalTokens > 0 && (
             <span

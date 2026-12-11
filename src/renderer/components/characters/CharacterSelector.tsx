@@ -18,6 +18,7 @@ import {
   resolvedModelOf,
   type ModelFieldValue,
 } from './ModelConfigFields'
+import { TtsConfigFields, EMPTY_TTS_FIELD, type TtsFieldValue } from './TtsConfigFields'
 import {
   SparklesIcon,
   CloseIcon,
@@ -411,6 +412,11 @@ function CreateCharacterDialog({ onClose, onCreated }: {
   const patchModelConfig = (patch: Partial<ModelFieldValue>): void => {
     setModelConfig((prev) => ({ ...prev, ...patch }))
   }
+  // 2.0：每角色音色 / 语速（存角色 config）
+  const [ttsField, setTtsField] = useState<TtsFieldValue>(EMPTY_TTS_FIELD)
+  const patchTtsField = (patch: Partial<TtsFieldValue>): void => {
+    setTtsField((prev) => ({ ...prev, ...patch }))
+  }
 
   // 本地图片直接压成 base64 预览；创建成功后走 avatar:save 落盘
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -451,6 +457,9 @@ function CreateCharacterDialog({ onClose, onCreated }: {
         model: resolvedModelOf(modelConfig),
         apiKey: normalizedKey || undefined,
         baseUrl: resolvedBaseUrlOf(modelConfig) || undefined,
+        ttsVoice: ttsField.ttsVoice || undefined,
+        ttsVoiceName: ttsField.ttsVoiceName || undefined,
+        ttsRate: ttsField.ttsRate ?? undefined,
       })
       if (toCharacter(result)) {
         if (pendingAvatar) {
@@ -539,6 +548,8 @@ function CreateCharacterDialog({ onClose, onCreated }: {
         </div>
 
         <ModelConfigFields value={modelConfig} onChange={patchModelConfig} />
+
+        <TtsConfigFields value={ttsField} onChange={patchTtsField} />
 
         {createError && <div className="char-selector__form-error" role="alert">{createError}</div>}
 

@@ -18,6 +18,7 @@ import {
   resolvedModelOf,
   type ModelFieldValue,
 } from '../characters/ModelConfigFields'
+import { TtsConfigFields, EMPTY_TTS_FIELD, type TtsFieldValue } from '../characters/TtsConfigFields'
 import './ChatList.css'
 
 export function ChatList(): React.JSX.Element {
@@ -177,6 +178,11 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
   const patchModelConfig = (patch: Partial<ModelFieldValue>): void => {
     setModelConfig((prev) => ({ ...prev, ...patch }))
   }
+  // 2.0：每角色音色 / 语速（存角色 config）
+  const [ttsField, setTtsField] = useState<TtsFieldValue>(EMPTY_TTS_FIELD)
+  const patchTtsField = (patch: Partial<TtsFieldValue>): void => {
+    setTtsField((prev) => ({ ...prev, ...patch }))
+  }
   const [isCreating, setIsCreating] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [createError, setCreateError] = useState('')
@@ -260,6 +266,9 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
         model: resolvedModelOf(modelConfig),
         apiKey: normalizedKey || undefined,
         baseUrl: resolvedBaseUrlOf(modelConfig) || undefined,
+        ttsVoice: ttsField.ttsVoice || undefined,
+        ttsVoiceName: ttsField.ttsVoiceName || undefined,
+        ttsRate: ttsField.ttsRate ?? undefined,
       })
 
       if (result && typeof result === 'object' && 'id' in result) {
@@ -399,6 +408,7 @@ function CreateCharacterOverlay({ onClose, onCreated }: {
           )}
 
           <ModelConfigFields value={modelConfig} onChange={patchModelConfig} apiKeyPlaceholder="sk-..." />
+          <TtsConfigFields value={ttsField} onChange={patchTtsField} />
         </div>
 
         <div className="create-actions">

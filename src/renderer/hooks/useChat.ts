@@ -10,6 +10,7 @@ import { resolvePromptPacks } from '../stores/pluginStore'
 import { assemblePersona } from '../lib/promptAssembly'
 import { estimateMessagesTokens, estimateTokens, type TokenUsage } from '../lib/tokenUsage'
 import { extractMoneyActions } from '../lib/money'
+import { maybeAutoRead } from '../lib/tts'
 import { resolveEmojiMarkers } from '../lib/inlineEmoji'
 import { useLedgerStore } from '../stores/ledgerStore'
 import type { Message } from '../stores/chatStore'
@@ -265,6 +266,8 @@ export const useChat = (): {
         }, ownerId)
         pendingPromptTokensRef.current.delete(id)
         useChatListStore.getState().updateLastMessage(ownerId, content.length > 20 ? content.slice(0, 20) + '...' : content)
+        // 2.0 TTS：收尾路径之一（replace 一次性给全文）
+        void maybeAutoRead(id, { role: 'assistant', type: 'text', content, status: 'sent' }, ownerId)
         return
       }
 
@@ -290,6 +293,8 @@ export const useChat = (): {
       // 最后一个碎片时，更新归属角色的聊天列表 lastMessage
       if (data.isLast) {
         useChatListStore.getState().updateLastMessage(ownerId, newContent.length > 20 ? newContent.slice(0, 20) + '...' : newContent)
+        // 2.0 TTS：收尾路径之二（流式最后一个碎片）
+        void maybeAutoRead(id, { role: 'assistant', type: 'text', content: newContent, status: 'sent' }, ownerId)
       }
     }
 

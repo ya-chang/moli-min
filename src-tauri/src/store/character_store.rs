@@ -266,6 +266,13 @@ impl CharacterStore {
             model: string("model").unwrap_or_else(default_model),
             api_key: string("apiKey"),
             base_url: string("baseUrl"),
+            tts_voice: string("ttsVoice").unwrap_or_default(),
+            tts_voice_name: string("ttsVoiceName").unwrap_or_default(),
+            tts_rate: params
+                .get("ttsRate")
+                .and_then(Value::as_i64)
+                .map(|rate| rate as i32),
+            tts_model: string("ttsModel"),
             ..CharacterConfig::default()
         };
         Ok(config)
@@ -475,5 +482,35 @@ mod tests {
         config.name = "emoji".to_string();
         config.avatar = "🌸".to_string();
         assert_eq!(migrate_inline_avatar(config).avatar, "🌸");
+    }
+
+    /// 2.0 TTS：创建参数要带上每角色音色 / 语速 / 模型。
+    #[test]
+    fn build_from_params_carries_tts_fields() {
+        let params = json!({
+            "name": "语音测试",
+            "ttsVoice": "Microsoft Huihui Desktop",
+            "ttsVoiceName": "慧慧",
+            "ttsRate": 3,
+            "ttsModel": "tts-1"
+        });
+        let config = CharacterStore::build_from_params(&params).unwrap();
+        assert_eq!(config.tts_voice, "Microsoft Huihui Desktop");
+        assert_eq!(config.tts_voice_name, "慧慧");
+        assert_eq!(config.tts_rate, Some(3));
+        assert_eq!(config.tts_model.as_deref(), Some("tts-1"));
+    }
+
+    /// 2.0 TTS：character:update 的 JSON 合并回环不能丢 tts 字段。
+    #[test]
+    fn update_merge_roundtrip_keeps_tts_fields() {
+        let mut config = CharacterConfig::default();
+        config.id = "char_tts_roundtrip".to_string();
+        let mut merged = serde_json::to_value(&config).unwrap();
+        merged["ttsVoice"] = json!("voice-x");
+        merged["ttsRate"] = json!(-2);
+        let next: CharacterConfig = serde_json::from_value(merged).unwrap();
+        assert_eq!(next.tts_voice, "voice-x");
+        assert_eq!(next.tts_rate, Some(-2));
     }
 }
