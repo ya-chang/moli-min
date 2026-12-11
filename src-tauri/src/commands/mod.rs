@@ -7,3 +7,4 @@ pub mod plugin;
 pub mod redpacket;
 pub mod settings;
 pub mod sticker;
+pub mod tts;

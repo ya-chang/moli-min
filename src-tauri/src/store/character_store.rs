@@ -46,6 +46,9 @@ pub struct CharacterConfig {
     pub tts_voice: String,
     #[serde(default)]
     pub tts_voice_name: String,
+    /// 2.0：每角色语速（SAPI 刻度 -10..=10），None = 跟随全局
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts_rate: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tts_model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -96,6 +99,7 @@ impl Default for CharacterConfig {
             tts_enabled: false,
             tts_voice: String::new(),
             tts_voice_name: String::new(),
+            tts_rate: None,
             tts_model: None,
             tts_voice_design_prompt: None,
             tts_clone_audio_name: None,

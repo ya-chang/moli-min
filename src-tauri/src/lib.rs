@@ -2,6 +2,7 @@ pub mod commands;
 pub mod engine;
 pub mod plugin;
 pub mod store;
+pub mod tts;
 
 use tauri::Manager;
 
@@ -88,7 +89,11 @@ pub fn run() {
             // 1.6.0：朋友圈（一期，手动发动态）
             commands::moments::moments_list,
             commands::moments::moments_publish,
-            commands::moments::moments_delete
+            commands::moments::moments_delete,
+            // 2.0.0：TTS 语音线（SAPI 默认 + 云端可选）
+            commands::tts::tts_voices,
+            commands::tts::tts_speak,
+            commands::tts::tts_stop
         ])
         .run(tauri::generate_context!())
         .expect("絮语 Xuyu 应用启动失败");
