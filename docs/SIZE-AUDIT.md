@@ -40,18 +40,19 @@
 
 ## 三、可执行优化清单（按性价比排序）
 
-### ✅ P0：压缩内置表情 PNG（预计安装包 −2 MB 以上，不动任何代码）
+### ✅ P0：压缩内置表情 PNG（**已落地**，资源体积 −75%）
 
 `src-tauri/resources/builtin-stickers/*.png` 为 512×512 RGBA，单张 330–538 KB，明显未压满（渐变+噪点的插画 PNG 经量化通常可到 1/4–1/5）。
 
-- 做法：`pngquant --quality=80-95 --speed 1` 有损量化（或 `oxipng -o 4` 无损）后**同名同路径覆盖**，`include_bytes!` 不需要改代码。
-- 验收：`cargo test -- --test-threads=1` 全绿（sticker_store 播种用例）+ 视觉抽查 8 张表情无明显色带；`scripts/build-release.ps1` 重打包对比体积。
-- 预期：3.03 MB → 0.6–1.0 MB，安装包 11.0 → 9 MB 级。
+- 做法：用 upng-js（纯 JS）128 色量化后**同名同路径覆盖**，`include_bytes!` 不需要改代码。
+- 实测：8 张合计 3,035,034 → 754,923 B（−75%）；视觉抽查 sleep / happy 全尺寸无明显色带。
+- 验收：`cargo test -- --test-threads=1` 134 全绿（含 sticker_store 播种用例）；安装包实测体积在 2.0.0-rc 出包时回填。
 
-### 🔶 P1：tokio features 从 `full` 收敛（二进制与编译时长双收益）
+### ✅ P1：tokio features 从 `full` 收敛（**已落地**）
 
-`Cargo.toml` 当前 `tokio = { features = ["full"] }`，实际只用了 rt / macros / time / io / net / sync 级别能力（57 处引用集中在 HTTP 流式与异步命令）。改为 `["rt-multi-thread", "macros", "time", "io-util", "net", "sync"]` 后重跑 cargo 全量验证。
-风险点：feature 收敛漏项会编译期报错（好发现），按报错补即可；不改任何运行逻辑。
+`Cargo.toml` 当前 `tokio = { features = ["full"] }`，实际只用了 rt / macros / time / io / net / sync 级别能力（57 处引用集中在 HTTP 流式与异步命令）。
+- 实际收敛为 `["rt-multi-thread", "macros", "fs", "time", "io-util", "net", "sync"]`（比原清单多补 `"fs"`：plugin.rs / chat.rs 有 `tokio::fs` 读写）。
+- 验收：cargo check + 全量 `cargo test -- --test-threads=1` 134 全绿；不改任何运行逻辑。
 
 ### 🔶 P2：主 bundle 代码分割（首屏 JS 减少，属中性重构）
 

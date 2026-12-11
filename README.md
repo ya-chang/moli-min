@@ -231,8 +231,8 @@ Tauri 2 用系统 WebView2 替代 Electron 运行时，不随包分发浏览器�
 **Q：模型 API Key 会被打包进分享包吗？**
 不会。角色分享包 `.xuyu-share` 字段白名单，绝不外带 provider / model / baseUrl / apiKey。
 
-**Q：14 个空桩系统是什么？**
-`memory`、`learning`、`emotion`、`knowledge`、`filter`、`music`、`tts`、`social` 等 14 个系统在 `stubs.rs` 中仅保留类型与 trait 默认实现（接口占位），启用时替换对应 impl 即可，`chat_engine.rs` 无需改动。1.0.2 已移除 vision 与 proactive 两项。
+**Q：哪些系统是空桩？**
+`learning`、`knowledge`、`filter`、`music`、`consciousness`、`tts`、`social` 等 12 个系统在 `stubs.rs` 中仅保留类型与 trait 默认实现（接口占位），启用时替换对应 impl 即可，`chat_engine.rs` 无需改动；`memory`（NMAFC 三层衰减记忆）与 `emotion`（11 维情感状态机）已是实装系统。1.0.2 已移除 vision 与 proactive 两项。
 
 ## 贡献指南
 
