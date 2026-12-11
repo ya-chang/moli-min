@@ -38,7 +38,7 @@ export interface RedPacketMeta {
   message: string
   /** 封面文案（红包卡片大字） */
   cover?: string
-  /** 红包是否已拆（未拆时金额打码 "¥ **.**"） */
+  /** 红包是否已拆（未拆不显示金额，拆开才显示） */
   opened: boolean
   /** 转账状态：pending 待收款 / received 已收款 / refunded 已退还 */
   status: 'pending' | 'received' | 'refunded'
@@ -57,6 +57,19 @@ export interface LedgerEntry {
 export interface LedgerState {
   balanceCents: number
   entries: LedgerEntry[]
+}
+
+// 朋友圈动态（1.6.0 一期）：手动发布（用户以「我」或任一角色的身份模拟发动态），AI 不自主发
+export interface Moment {
+  id: string
+  /** 发布时的身份快照（昵称 + 头像：emoji 或 dataUrl） */
+  authorName: string
+  authorAvatar: string
+  content: string
+  /** 图片 dataUrl 列表（≤9 张，九宫格展示） */
+  images: string[]
+  /** 发布时间（秒） */
+  createdAt: number
 }
 
 // 贴纸条目（1.5.0 表情图库）：标签一律显式给定（包自带或用户手填），不做自动打标

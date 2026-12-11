@@ -1,7 +1,5 @@
-// 金额纯函数（1.5.1 红包/转账）：解析、格式化、打码、拼手气随机、AI 标记解析。
+// 金额纯函数（1.5.1 红包/转账）：解析、格式化、拼手气随机、AI 标记解析。
 // 全部不依赖 React/IPC，方便单测。
-
-export const MASKED_AMOUNT = '¥ **.**'
 
 /** "12.34" / "12" → 分；非法或超范围返回 null。范围 0.01 ~ 9999.99 元 */
 export function parseYuanToCents(input: string): number | null {

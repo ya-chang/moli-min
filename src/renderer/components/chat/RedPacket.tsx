@@ -1,13 +1,13 @@
 ﻿// src/renderer/components/chat/RedPacket.tsx
 // 红包/转账卡片（1.5.1，微信式）：
-// - 红包：未拆金额打码 "¥ **.**"，点击拆包动画后显示金额（留痕可回看）
+// - 红包：未拆时完全不显示金额（只留「点击拆开」），拆包动画后显示金额（留痕可回看）
 // - 转账：金额明示 + 状态流转（待收款 → 收款 / 退还），按钮只在收款方一侧
 // - 账本：用户发=发送时已记支出；拆 AI 红包/收 AI 转账=此刻记收入（仅供娱乐）
 
 import { useState } from 'react'
 import type { RedPacketMeta } from '@shared/types'
 import { useLedgerStore } from '../../stores/ledgerStore'
-import { formatCents, MASKED_AMOUNT } from '../../lib/money'
+import { formatCents } from '../../lib/money'
 import './RedPacket.css'
 
 interface RedPacketProps {
@@ -103,13 +103,14 @@ export function RedPacket({ meta, isUser, onMetaChange }: RedPacketProps): React
         <div className="red-packet__cover">
           {meta.cover || meta.message || (meta.kind === 'lucky' ? '拼手气红包' : '恭喜发财')}
         </div>
-        <div className="red-packet__amount">
-          {opened ? formatCents(Math.round(meta.amount * 100)) : animating ? '拆开中…' : MASKED_AMOUNT}
-        </div>
+        {opened ? (
+          <div className="red-packet__amount">{formatCents(Math.round(meta.amount * 100))}</div>
+        ) : (
+          <div className="red-packet__hint">{animating ? '拆开中…' : '点击拆开'}</div>
+        )}
         {opened && meta.kind === 'lucky' && meta.totalAmount ? (
           <div className="red-packet__lucky">手气红包 · 总额 {formatCents(Math.round(meta.totalAmount * 100))}</div>
         ) : null}
-        {!opened ? <div className="red-packet__hint">点击拆开</div> : null}
       </div>
     </div>
   )

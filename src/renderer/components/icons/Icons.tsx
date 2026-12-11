@@ -121,13 +121,13 @@ export const EmojiIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX
   </svg>
 )
 
-/** 红包/转账 — 礼包 */
+/** 红包/转账 — lucide: gift */
 export const RedPacketIcon = ({ size = 20, className, strokeWidth }: IconProps): JSX.Element => (
   <svg {...svgProps(size, className, strokeWidth)}>
-    <rect x="3" y="8" width="18" height="13" rx="2" />
-    <path d="M3 12h18" />
-    <path d="M12 8v13" />
-    <path d="M7 8c0-2 2-3 5-3s5 1 5 3" />
+    <path d="M12 7v14" />
+    <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+    <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+    <rect x="3" y="7" width="18" height="4" rx="1" />
   </svg>
 )
 

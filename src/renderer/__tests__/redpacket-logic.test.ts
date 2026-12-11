@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  MASKED_AMOUNT,
   extractMoneyActions,
   formatCents,
   parseYuanToCents,
@@ -31,10 +30,6 @@ describe('金额解析与格式化', () => {
     expect(formatCents(1234)).toBe('¥12.34')
     expect(formatCents(5)).toBe('¥0.05')
     expect(formatCents(-200)).toBe('-¥2.00')
-  })
-
-  it('拆包前金额固定打码', () => {
-    expect(MASKED_AMOUNT).toBe('¥ **.**')
   })
 })
 

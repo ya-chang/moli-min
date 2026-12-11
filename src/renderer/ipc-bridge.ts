@@ -49,6 +49,10 @@ const ARG_NAMES: Record<string, string[]> = {
   'redpacket:ledger': [],
   'redpacket:record': ['params'],
   'redpacket:adjust': ['params'],
+  // 1.6.0 朋友圈（一期）：时间线 / 手动发布 / 删除
+  'moments:list': [],
+  'moments:publish': ['params'],
+  'moments:delete': ['params'],
   'notification:settings-updated': ['settings'],
   'notification:clicked': ['payload'],
   'notification:hidden': ['payload'],

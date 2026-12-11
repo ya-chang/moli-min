@@ -8,8 +8,9 @@ import { ContactList } from '../contacts/ContactList'
 import { ContactDetail } from '../contacts/ContactDetail'
 import { CharacterSelector } from '../characters/CharacterSelector'
 import { PluginCenter } from '../plugins/PluginCenter'
+import { MomentsPage } from '../moments/MomentsPage'
 import { ErrorBoundary } from '../ErrorBoundary'
-import { UserPlaceholderIcon, CameraIcon } from '../icons/Icons'
+import { UserPlaceholderIcon } from '../icons/Icons'
 import { useUIStore } from '../../stores/uiStore'
 import { useUnreadStore } from '../../stores/unreadStore'
 import { useContactStore } from '../../stores/contactStore'
@@ -57,11 +58,9 @@ export function AppLayout(): React.JSX.Element {
         </ErrorBoundary>
       )}
       {currentView === 'moments' && (
-        <div className="app-layout__placeholder">
-          <div className="app-layout__placeholder-icon"><CameraIcon size={44} /></div>
-          <div className="app-layout__placeholder-text">朋友圈还没上线</div>
-          <div className="app-layout__placeholder-sub">这个入口先留着，当前版本专注把聊天体验做稳</div>
-        </div>
+        <ErrorBoundary section="朋友圈">
+          <MomentsPage />
+        </ErrorBoundary>
       )}
     </div>
   )

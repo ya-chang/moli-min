@@ -10,6 +10,7 @@ import { resolvePromptPacks } from '../stores/pluginStore'
 import { assemblePersona } from '../lib/promptAssembly'
 import { estimateMessagesTokens, estimateTokens, type TokenUsage } from '../lib/tokenUsage'
 import { extractMoneyActions } from '../lib/money'
+import { resolveEmojiMarkers } from '../lib/inlineEmoji'
 import { useLedgerStore } from '../stores/ledgerStore'
 import type { Message } from '../stores/chatStore'
 import type { RedPacketMeta } from '@shared/types'
@@ -67,7 +68,8 @@ const finalizeMoneyActions = (ownerId: string, content: string): string => {
       ownerId
     )
   }
-  return text
+  // 1.6.0：[表情|中文名] 标记转成内置表情字符，随文字内联渲染成动图
+  return resolveEmojiMarkers(text)
 }
 
 // 判断一段重复单元是否只是「同一个字重复」——「哈哈哈哈」「嗯嗯嗯」是正常语气，
@@ -351,6 +353,12 @@ export const useChat = (): {
       '\n\n【红包/转账标记】想给对方发红包或转账时，在回复文本里写标记即可：' +
       '[[红包|金额|祝福语]]（普通红包）或 [[转账|金额|留言]]。金额单位元（0.01~9999.99，两位小数内），' +
       '祝福语/留言 30 字以内。标记会被系统转成红包卡片，不出现在文字里。仅在合适的时机偶尔使用，不要每条都发。'
+
+    // 1.6.0：告知 AI 内置表情标记 —— [表情|中文名] 会转成跟在文字后面的动图表情
+    persona +=
+      '\n\n【内置表情】想在文字后面加表情时写 [表情|表情名]，系统会转成动图表情跟在文字后面。' +
+      '表情名用中文（如 嘿嘿、哈哈、大笑、抱抱、发财、困、睡着了、好崇拜哦、滑稽、含泪的笑脸' +
+      '等，共 60 个）。仅在合适的情绪处偶尔用一个，不要堆砌。'
 
     // 更新聊天列表的 lastMessage 为用户消息
     updateLastMessage(charId, content.length > 20 ? content.slice(0, 20) + '...' : content)

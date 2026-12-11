@@ -11,9 +11,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-// 长的排前面，保证 ☺️（含变体选择符）先于单码点匹配
+// 长的排前面，保证多码点表情先匹配；不带变体选择符的字符兼容 ☺ / ☺️ 两种输入
 const PATTERN = new RegExp(
-  EMOJI_LIST.map((item) => escapeRegExp(item.char))
+  EMOJI_LIST.map(
+    (item) =>
+      escapeRegExp(item.char) + (item.char.endsWith('️') ? '' : '️?')
+  )
     .sort((a, b) => b.length - a.length)
     .join('|'),
   'g'
@@ -25,7 +28,8 @@ export function splitEmojiSegments(text: string): TextSegment[] {
   let last = 0
   for (const match of text.matchAll(PATTERN)) {
     const start = match.index ?? 0
-    const item = EMOJI_BY_CHAR[match[0]]
+    // 兼容带/不带 FE0F 的同一表情字符
+    const item = EMOJI_BY_CHAR[match[0]] ?? EMOJI_BY_CHAR[match[0].replace(/️$/, '')]
     if (!item) continue
     if (start > last) segments.push({ type: 'text', value: text.slice(last, start) })
     segments.push({ type: 'emoji', value: match[0], item })
@@ -38,4 +42,18 @@ export function splitEmojiSegments(text: string): TextSegment[] {
 /** 运行时加载动图（Vite public/emoji/ 随前端打包） */
 export function emojiSrc(file: string): string {
   return `${import.meta.env.BASE_URL}emoji/${file}`
+}
+
+// 中文名 → 表情（1.6.0）：让 AI 用 [表情|中文名] 标记发内置表情（文件名即中文名，AI 可识别）
+const EMOJI_BY_NAME: Record<string, EmojiItem> = Object.fromEntries(
+  EMOJI_LIST.map((item) => [item.name, item])
+)
+const MARKER_PATTERN = /\[表情[|:]\s*([^[\]|:]{1,16}?)\s*\]/g
+
+/** 把 [表情|嘿嘿] 这类标记换成对应表情字符；未知名字保留原文，不吞内容 */
+export function resolveEmojiMarkers(text: string): string {
+  return text.replace(MARKER_PATTERN, (full, name: string) => {
+    const item = EMOJI_BY_NAME[name.trim()]
+    return item ? item.char : full
+  })
 }

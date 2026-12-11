@@ -84,7 +84,11 @@ pub fn run() {
             // 1.5.1：红包/转账虚拟账本
             commands::redpacket::redpacket_ledger,
             commands::redpacket::redpacket_record,
-            commands::redpacket::redpacket_adjust
+            commands::redpacket::redpacket_adjust,
+            // 1.6.0：朋友圈（一期，手动发动态）
+            commands::moments::moments_list,
+            commands::moments::moments_publish,
+            commands::moments::moments_delete
         ])
         .run(tauri::generate_context!())
         .expect("絮语 Xuyu 应用启动失败");

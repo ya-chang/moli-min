@@ -1,7 +1,7 @@
 // 内置表情（可加在文字后面）切分与加载逻辑
 
 import { describe, expect, it } from 'vitest'
-import { splitEmojiSegments, emojiSrc } from '../lib/inlineEmoji'
+import { splitEmojiSegments, emojiSrc, resolveEmojiMarkers } from '../lib/inlineEmoji'
 import { EMOJI_LIST, EMOJI_BY_CHAR } from '../data/emojiCatalog'
 
 describe('内置表情内联渲染', () => {
@@ -15,7 +15,7 @@ describe('内置表情内联渲染', () => {
     expect(segments).toHaveLength(2)
     expect(segments[0]).toEqual({ type: 'text', value: '今天好开心' })
     expect(segments[1]?.type).toBe('emoji')
-    expect(segments[1]?.type === 'emoji' && segments[1].item.file).toBe('1f600.gif')
+    expect(segments[1]?.type === 'emoji' && segments[1].item.file).toBe('嘿嘿.gif')
   })
 
   it('夹在文字中间的表情也能识别', () => {
@@ -35,22 +35,35 @@ describe('内置表情内联渲染', () => {
     expect(segments[0].type).toBe('text')
   })
 
-  it('带变体选择符的 ☺️ 按整体匹配', () => {
+  it('带变体选择符的 ☺️ 按整体匹配（兼容清单里的 ☺）', () => {
     const segments = splitEmojiSegments('微笑☺️吧')
-    expect(segments[1]?.type === 'emoji' && segments[1].item.file).toBe('263a-fe0f.gif')
+    expect(segments[1]?.type === 'emoji' && segments[1].item.file).toBe('微笑.gif')
   })
 
-  it('清单完整：60 个表情、文件名与字符一一对应', () => {
+  it('清单完整：60 个表情、中文文件名与字符一一对应', () => {
     expect(EMOJI_LIST).toHaveLength(60)
     expect(new Set(EMOJI_LIST.map((item) => item.file)).size).toBe(60)
     expect(Object.keys(EMOJI_BY_CHAR)).toHaveLength(60)
     for (const item of EMOJI_LIST) {
-      expect(item.file).toMatch(/^[0-9a-f-]+\.gif$/)
+      expect(item.file).toMatch(/\.gif$/)
+      expect(item.file).toContain(item.name)
       expect(item.name.length).toBeGreaterThan(0)
     }
   })
 
   it('动图路径走 BASE_URL 下的 emoji 目录', () => {
-    expect(emojiSrc('1f600.gif')).toMatch(/emoji\/1f600\.gif$/)
+    expect(emojiSrc('嘿嘿.gif')).toMatch(/emoji\/.+\.gif$/)
+  })
+})
+
+describe('AI 表情标记（中文名可识别）', () => {
+  it('[表情|中文名] 转成表情字符', () => {
+    expect(resolveEmojiMarkers('今天真开心[表情|嘿嘿]')).toBe('今天真开心😀')
+    expect(resolveEmojiMarkers('晚安[表情:睡着了]')).toBe('晚安😴')
+  })
+
+  it('未知名字保留原文不吞内容', () => {
+    expect(resolveEmojiMarkers('你好[表情|不存在]')).toBe('你好[表情|不存在]')
+    expect(resolveEmojiMarkers('普通文本')).toBe('普通文本')
   })
 })
