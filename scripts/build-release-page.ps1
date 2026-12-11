@@ -46,33 +46,26 @@ $sections = [regex]::Split($changelog, '(?m)^## \[') |
     Where-Object { $_.Trim() -and ($_ -match '^\d[\d.]*\]\s*-') } |
     Select-Object -First $ChangelogVersions
 function Convert-Section([string]$sectionText) {
+    # 更新日志只展示「大概内容」：版本芯片 + 日期 + 首段摘要一句话，
+    # 不展开 Added/Changed/Fixed 明细（明细看 GitHub CHANGELOG）。
     $lines = $sectionText.Split("`n")
     $head = ($lines[0].Trim() -replace '^(.+?)\]\s*-\s*(.+)$', '<h3><span class="ver-chip">v$1</span><span class="date">$2</span></h3>')
-    $paras = New-Object System.Collections.Generic.List[string]
-    $bullets = New-Object System.Collections.Generic.List[string]
+    $summary = New-Object System.Collections.Generic.List[string]
     foreach ($line in ($lines | Select-Object -Skip 1)) {
         $l = $line.Trim()
-        if ($l -eq '') { continue }
-        if ($l.StartsWith('### ')) {
-            if ($bullets.Count -gt 0) {
-                $paras.Add('<ul>' + (($bullets | ForEach-Object { '<li>' + (Convert-MiniMarkdown $_) + '</li>' }) -join '') + '</ul>')
-                $bullets.Clear()
-            }
-            $paras.Add('<h4>' + (Convert-MiniMarkdown $l.Substring(4)) + '</h4>')
-        } elseif ($l.StartsWith('- ')) {
-            $bullets.Add($l.Substring(2))
-        } else {
-            if ($bullets.Count -gt 0) {
-                $paras.Add('<ul>' + (($bullets | ForEach-Object { '<li>' + (Convert-MiniMarkdown $_) + '</li>' }) -join '') + '</ul>')
-                $bullets.Clear()
-            }
-            $paras.Add('<p>' + (Convert-MiniMarkdown $l) + '</p>')
-        }
+        if ($l -eq '') { if ($summary.Count -gt 0) { break } else { continue } }
+        # 遇到小节标题或条目列表即停止——这些是明细，不上发布页
+        if ($l.StartsWith('### ') -or $l.StartsWith('- ')) { break }
+        $summary.Add($l)
     }
-    if ($bullets.Count -gt 0) {
-        $paras.Add('<ul>' + (($bullets | ForEach-Object { '<li>' + (Convert-MiniMarkdown $_) + '</li>' }) -join '') + '</ul>')
-    }
-    return '<article class="log">' + $head + ($paras -join '') + '</article>'
+    $para = if ($summary.Count -gt 0) {
+        # 只保留摘要首句（大概内容），过长再截断
+        $s = ($summary -join ' ')
+        $first = if ($s -match '^(.*?。)') { $Matches[1] } else { $s }
+        if ($first.Length -gt 80) { $first = $first.Substring(0, 80) + '…' }
+        '<p>' + (Convert-MiniMarkdown $first) + '</p>'
+    } else { '' }
+    return '<article class="log">' + $head + $para + '</article>'
 }
 $changelogHtml = ($sections | ForEach-Object { Convert-Section $_ }) -join ''
 
@@ -531,6 +524,7 @@ $template = @'
   <div class="section-head">
     <span class="eyebrow">CHANGELOG</span>
     <h2>更新日志</h2>
+    <p>每个版本的要点一览；完整明细见 <a href="https://github.com/ya-chang/xuyu/blob/main/CHANGELOG.md" target="_blank" rel="noopener">GitHub CHANGELOG</a>。</p>
   </div>
   <div class="logs">
     __CHANGELOG_HTML__

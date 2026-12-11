@@ -422,7 +422,7 @@
   <div class="download-card">
     <div>
       <h2>下载絮语 Xuyu</h2>
-      <div class="ver-line">当前版本 <b>v1.7.0</b> · 2026-12-11 12:00 更新 · Windows x64 · 11 MB</div>
+      <div class="ver-line">当前版本 <b>v1.7.0</b> · 2026-12-11 12:25 更新 · Windows x64 · 11 MB</div>
       <div class="dl-actions">
         <a class="dl-btn" href="https://github.com/ya-chang/xuyu/releases/download/v1.7.0/Xuyu-Setup-1.7.0.exe">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
@@ -449,9 +449,10 @@
   <div class="section-head">
     <span class="eyebrow">CHANGELOG</span>
     <h2>更新日志</h2>
+    <p>每个版本的要点一览；完整明细见 <a href="https://github.com/ya-chang/xuyu/blob/main/CHANGELOG.md" target="_blank" rel="noopener">GitHub CHANGELOG</a>。</p>
   </div>
   <div class="logs">
-    <article class="log"><h3><span class="ver-chip">v1.7.0</span><span class="date">2026-12-11</span></h3><p>界面图标全面换成图标包 + 思考过程显示开关 + 头像点开角色详情页。功能图标统一取自 lucide-static v1.88.0（2506 个 SVG 的图标包），由 <code>tmp/icon-pack-backup/gen-icons.js</code> 一键生成 <code>Icons.tsx</code>（29 个组件，currentColor 描边跟随主题），清掉界面上遗留的 &#215; / &#183;&#183;&#183; / &#128444;️ / ↻ / ▾ 等字符图标。思考过程可在设置里开关显示；聊天页点头像直达角色详情页，双击仍是碰一碰。验证：193 vitest（35 文件，含 8 个新增用例）、cargo 132 用例（串行）、typecheck 干净、NSIS 签名构建通过。</p><h4>Added</h4><ul><li><strong>「显示思考过程」开关</strong>（设置 → 聊天显示）：控制气泡上方的模型思考过程是否展示，关闭后不再渲染思考块，回复内容不受影响；状态存 <code>settings.json</code>，启动时恢复。</li><li><strong>聊天页点头像打开角色详情页</strong>：点击聊天标题栏头像或消息里的对方头像，直接打开对象详情（改头像 / 名字 / 模型服务 / API Key / 性格与人设 / 人格补丁），详情页「返回」回到来处（聊天或通讯录）；单击延迟 220ms 与「双击碰一碰」共存不打架。</li></ul><h4>Changed</h4><ul><li><strong>界面图标统一图标包</strong>：侧边栏 / 输入工具栏 / 标题栏 / 弹窗关闭 / 新建 / 更多菜单 / 展开收起 / 返回 / 刷新 / 图片选择等全部按钮图标来自 lucide-static 图标包，新增 MoreIcon / PlusIcon / ChevronDownIcon / ChevronRightIcon / ArrowLeftIcon / RefreshIcon / UploadIcon / FolderPlusIcon 等导出；<code>Icons.tsx</code> 由生成脚本产出，改图标改映射表重跑即可。</li><li>新增图标审计回归用例：组件 JSX 不允许再出现字符图标，且图标引用必须能解析到 <code>Icons.tsx</code> 导出。</li></ul></article><article class="log"><h3><span class="ver-chip">v1.6.1</span><span class="date">2026-12-11</span></h3><p>修复豆包等思考模型的渲染：此前 <code>reasoning_content</code> 流式字段被整体丢弃，思考过程完全看不到。现在思考过程在气泡上方以可折叠块展示，流式输出时默认展开（「思考中…」），完成后收起，随时可点开回看。验证：180 vitest（31 文件，含新增 reasoning 渲染用例）、cargo 132 用例（串行）、typecheck 干净。</p><h4>Fixed</h4><ul><li><strong>思考模型 reasoning 渲染</strong>：<code>router.rs</code> / <code>chat_engine.rs</code> / <code>chat.rs</code> 全链路保留 <code>reasoning_content</code> 并写进消息 <code>reasoning</code> 字段，前端 <code>MessageBubble</code> 新增可折叠思考过程块（▾/▸ 折叠、流式默认展开、结束收起）。</li></ul></article>
+    <article class="log"><h3><span class="ver-chip">v1.7.0</span><span class="date">2026-12-11</span></h3><p>界面图标全面换成图标包 + 思考过程显示开关 + 头像点开角色详情页。</p></article><article class="log"><h3><span class="ver-chip">v1.6.1</span><span class="date">2026-12-11</span></h3><p>修复豆包等思考模型的渲染：此前 <code>reasoning_content</code> 流式字段被整体丢弃，思考过程完全看不到。</p></article>
   </div>
 </section>
 
