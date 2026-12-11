@@ -414,6 +414,7 @@ export function ChatWindow(): React.JSX.Element {
                 avatar={msg.role === 'assistant' ? displayAvatar : undefined}
                 status={msg.status}
                 metadata={msg.metadata}
+                reasoning={msg.reasoning}
                 onQuote={handleQuote}
                 onPat={handlePat}
                 highlight={msg.id === highlightMessageId}

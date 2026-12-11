@@ -1,7 +1,7 @@
 // src/renderer/components/chat/MessageBubble.tsx
 // 消息气泡 — 支持文本/碰一碰/红包/引用/语音/表情包/图片等类型
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { QuoteMessage } from './QuoteMessage'
 import { PatMessage } from './PatMessage'
 import { RedPacket } from './RedPacket'
@@ -24,12 +24,29 @@ interface MessageBubbleProps {
   avatar?: string
   status?: 'sending' | 'sent' | 'error'
   metadata?: Record<string, unknown>
+  /** 模型思考过程（豆包等思考模型的工作痕迹） */
+  reasoning?: string
   onQuote?: (messageId: string) => void
   onPat?: (targetName: string, suffix: string) => void
   highlight?: boolean
   selectMode?: boolean
   selected?: boolean
   onSelect?: (id: string, selected: boolean) => void
+}
+
+/** 思考过程块：可折叠，流式输出时默认展开，结束后收起 */
+function ReasoningBlock({ text, streaming }: { text: string; streaming?: boolean }): React.JSX.Element {
+  const [open, setOpen] = useState(streaming ?? false)
+  return (
+    <div className="reasoning-block">
+      <button type="button" className="reasoning-block__toggle" onClick={() => setOpen(!open)}>
+        <span className="reasoning-block__caret">{open ? '▾' : '▸'}</span>
+        思考过程
+        {streaming ? <span className="reasoning-block__live">思考中…</span> : null}
+      </button>
+      {open ? <div className="reasoning-block__text">{text}</div> : null}
+    </div>
+  )
 }
 
 /** 贴纸消息：按「显示大小」滑杆缩放（默认 100% ≈ 120px），不进正文气泡 */
@@ -57,6 +74,7 @@ export function MessageBubble({
   avatar,
   status,
   metadata,
+  reasoning,
   onQuote,
   onPat,
   highlight,
@@ -149,6 +167,10 @@ export function MessageBubble({
             quotedRole={(metadata as unknown as QuoteMeta).quotedRole}
           />
         )}
+
+        {!isUser && reasoning ? (
+          <ReasoningBlock text={reasoning} streaming={status === 'sending'} />
+        ) : null}
 
         {type === 'red_packet' && metadata ? (
           <RedPacket

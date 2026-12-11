@@ -76,6 +76,11 @@ async fn deliver_stream<F>(
     let mut rng = Rng::new();
 
     while let Some(event) = rx.recv().await {
+        // 思考过程增量直接透传：不进正文缓冲、不套打字节奏（模型思考不是打字）
+        if event.reasoning.is_some() {
+            emit(event);
+            continue;
+        }
         if event.is_last {
             // 先冲刷残留正文，再投递 END —— END 永远最后
             if !buffer.is_empty() {
@@ -87,6 +92,7 @@ async fn deliver_stream<F>(
                     is_last: false,
                     replace: None,
                     usage: None,
+                    reasoning: None,
                 };
                 emit(chunk);
             }
@@ -115,6 +121,7 @@ async fn deliver_stream<F>(
                 is_last: false,
                 replace: None,
                 usage: None,
+                reasoning: None,
             };
             index += 1;
             emit(chunk);
@@ -264,6 +271,20 @@ mod tests {
             is_last,
             replace,
             usage: None,
+            reasoning: None,
+        }
+    }
+
+    fn ev_reasoning(text: &str) -> StreamEvent {
+        StreamEvent {
+            chunk_id: "e2e".to_string(),
+            content: String::new(),
+            index: 0,
+            total: 1,
+            is_last: false,
+            replace: None,
+            usage: None,
+            reasoning: Some(text.to_string()),
         }
     }
 
@@ -356,6 +377,30 @@ mod tests {
         let out = run(events).await;
         let rendered: String = out.iter().map(|event| event.content.as_str()).collect();
         assert_eq!(rendered, "A。B。C。", "分片顺序不得倒置为 C。A。B。");
+        assert_eq!(out.last().unwrap().is_last, true);
+    }
+
+    /// 思考过程（豆包 reasoning_content）直接透传：不进正文缓冲、不改正文，
+    /// 且 END 仍然最后。
+    #[tokio::test]
+    async fn reasoning_passthrough_does_not_touch_content() {
+        let events = vec![
+            ev_reasoning("想一想"),
+            ev("你", false, None),
+            ev_reasoning("再想想"),
+            ev("好", false, None),
+            ev("", true, Some(false)),
+        ];
+
+        let out = run(events).await;
+        let reasoning: String = out
+            .iter()
+            .filter_map(|event| event.reasoning.as_deref())
+            .collect();
+        assert_eq!(reasoning, "想一想再想想", "思考过程不得丢失或并入正文");
+        let (content, sent) = frontend_state(&out);
+        assert_eq!(content, "你好", "正文不得混入思考过程");
+        assert!(sent);
         assert_eq!(out.last().unwrap().is_last, true);
     }
 

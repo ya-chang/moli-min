@@ -206,6 +206,7 @@ export const useChat = (): {
         emojiId?: string
         emojiFilePath?: string
         characterId?: string
+        reasoning?: string
         usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number }
       }
 
@@ -228,6 +229,20 @@ export const useChat = (): {
           metadata: { emojiId: data.emojiId, filePath: data.emojiFilePath, characterId: charId }
         })
         useChatListStore.getState().updateLastMessage(charId, '[表情包]')
+        return
+      }
+
+      // 思考过程增量（豆包 reasoning_content）：只追加 reasoning，不动正文与状态
+      if (data.reasoning) {
+        const id = assistantIdRef.current
+        if (!id) return
+        const ownerId = useChatStore.getState().findMessageCharacter(id)
+          || useChatStore.getState().currentCharacterId
+          || 'default'
+        const current = useChatStore.getState().messagesByCharacter[ownerId]?.find((m) => m.id === id)
+        useChatStore.getState().updateMessage(id, {
+          reasoning: (current?.reasoning ?? '') + data.reasoning
+        }, ownerId)
         return
       }
 

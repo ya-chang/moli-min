@@ -32,6 +32,9 @@ pub struct StreamEvent {
     pub replace: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage: Option<router::TokenUsage>,
+    /// 思考过程增量（豆包等思考模型的 reasoning_content，前端单独展示）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -124,6 +127,21 @@ fn emit_with_usage(
         is_last,
         replace,
         usage,
+        reasoning: None,
+    });
+}
+
+/// 思考过程增量：与正文分开推送，前端单独渲染「思考过程」，不进正文缓冲。
+fn emit_reasoning(tx: &UnboundedSender<StreamEvent>, id: &str, text: &str) {
+    let _ = tx.send(StreamEvent {
+        chunk_id: id.to_string(),
+        content: String::new(),
+        index: 0,
+        total: 1,
+        is_last: false,
+        replace: None,
+        usage: None,
+        reasoning: Some(text.to_string()),
     });
 }
 
@@ -373,6 +391,7 @@ impl ChatEngine {
                     is_last: index == chunks.len() - 1,
                     replace: None,
                     usage: None,
+                    reasoning: None,
                 });
             }
             // 此处后续由重写版 social 系统替换
@@ -397,6 +416,7 @@ impl ChatEngine {
                         is_last: index == chunks.len() - 1,
                         replace: None,
                         usage: None,
+                        reasoning: None,
                     });
                 }
                 return Ok(template);
@@ -462,12 +482,15 @@ impl ChatEngine {
         let messages = self.build_messages(&params, &system_prompt);
         let request = self.build_request(&params, messages, sampling_params);
 
-        // 7. 模型调用（SSE 流式）：每片 delta 即时推送
-        let (delta_tx, mut delta_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        // 7. 模型调用（SSE 流式）：每片 delta 即时推送；思考过程与正文分开透传
+        let (delta_tx, mut delta_rx) = tokio::sync::mpsc::unbounded_channel::<router::ModelDelta>();
         let model_future = router::chat_stream(&request, delta_tx);
         let receive_future = async {
             while let Some(delta) = delta_rx.recv().await {
-                emit(&tx, &id, &delta, false, None);
+                match delta {
+                    router::ModelDelta::Content(chunk) => emit(&tx, &id, &chunk, false, None),
+                    router::ModelDelta::Reasoning(text) => emit_reasoning(&tx, &id, &text),
+                }
             }
         };
         let (model_result, ()) = tokio::join!(model_future, receive_future);

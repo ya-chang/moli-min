@@ -330,3 +330,47 @@ html.has-bubble-other .message-bubble--other::before {
   object-fit: contain;
   background: transparent;
 }
+
+/* 思考过程（1.6.1）：豆包等思考模型的 reasoning_content，可折叠展示 */
+.reasoning-block {
+  max-width: 420px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-hover) 65%, transparent);
+  overflow: hidden;
+}
+
+.reasoning-block__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  padding: 6px 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.reasoning-block__caret {
+  font-size: 10px;
+}
+
+.reasoning-block__live {
+  margin-left: auto;
+  color: var(--typing-color);
+}
+
+.reasoning-block__text {
+  padding: 2px 12px 10px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}

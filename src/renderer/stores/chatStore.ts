@@ -12,6 +12,8 @@ export interface Message {
   timestamp: number
   status: 'sending' | 'sent' | 'error'
   error?: string
+  /** 模型思考过程（豆包等思考模型的 reasoning_content），随消息持久化 */
+  reasoning?: string
   metadata?: Record<string, unknown>
 }
 

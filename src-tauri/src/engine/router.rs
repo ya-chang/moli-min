@@ -124,40 +124,61 @@ fn parse_usage(value: &Value) -> Option<TokenUsage> {
     })
 }
 
-/// 解析一行 SSE 文本；返回 (增量内容, 是否收到 [DONE], token 用量)。
+/// 一个模型流增量：正文 或 思考过程。
+/// 豆包/火山方舟、DeepSeek-R1 等思考模型会先吐 `reasoning_content`（工作痕迹），
+/// 正文才走 `content`；两者必须分开透传，否则思考过程会被拼进正文或整段丢弃。
+#[derive(Debug, Clone, PartialEq)]
+pub enum ModelDelta {
+    Content(String),
+    Reasoning(String),
+}
+
+/// 解析一行 SSE 文本；返回 (正文增量, 思考增量, 是否收到 [DONE], token 用量)。
 /// 商家之间格式有差异：有的带 `data:` 前缀，有的在末尾补 `\r`，一律容忍。
-fn parse_sse_line(line: &str) -> (Option<String>, bool, Option<TokenUsage>) {
+fn parse_sse_line(line: &str) -> (Option<String>, Option<String>, bool, Option<TokenUsage>) {
     let Some(data) = line.trim().strip_prefix("data:") else {
-        return (None, false, None);
+        return (None, None, false, None);
     };
     let data = data.trim();
     if data.is_empty() {
-        return (None, false, None);
+        return (None, None, false, None);
     }
     if data == "[DONE]" {
-        return (None, true, None);
+        return (None, None, true, None);
     }
     let Ok(parsed) = serde_json::from_str::<Value>(data) else {
-        return (None, false, None);
+        return (None, None, false, None);
     };
     let usage = parse_usage(&parsed);
     let delta = parsed
         .get("choices")
         .and_then(Value::as_array)
         .and_then(|choices| choices.first())
-        .and_then(|choice| choice.get("delta"))
+        .and_then(|choice| choice.get("delta"));
+    let content = delta
         .and_then(|delta| delta.get("content"))
         .and_then(Value::as_str)
         .filter(|delta| !delta.is_empty())
         .map(|delta| delta.to_string());
-    (delta, false, usage)
+    // 思考过程：豆包/火山方舟用 reasoning_content，个别商家用 reasoning
+    let reasoning = delta
+        .and_then(|delta| {
+            delta
+                .get("reasoning_content")
+                .or_else(|| delta.get("reasoning"))
+        })
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+        .map(|text| text.to_string());
+    (content, reasoning, false, usage)
 }
 
-/// 流式调用：每解析出一个 delta 就通过 tx 推送，返回完整文本与 token 用量。
+/// 流式调用：每解析出一个增量就通过 tx 推送（正文与思考过程分开），
+/// 返回完整正文与 token 用量。
 /// 用量只在服务商于流里回传 usage 时才有值；没有时由前端按字符估算。
 pub async fn chat_stream(
     request: &ChatRequest,
-    tx: UnboundedSender<String>,
+    tx: UnboundedSender<ModelDelta>,
 ) -> Result<(String, Option<TokenUsage>), String> {
     let (url, api_key) = endpoint(request)?;
     // 本地中转站（custom）常免密，只填 baseUrl 不填 key；此时不发 Authorization，
@@ -196,7 +217,7 @@ pub async fn chat_stream(
         while let Some(index) = buffer.find('\n') {
             let line: String = buffer[..index].to_string();
             buffer.drain(..=index);
-            let (delta, finished, line_usage) = parse_sse_line(&line);
+            let (delta, reasoning, finished, line_usage) = parse_sse_line(&line);
             if let Some(line_usage) = line_usage {
                 usage = Some(line_usage);
             }
@@ -204,9 +225,12 @@ pub async fn chat_stream(
                 done = true;
                 break;
             }
+            if let Some(reasoning) = reasoning {
+                let _ = tx.send(ModelDelta::Reasoning(reasoning));
+            }
             if let Some(delta) = delta {
                 full_content.push_str(&delta);
-                let _ = tx.send(delta);
+                let _ = tx.send(ModelDelta::Content(delta));
             }
         }
     }
@@ -214,19 +238,22 @@ pub async fn chat_stream(
     // 审计修复：流的最后一行常常没有结尾换行（有的商家连 [DONE] 都不带 \n），
     // 原实现直接丢掉残留 buffer，最后一段正文会整段丢失。
     if !done && !buffer.trim().is_empty() {
-        let (delta, _, line_usage) = parse_sse_line(&buffer);
+        let (delta, reasoning, _, line_usage) = parse_sse_line(&buffer);
         if let Some(line_usage) = line_usage {
             usage = Some(line_usage);
         }
+        if let Some(reasoning) = reasoning {
+            let _ = tx.send(ModelDelta::Reasoning(reasoning));
+        }
         if let Some(delta) = delta {
             full_content.push_str(&delta);
-            let _ = tx.send(delta);
+            let _ = tx.send(ModelDelta::Content(delta));
         }
     }
 
     if full_content.is_empty() {
         let fallback = fallback_response();
-        let _ = tx.send(fallback.clone());
+        let _ = tx.send(ModelDelta::Content(fallback.clone()));
         return Ok((fallback, usage));
     }
     Ok((full_content, usage))
@@ -316,7 +343,7 @@ mod tests {
             socket.write_all(response.as_bytes()).await.unwrap();
         });
 
-        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<ModelDelta>();
         let request = ChatRequest {
             messages: vec![json!({ "role": "user", "content": "hi" })],
             provider: "custom".to_string(),
@@ -337,7 +364,10 @@ mod tests {
         while let Ok(delta) = rx.try_recv() {
             deltas.push(delta);
         }
-        assert_eq!(deltas, vec!["你", "好"]);
+        assert_eq!(
+            deltas,
+            vec![ModelDelta::Content("你".into()), ModelDelta::Content("好".into())]
+        );
         assert_eq!(full, "你好");
     }
 
@@ -357,12 +387,14 @@ mod tests {
 
     #[test]
     fn sse_line_parser_tolerates_crlf_and_plain_text() {
-        let (delta, done, usage) = parse_sse_line("data: {\"choices\":[{\"delta\":{\"content\":\"末\"}}]}\r");
+        let (delta, reasoning, done, usage) =
+            parse_sse_line("data: {\"choices\":[{\"delta\":{\"content\":\"末\"}}]}\r");
         assert_eq!(delta.as_deref(), Some("末"));
+        assert!(reasoning.is_none());
         assert!(!done);
         assert!(usage.is_none());
 
-        let (delta, done, _) = parse_sse_line("data: [DONE]\r");
+        let (delta, _, done, _) = parse_sse_line("data: [DONE]\r");
         assert!(delta.is_none());
         assert!(done);
 
@@ -370,9 +402,32 @@ mod tests {
         assert_eq!(parse_sse_line("data: not-json").0, None);
     }
 
+    /// 豆包等思考模型的 reasoning_content 是「工作痕迹」，必须与正文分开透传，
+    /// 不能拼进正文（原先被整段丢弃，思考过程在前台完全看不到）。
+    #[test]
+    fn sse_line_parser_keeps_reasoning_separate_from_content() {
+        let (content, reasoning, done, _) = parse_sse_line(
+            r#"data: {"choices":[{"delta":{"reasoning_content":"想一想…","content":"你好"}}]}"#,
+        );
+        assert_eq!(content.as_deref(), Some("你好"));
+        assert_eq!(reasoning.as_deref(), Some("想一想…"));
+        assert!(!done);
+
+        // 只有思考、正文为空的片段也要能识别
+        let (content, reasoning, _, _) =
+            parse_sse_line(r#"data: {"choices":[{"delta":{"reasoning_content":"继续想"}}]}"#);
+        assert!(content.is_none());
+        assert_eq!(reasoning.as_deref(), Some("继续想"));
+
+        // 个别商家用 reasoning 字段名
+        let (_, reasoning, _, _) =
+            parse_sse_line(r#"data: {"choices":[{"delta":{"reasoning":"另一种叫法"}}]}"#);
+        assert_eq!(reasoning.as_deref(), Some("另一种叫法"));
+    }
+
     #[test]
     fn sse_line_parser_reads_usage_chunk() {
-        let (delta, done, usage) = parse_sse_line(
+        let (delta, _, done, usage) = parse_sse_line(
             r#"data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":30,"total_tokens":150}}"#,
         );
         assert!(delta.is_none());
@@ -403,7 +458,7 @@ mod tests {
             socket.write_all(response.as_bytes()).await.unwrap();
         });
 
-        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<ModelDelta>();
         let request = ChatRequest {
             messages: vec![json!({ "role": "user", "content": "hi" })],
             provider: "custom".to_string(),
@@ -424,7 +479,10 @@ mod tests {
         while let Ok(delta) = rx.try_recv() {
             deltas.push(delta);
         }
-        assert_eq!(deltas, vec!["前半", "后半"]);
+        assert_eq!(
+            deltas,
+            vec![ModelDelta::Content("前半".into()), ModelDelta::Content("后半".into())]
+        );
         assert_eq!(full, "前半后半");
     }
 }
