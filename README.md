@@ -1,6 +1,6 @@
 # 絮语 Xuyu
 
-> **絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用。** 一款轻量的开源 AI 桌面软件 / Windows AI 聊天客户端：聊天记录与角色数据 100% 本地化、断网可用，内置插件市场（主题美化包 / 提示词能力包），支持 AI 角色扮演对话，基于 Tauri 2 构建，安装包仅 11 MB 级。
+> **絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用。** 一款轻量的开源 AI 桌面软件 / Windows AI 聊天客户端：聊天记录与角色数据 100% 本地化、不上传云端，内置插件市场（主题美化包 / 提示词能力包），支持 AI 角色扮演对话，基于 Tauri 2 构建，安装包仅 11 MB 级。
 
 [![Release](https://img.shields.io/github/v/release/ya-chang/xuyu?color=5B6CE8&label=Release)](https://github.com/ya-chang/xuyu/releases)
 [![Downloads](https://img.shields.io/github/downloads/ya-chang/xuyu/total?color=5B6CE8&label=Downloads)](https://github.com/ya-chang/xuyu/releases)
@@ -37,7 +37,7 @@
 |---|---|---|
 | 🎨 **高度自定义** | 主题美化包（16 色 + 3 尺寸 + 气泡九宫格 + 背景 + 字体 + 动效）、提示词能力包（人格补丁按角色生效）、角色分享包 `.xuyu-share`；装前可「试一试」实时预览 | 一个主题包 = 16 色 + 3 尺寸 + 气泡 + 背景 + 字体 |
 | ⚡ **轻量化** | Tauri 2（Rust + WebView2）原生实现，无 Electron 运行时；启动快、体积小 | 安装包 **11.0 MB**，约 Electron 同类 1/8；冷启动 0.73 s |
-| 🔒 **本地数据** | 零账户、零上传：角色、聊天记录、记忆、配置全部落在 `%APPDATA%\app.xuyu.desktop`，卸载重装数据不丢，断网可用（模型 API 除外） | 数据目录 **27.7 KB** 起步，全部用户数据 |
+| 🔒 **本地数据** | 零账户、零上传：角色、聊天记录、记忆、配置全部落在 `%APPDATA%\app.xuyu.desktop`，卸载重装数据不丢 | 数据目录 **27.7 KB** 起步，全部用户数据 |
 | 🧩 **插件市场** | 开放 registry 清单 + 社区仓库 PR/CI 全自动发布；主题 / 提示词 / 表情包三类插件，应用内市场一键安装、后台静默检查更新 | 官方示例 9 个，含规范、校验 CLI、开发指南三件套 |
 
 > 实测口径与复测方法见 [`docs/EVIDENCE.md`](./docs/EVIDENCE.md)（四支柱对比数据页），宣传引用请以该页为准。
@@ -160,7 +160,7 @@ moli-min/
 
 ## 数据目录（本地数据）
 
-数据全部落在 `%APPDATA%\app.xuyu.desktop`，**无云端账户体系**，断网可用（模型 API 除外）：
+数据全部落在 `%APPDATA%\app.xuyu.desktop`，**无云端账户体系**：
 
 ```
 avatars/    角色头像

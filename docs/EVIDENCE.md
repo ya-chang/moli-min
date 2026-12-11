@@ -24,7 +24,7 @@
 
 ## 支柱二：本地数据
 
-数据全部落在 `%APPDATA%\app.xuyu.desktop`，**没有任何云端账户体系**，断网可用（模型 API 除外）：
+数据全部落在 `%APPDATA%\app.xuyu.desktop`，**没有任何云端账户体系**：
 
 ```
 avatars/    角色头像

@@ -79,7 +79,7 @@ $template = @'
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>絮语 Xuyu - 本地优先的开源 AI 陪伴桌面应用 | 官方发布页</title>
-<meta name="description" content="絮语 Xuyu——本地优先的开源 AI 陪伴桌面应用（Windows 免费开源）。聊天记录与角色数据 100% 本地化、断网可用，11 MB 级轻量安装包，内置插件市场（主题美化包 / 提示词能力包）。提供下载、SHA256 校验与更新日志。" />
+<meta name="description" content="絮语 Xuyu——本地优先的开源 AI 陪伴桌面应用（Windows 免费开源）。聊天记录与角色数据 100% 本地化、不上传云端，11 MB 级轻量安装包，内置插件市场（主题美化包 / 提示词能力包）。提供下载、SHA256 校验与更新日志。" />
 <meta name="keywords" content="絮语 Xuyu,Xuyu 桌面,AI 陪伴应用,本地优先 AI 聊天,开源 AI 桌面软件,Tauri AI 应用,AI 角色扮演桌面端,插件市场 AI,轻量 AI 聊天 Windows,数据本地化" />
 <meta name="robots" content="index, follow" />
 <meta name="theme-color" content="#5B6CE8" />
@@ -89,7 +89,7 @@ $template = @'
 <meta property="og:site_name" content="絮语 Xuyu" />
 <meta property="og:locale" content="zh_CN" />
 <meta property="og:title" content="絮语 Xuyu - 本地优先的开源 AI 陪伴桌面应用" />
-<meta property="og:description" content="聊天记录与角色数据 100% 本地化、断网可用；11 MB 级轻量安装包；内置插件市场，主题 / 提示词包一键安装。Windows 免费开源。" />
+<meta property="og:description" content="聊天记录与角色数据 100% 本地化、不上传云端；11 MB 级轻量安装包；内置插件市场，主题 / 提示词包一键安装。Windows 免费开源。" />
 <meta property="og:url" content="https://xuyu.lxi.be/" />
 <meta property="og:image" content="https://xuyu.lxi.be/og.jpg" />
 <meta property="og:image:width" content="1280" />
@@ -406,7 +406,7 @@ $template = @'
     <div>
       <span class="hero-badge"><span class="dot"></span>v__VERSION__ 现已发布 · 免费开源</span>
       <h1>本地优先的<br/><span class="grad">AI 陪伴</span>桌面应用</h1>
-      <p class="lead">角色、聊天记录、配置 100% 本地化，断网可用。主题美化包、提示词能力包、角色分享包——样子与人格，都由你定义。</p>
+      <p class="lead">角色、聊天记录、配置 100% 本地化，不上传云端。主题美化包、提示词能力包、角色分享包——样子与人格，都由你定义。</p>
       <div class="hero-actions">
         <a class="btn-primary" href="__RELEASE_BASE__/__EXE_NAME__">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
@@ -445,7 +445,7 @@ $template = @'
   <div class="pillar">
     <div class="ic" style="background:#FDECEF;color:#C2453F">🔒</div>
     <h3>本地数据</h3>
-    <span>角色、聊天记录、配置全部留在本地数据目录，不上传云端，断网可用。</span>
+    <span>角色、聊天记录、配置全部留在本地数据目录，不上传云端，隐私优先。</span>
   </div>
   <div class="pillar">
     <div class="ic" style="background:#E6F3FE;color:#1E76C2">🧩</div>

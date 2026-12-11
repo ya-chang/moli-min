@@ -194,7 +194,7 @@ export function ChatWindow(): React.JSX.Element {
     const { updateLastMessage } = useChatListStore.getState()
     updateLastMessage(charId, `你碰了碰${targetName}的${finalSuffix}`)
 
-    // 彩蛋：对方有机会「碰回来」，小概率掉落彩蛋（纯本地，不走模型，断网可演）
+    // 彩蛋：对方有机会「碰回来」，小概率掉落彩蛋（纯本地，不走模型）
     const reply = pickPatReply(Math.random(), targetName, finalSuffix)
     if (reply.kind === 'pat') {
       addMessage({
