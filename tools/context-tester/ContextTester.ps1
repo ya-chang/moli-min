@@ -99,12 +99,40 @@ function Find-ByName {
 }
 
 function Find-EditBox {
+    # 2026-12-12 修复：FindFirst 会拿到 UIA 树里第一个编辑框——顶部搜索框，
+    # 题目就被"自动输入到搜索框里"。现在遍历全部编辑框：跳过名字/帮助文本含
+    # 「搜索」的，取最靠窗口下方的那个（聊天输入框固定在底部）。
     param($Root)
     if (-not $Root) { return $null }
     $cond = New-Object System.Windows.Automation.PropertyCondition(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
         [System.Windows.Automation.ControlType]::Edit)
-    try { return $Root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond) } catch { return $null }
+    try { $all = $Root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond) } catch { return $null }
+    if (-not $all -or $all.Count -eq 0) { return $null }
+
+    $best = $null
+    $bestBottom = -1.0
+    $fallback = $null
+    foreach ($el in $all) {
+        if (-not $fallback) { $fallback = $el }
+        $name = ''
+        $help = ''
+        try { $name = $el.Current.Name } catch { }
+        try { $help = $el.Current.HelpText } catch { }
+        if ("$name $help" -match '搜索|Search') { continue }
+        $bottom = -1.0
+        try {
+            $rect = $el.Current.BoundingRectangle
+            if ($rect -and $rect.Height -gt 0) { $bottom = $rect.Bottom }
+        } catch { }
+        if ($bottom -gt $bestBottom) { $bestBottom = $bottom; $best = $el }
+    }
+    if ($best) {
+        if ($all.Count -gt 1) { Add-Log ("找到 {0} 个编辑框，选用最下方的聊天输入框（跳过搜索框）" -f $all.Count) }
+        return $best
+    }
+    # 全被当成搜索框兜不住时，退回第一个编辑框
+    return $fallback
 }
 
 # 「发送」按钮状态：enabled / disabled / missing（AI 回复期间按钮是禁用的）
