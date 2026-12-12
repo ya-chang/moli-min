@@ -28,6 +28,12 @@
   - 门禁：tsc exit 0、**vitest 238/238（40 文件）/ cargo 串行 160**（只增不减：+12 vitest）；详见 `docs/CHAT-TEST-REPORT.md` 第四轮章节（含决策记录）。
   - 收尾按用户拍板「验收后再发版」：仅出本地安装包/便携包（`C:\Users\admin\Desktop\Moli安装包\` 构建四产物）交付实测，**不发 Release、不动发布页、仓库根 latest.json 已还原**；用户验收通过后再走完整发版链路。
 
+- **2026-12-12 构建五（版本号不变，人设文件 + 上下文答疑 + 测试工具，验收包）**：
+  - ①人设文件：角色详情「人设描述」导入 .md/.txt 整段替换（应用内确认框兜底）；「从人设导出补丁包」走既有 `plugin:create-local`+`plugin:export` 出 `.xuyu-plugin` prompt 包（补丁列表默认不勾选防与人设叠加），契约零改动。新增 `persona-file.test.tsx` 4 例。
+  - ②上下文/记忆机制答疑写入 `docs/CHAT-TEST-REPORT.md` 第五轮章节：胶囊=全会话字符估算（非压缩态、非记忆层）；实际请求=人设+最近 20 条+记忆注入 ≤600；记忆三层 CoreAnchor/ActiveContext/EphemeralState 管衰减；无聊天自动压缩，只有截断+记忆蒸馏（raw 500 条滚动/命中 ≥3 生成摘要）；1M 累计不影响单请求，超窗报 context_length 无自动截断（建议 2.1 自适应丢条）；召回=关键词 0.5/余弦 1.5/重要度 0.1。
+  - ③`tools/context-tester/` 独立图形测试器（PowerShell 5.1 WinForms+UIA，Run.bat 启动）：一行一题（txt/md，自动剥行首编号）逐题剪贴板粘贴+Enter 发送，智能等待（UIA 盯「发送」按钮可用态）/固定等待两模式，导出 Markdown 报告；样例 10 题；PS 5.1 坑：脚本已转 UTF-8 BOM（无 BOM 中文会乱码报语法错）。
+  - 门禁：tsc exit 0、**vitest 242/242（41 文件）/ cargo 串行 160**（只增不减：+4 vitest）；同构建四「验收后再发版」，仅出本地包不发 Release。
+
 - **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
   - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
   - ②`build-release-page.ps1` 模板 SEO 升级（title 35 字 / description 121 字 / keywords / canonical / OG+Twitter / JSON-LD SoftwareApplication 含 SHA256 / h1 唯一 + section/article / 全图 alt / 首屏图 eager）；`sitemap.xml` + `robots.txt` + `og.jpg`（1280×640）生成并发布 LXI，线上 meta/结构化数据已验证生效；market.html 同步补 meta/OG/JSON-LD。

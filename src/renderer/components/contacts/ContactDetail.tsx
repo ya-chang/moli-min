@@ -7,6 +7,7 @@ import { useContactStore } from '../../stores/contactStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { usePluginStore, promptPlugins, type PluginInfo } from '../../stores/pluginStore'
+import { confirmAction } from '../../stores/confirmStore'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvSetSync } from '../../ipc/storage'
 import { fileToCompressedDataUrl } from '../../lib/image'
@@ -69,6 +70,16 @@ function parseTraits(raw: unknown): string[] {
   return []
 }
 
+/** 读文本文件（jsdom/浏览器通用，不用 File.text() 以兼容旧内核） */
+function readFileAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'))
+    reader.readAsText(file)
+  })
+}
+
 export function ContactDetail(): React.JSX.Element | null {
   // Tauri 无边框窗口拖动区内的交互元素需阻止 mousedown 冒泡，否则点击被吞。
   const stopDrag = (e: React.MouseEvent): void => e.stopPropagation()
@@ -83,6 +94,9 @@ export function ContactDetail(): React.JSX.Element | null {
   const [showApiKey, setShowApiKey] = useState(false)
   const [customAvatar, setCustomAvatar] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // 2026-12-12：人设文件（.md/.txt）导入 + 从人设导出人格补丁包
+  const personaFileRef = useRef<HTMLInputElement>(null)
+  const [personaNotice, setPersonaNotice] = useState('')
 
   const session = sessions.find((s) => s.id === selectedContactId)
 
@@ -232,6 +246,48 @@ export function ContactDetail(): React.JSX.Element | null {
     try {
       const created = await forkPack(plugin.id)
       await persistPacks([...packIds, created.id])
+    } catch (error) {
+      setPackError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setPackBusy('')
+    }
+  }
+
+  // 2026-12-12：导入 .md/.txt 人设文件——整段替换「人设描述」，点保存后落库。
+  // 已有内容时先经应用内确认框确认，避免误覆盖。
+  const handleImportPersonaFile = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const current = (editing ? draft.persona : persona).trim()
+    if (current && !(await confirmAction('导入人设文件会替换当前的人设描述，继续？'))) return
+    try {
+      const text = await readFileAsText(file)
+      setField({ persona: text })
+      setPersonaNotice(`已导入「${file.name}」（${text.length} 字），点「保存」后生效`)
+    } catch (error) {
+      setPersonaNotice(error instanceof Error ? error.message : '人设文件读取失败')
+    }
+  }
+
+  // 2026-12-12：把当前人设描述打包成 .xuyu-plugin 人格补丁（prompt 类型）。
+  // 包会同时出现在下方补丁列表（默认不勾选——勾了会与人设叠加重复，二选一即可）。
+  const handleExportPersonaPack = async (): Promise<void> => {
+    const rules = (editing ? draft.persona : persona).trim()
+    const charName = ((editing ? draft.name : String(charData?.name ?? '')) || '').trim() || '角色'
+    if (!rules) {
+      setPersonaNotice('人设描述是空的，先写点内容再导出')
+      return
+    }
+    setPackBusy('persona-export')
+    setPackError('')
+    try {
+      const packName = `${charName}·人设补丁`
+      const created = await createLocalPack(packName, rules, 0)
+      const path = await exportPack(created.id, packName)
+      setPersonaNotice(path
+        ? `已导出「${packName}」到 ${path}；补丁已加入下方列表，需要时手动勾选`
+        : '已取消导出；补丁已加入下方列表，需要时手动勾选')
     } catch (error) {
       setPackError(error instanceof Error ? error.message : String(error))
     } finally {
@@ -624,6 +680,27 @@ export function ContactDetail(): React.JSX.Element | null {
                   rows={8}
                   placeholder="这段会原样作为角色设定发给模型"
                 />
+                {/* 2026-12-12：人设文件导入（.md/.txt，整段替换） */}
+                <span className="contact-detail__hint contact-detail__hint--row">
+                  <button
+                    type="button"
+                    className="pack-row__btn"
+                    onClick={() => personaFileRef.current?.click()}
+                  >
+                    导入 .md / .txt
+                  </button>
+                  人设文件整段替换上面的内容（替换前会先确认）
+                </span>
+                <input
+                  ref={personaFileRef}
+                  type="file"
+                  accept=".md,.txt,text/markdown,text/plain"
+                  style={{ display: 'none' }}
+                  aria-label="选择人设文件"
+                  onChange={(event) => {
+                    void handleImportPersonaFile(event)
+                  }}
+                />
               </label>
             </div>
 
@@ -713,6 +790,25 @@ export function ContactDetail(): React.JSX.Element | null {
           <p className="contact-detail__hint">
             只影响当前角色。拼 prompt 顺序：人设 → 已启用补丁（按 order）→ 基础规则，基础规则永远最后。
           </p>
+
+          {/* 2026-12-12：从人设导出人格补丁包（.xuyu-plugin，prompt 类型） */}
+          <div className="pack-export-row">
+            <button
+              type="button"
+              className="pack-row__btn"
+              disabled={packBusy === 'persona-export'}
+              title="把当前「人设描述」打包成 .xuyu-plugin 人格补丁，可分享或在插件中心安装"
+              onClick={() => void handleExportPersonaPack()}
+            >
+              {packBusy === 'persona-export' ? '导出中…' : '从人设导出补丁包'}
+            </button>
+            <span className="contact-detail__hint">
+              打包为 .xuyu-plugin（prompt 类型），勾选后才会叠加进 prompt
+            </span>
+          </div>
+          {personaNotice && (
+            <div className="contact-detail__hint" role="status">{personaNotice}</div>
+          )}
 
           {installedPacks.length === 0 && (
             <p className="contact-detail__hint">还没有提示词包，可以新建本地规则，或去插件中心安装。</p>

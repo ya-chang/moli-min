@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file.
 
 > 2026-12-12 构建四（版本号不变，验收包）：UI/体验批量升级 8 项——卸载确认框修复（window.confirm 恒真 bug）、我的角色/朋友圈右上角窗口按钮、侧边栏头像放大、液态玻璃搜索按钮与形变菜单加号、插件安装引信爆燃进度条、默认主题灰白+浅蓝（保留可切换）、朋友圈封面背景自定义。验证：238 vitest（40 文件）、cargo 160 用例（串行）、typecheck 干净。按「验收后再发版」仅出本地包，未发 Release/发布页。
 
+> 2026-12-12 构建五（版本号不变，验收包）：人设文件（.md/.txt）导入 + 从人设导出人格补丁包（.xuyu-plugin）；独立图形「上下文自动测试器」（tools/context-tester，一行一题自动灌题）；上下文/记忆机制答疑写入测试报告。验证：242 vitest（41 文件）、cargo 160 用例（串行）、typecheck 干净。
+
 ### Added
 
 - **TTS 语音线（混合式）**：点按朗读单条消息 + 新消息自动朗读开关 + 每角色音色/语速配置；默认 Windows 系统语音（SAPI）开箱即用，可选云端 TTS（OpenAI 兼容 `/audio/speech`，服务商外置自填 Key，只存本机）。
@@ -59,6 +61,12 @@ All notable changes to this project are documented in this file.
 
 - **默认主题改灰白 + 浅蓝**：`:root` 背景/文字/边框/滚动条/焦点整组换浅色系（导航 #DCE2EF、激活项絮蓝白图标、焦点边框 #A9B6F2）；dark / pink 可切换主题与插件主题机制不动。
 - **侧边栏头像放大**（36→44px）；搜索面板输入框改液态玻璃胶囊。
+
+### Added（2026-12-12 第五轮 人设文件 + 测试工具）
+
+- **人设文件导入**：角色详情「人设描述」支持导入 .md/.txt，整段替换（替换前应用内确认），Markdown 原样保留。
+- **从人设导出人格补丁包**：一键把人设描述打包成 `.xuyu-plugin`（prompt 类型，复用 create-local + export 通道），可分享/插件中心安装，补丁列表默认不勾选防叠加。
+- **上下文自动测试器**（`tools/context-tester/`，独立图形小工具）：一行一题（txt/md）自动逐题发送到絮语输入框、智能等待回答完成、导出 Markdown 测试报告；PowerShell 5.1 WinForms + UIA 实现，零依赖。
 
 ## [1.7.0] - 2026-12-11
 
