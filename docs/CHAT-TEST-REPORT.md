@@ -195,6 +195,7 @@
 | 5 | 红线 | `docs/PRESS-DRAFT.md` / 本报告 | 违禁字眼出现在「禁止使用该字眼」的元描述里，字面扫描仍会命中 | 改写元描述，不再出现该字样 | 全仓字面扫描零命中 |
 | 6 | 红线 | `components/plugins/PluginParamPanel.tsx` | 新调参面板关闭按钮误用字符图标 ×（红线：UI 图标只用图标包） | 换用 `CloseIcon`（Icons.tsx） | `icon-pack-audit.test.ts` 拦截并复绿 3/3 |
 | 7 | 发布链路 | 发布页 SHA256 公示 | 发布页公示的 SHA256（70569A…）与 GitHub Release 实际资产（AD4747…）不一致——上批次出包与发布页生成之间存在二次构建，页面取了旧归档哈希；updater 链路本身健康（latest.json 签名与 Release 资产 .sig 逐字节一致） | 以 Release 实际下载资产为基准重新生成并发布发布页，公示哈希与下载文件严格一致；本轮 build-release.ps1 重建后的归档 exe 哈希按红线不回写 latest.json/Release | 实际下载 Release 资产 `Get-FileHash` 对比页面公示值一致；.sig 与 latest.json 签名字段比对一致 |
+| 8 | 插件市场 | 柔光主题安装被拒 | 插件包 `plugin.json` 带 `tags` 字段，应用端按契约「未知键一律拒收」正确拒装；根因是 xuyu-plugins 两个校验脚本此前不检查 plugin.json 键白名单，坏包一路绿灯发到市场 | 移除 `tags` 重打包 1.0.1 上线；`build-registry.ps1` / `validate-plugin.ps1` 补 plugin.json 键白名单（与 `plugin/mod.rs` `read_manifest` 十键一致），manifest-spec 文档同步 | 反向用例：带 `tags` 的 plugin.json 被校验 CLI 拒绝；正向 validate 通过；线上 registry 已是 1.0.1 且安装恢复可用 |
 
 ### 验证方式
 

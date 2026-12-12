@@ -14,7 +14,7 @@ All notable changes to this project are documented in this file.
 - **便携绿色版**：`Xuyu-Portable-<版本>.zip` 解压即用，数据与安装版共用 `%APPDATA%\app.xuyu.desktop`，发布页提供下载与数据位置说明。
 - **插件契约扩展（只增不改）**：`theme.json` 新增 `layout`（侧栏宽度/间距/列表圆角/三档密度）、`components`（工具栏与发送行按钮的显隐/顺序/大小/颜色/圆角，固定槽位宇宙内增删改）、`params`（可调参数声明：默认值/范围/说明，上限 16 条）三段；白名单校验、逃逸写法拒收，theme.rs / build-registry.ps1 / validate-plugin.ps1 / pluginTheme.ts 四处同步，含 Rust 校验用例（接受/越界拒绝/逃逸拒绝/装卸全流程）。
 - **插件中心可视化调参**：主题卡片新增「调参」入口，滑杆/枚举/取色器按包内 `params` 声明渲染，改动即生效并持久化到 `settings.json` 的 `pluginParams`，支持「恢复默认」；卸载后残留参数无害，重装自动生效。
-- **官方美化插件包「柔光主题」（soft-glow-theme）**：絮蓝柔光配色 + 雾蓝渐变背景 + 九宫格气泡 + Sora 字体 + settle/soft/mist 动效 + 可调布局/按钮，内置 10 项可视化参数；含市场预览图、参数自定义说明与许可出处清单。
+- **官方美化插件包「柔光主题」（soft-glow-theme）**：絮蓝柔光配色 + 雾蓝渐变背景 + 九宫格气泡 + Sora 字体 + settle/soft/mist 动效 + 可调布局/按钮，内置 10 项可视化参数；含市场预览图、参数自定义说明与许可出处清单。（1.0.1：修复 `plugin.json` 误带 `tags` 字段被应用端拒装；xuyu-plugins 校验脚本补 plugin.json 键白名单，与应用端安装校验一致）
 
 ### Changed
 
