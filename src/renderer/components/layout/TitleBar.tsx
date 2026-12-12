@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from 'react'
 import { MinimizeIcon, MaximizeIcon, CloseIcon, MoreIcon } from '../icons/Icons'
 import { confirmAction } from '../../stores/confirmStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import './TitleBar.css'
 
 interface TitleBarProps {
@@ -164,8 +165,10 @@ export function TitleBar({
         >
           {avatar && avatar.startsWith('data:image') ? (
             <img src={avatar} alt="" />
+          ) : isPlaceholderAvatar(avatar) ? (
+            <AvatarFallback kind="bot" size={22} />
           ) : (
-            <span className="titlebar__avatar-emoji">{avatar || '💬'}</span>
+            <span className="titlebar__avatar-emoji">{avatar}</span>
           )}
         </div>
         <span className="titlebar__name">{name}</span>

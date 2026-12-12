@@ -14,6 +14,17 @@ All notable changes to this project are documented in this file.
 
 > 2026-12-12 构建五（版本号不变，验收包）：人设文件（.md/.txt）导入 + 从人设导出人格补丁包（.xuyu-plugin）；独立图形「上下文自动测试器」（tools/context-tester，一行一题自动灌题）；上下文/记忆机制答疑写入测试报告。验证：242 vitest（41 文件）、cargo 160 用例（串行）、typecheck 干净。
 
+> 2026-12-12 构建六（版本号不变，验收包）：用户实测截图反馈 8 项——形变菜单加号修复并按 p14 原实现 1:1 重写（spring 弹簧 + 三段 lerpR + rAF + goo 滤镜）；搜索按钮液态玻璃回退（p16 无明确许可，按用户拍板回退省代码）；默认头像图标包化（占位 emoji 换 lucide 图标、居中、点按无阴影、侧栏头像 44→48px）；上下文压缩（胶囊旁「压缩上下文」按钮 + 达所选窗口上限自动压缩，摘要持久化并随请求携带）；消息通知提示音（设置可关）；长会话渲染窗口内存优化（最近 200 条 + 加载更早）。验证：272 vitest（46 文件）、cargo 串行全绿、typecheck 干净。
+
+### 构建六（2026-12-12）变更明细
+
+- **形变菜单 1:1 复刻**：`MorphMenu` 按 interface-specimens p14「最简形变菜单」原算法重写（spring(t,k=190,c=15)、A→M→B 三段 lerpR、rAF 直写、goo 滤镜、内容 blur 渐入），加号图标移出滤镜层修复"加号消失/动效延迟变形"；出处画心人（simot0etf），许可允许学习/修改/商用、注明出处。
+- **搜索按钮玻璃动效回退**：p16 无明确开源许可、1:1 复刻与许可红线冲突，按用户拍板回退为标准按钮/输入框。
+- **默认头像图标包化**：新增 `DefaultUserIcon/DefaultBotIcon/DefaultGroupIcon`（gen-icons.js 从图标包生成）；占位 emoji（👤🤖💬🌸/空）显示图标包默认头像，自选 emoji/图片不变；统一 flex 居中、点按去阴影。
+- **上下文压缩**：`lib/contextCompress.ts` 提取式摘要（保留最近 20 条，摘要 ≤8000 字符），kv `ctx-compressed-<角色id>` 持久化；胶囊口径=压缩后有效占用（未压缩=全量旧口径）；手动按钮 + 达窗口上限自动压缩；`buildHistory` 前置「较早对话的压缩摘要」条目。
+- **消息通知提示音**：`assets/notify.mp3`（用户提供）回复到达播放；设置「消息提示音」开关持久化 `settings.json`。
+- **运行内存优化**：长会话一次渲染最近 200 条 + 「加载更早」分段加载；搜索跳旧消息自动扩窗；图片 lazy/async 解码。
+
 ### Added
 
 - **TTS 语音线（混合式）**：点按朗读单条消息 + 新消息自动朗读开关 + 每角色音色/语速配置；默认 Windows 系统语音（SAPI）开箱即用，可选云端 TTS（OpenAI 兼容 `/audio/speech`，服务商外置自填 Key，只存本机）。

@@ -15,6 +15,7 @@ import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
 import { CloseIcon, ImageIcon, PlusIcon, CameraIcon } from '../icons/Icons'
 import { WindowControls } from '../layout/WindowControls'
 import { MorphMenu, type MorphMenuItem } from '../ui/MorphMenu'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import './MomentsPage.css'
 
 const MAX_IMAGES = 9
@@ -25,7 +26,15 @@ function MomentAvatar({ avatar, name }: { avatar: string; name: string }): React
   if (avatar.startsWith('data:')) {
     return <img className="moments-avatar moments-avatar--img" src={avatar} alt={name} />
   }
-  return <div className="moments-avatar moments-avatar--emoji">{avatar || '👤'}</div>
+  // 占位 emoji（👤/🤖/💬/🌸 或空）换图标包默认头像；自选 emoji 照常显示
+  if (isPlaceholderAvatar(avatar)) {
+    return (
+      <div className="moments-avatar moments-avatar--icon">
+        <AvatarFallback kind="user" size={26} />
+      </div>
+    )
+  }
+  return <div className="moments-avatar moments-avatar--emoji">{avatar}</div>
 }
 
 function MomentImages({ images }: { images: string[] }): React.JSX.Element | null {

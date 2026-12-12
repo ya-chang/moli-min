@@ -13,6 +13,7 @@ import { useChatListStore } from '../../stores/chatListStore'
 import { kvGet, kvSetSync } from '../../ipc/storage'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import { WindowControls } from '../layout/WindowControls'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import {
   ModelConfigFields,
   resolvedBaseUrlOf,
@@ -307,8 +308,10 @@ export function CharacterSelector(): React.JSX.Element {
               <div className="char-selector__avatar">
                 {isImage ? (
                   <img src={avatarSrc} alt="" />
+                ) : isPlaceholderAvatar(avatarSrc) ? (
+                  <AvatarFallback kind="bot" size={26} />
                 ) : (
-                  <span>{avatarSrc || '🌸'}</span>
+                  <span>{avatarSrc}</span>
                 )}
               </div>
               <div className="char-selector__info">
@@ -516,7 +519,13 @@ function CreateCharacterDialog({ onClose, onCreated }: {
           <label>头像（emoji 或图片）</label>
           <div className="char-selector__avatar-row">
             <div className="char-selector__avatar-preview">
-              {avatar.startsWith('data:image') ? <img src={avatar} alt="" /> : <span>{avatar}</span>}
+              {avatar.startsWith('data:image') ? (
+                <img src={avatar} alt="" />
+              ) : isPlaceholderAvatar(avatar) ? (
+                <AvatarFallback kind="bot" size={30} />
+              ) : (
+                <span>{avatar}</span>
+              )}
             </div>
             <input
               type="text"

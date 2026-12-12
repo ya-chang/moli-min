@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react'
 import { kvGetSync, kvGet } from '../../ipc/storage'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import './ChatItem.css'
 
 interface ChatItemProps {
@@ -43,6 +44,7 @@ export function ChatItem({
 
   const isImage = (customAvatar && customAvatar.startsWith('data:image')) || avatar.startsWith('data:image')
   const displayAvatar = isImage ? (customAvatar || avatar) : avatar
+  // 占位 emoji 头像换图标包默认图标（Windows 下 emoji 渲染成单色黑块）
 
   return (
     <div
@@ -62,6 +64,8 @@ export function ChatItem({
         <div className="chat-item__avatar-img">
           {isImage ? (
             <img src={displayAvatar} alt="avatar" />
+          ) : isPlaceholderAvatar(displayAvatar) ? (
+            <AvatarFallback kind="bot" size={26} />
           ) : (
             <span className="chat-item__avatar-emoji">{displayAvatar}</span>
           )}

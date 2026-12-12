@@ -288,3 +288,43 @@ export const CloseIcon = ({ size = 12, className, strokeWidth }: IconProps): JSX
     <path d="m6 6 12 12" />
   </svg>
 )
+
+/** 默认头像：用户（替代单色 emoji 占位） — lucide: circle-user-round */
+export const DefaultUserIcon = ({ size = 44, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth ?? 1.75)}>
+    <path d="M17.925 20.056a6 6 0 0 0-11.851.001" />
+    <circle cx="12" cy="11" r="4" />
+    <circle cx="12" cy="12" r="10" />
+  </svg>
+)
+
+/** 默认头像：AI 角色 — lucide: bot */
+export const DefaultBotIcon = ({ size = 44, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth ?? 1.75)}>
+    <path d="M12 8V4H8" />
+    <rect width="16" height="12" x="4" y="8" rx="2" />
+    <path d="M2 14h2" />
+    <path d="M20 14h2" />
+    <path d="M15 13v2" />
+    <path d="M9 13v2" />
+  </svg>
+)
+
+/** 默认头像：群组 — lucide: users-round */
+export const DefaultGroupIcon = ({ size = 44, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth ?? 1.75)}>
+    <path d="M18 21a8 8 0 0 0-16 0" />
+    <circle cx="10" cy="8" r="5" />
+    <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />
+  </svg>
+)
+
+/** 压缩上下文 — lucide: minimize-2 */
+export const CompressIcon = ({ size = 15, className, strokeWidth }: IconProps): JSX.Element => (
+  <svg {...svgProps(size, className, strokeWidth)}>
+    <path d="m14 10 7-7" />
+    <path d="M20 10h-6V4" />
+    <path d="m3 21 7-7" />
+    <path d="M4 14h6v6" />
+  </svg>
+)

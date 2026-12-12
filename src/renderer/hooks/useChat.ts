@@ -11,6 +11,8 @@ import { assemblePersona } from '../lib/promptAssembly'
 import { estimateMessagesTokens, estimateTokens, type TokenUsage } from '../lib/tokenUsage'
 import { extractMoneyActions } from '../lib/money'
 import { maybeAutoRead } from '../lib/tts'
+import { playNotifySound } from '../lib/notify'
+import { loadCompressed, summaryAsHistoryEntry } from '../lib/contextCompress'
 import { resolveEmojiMarkers } from '../lib/inlineEmoji'
 import { useLedgerStore } from '../stores/ledgerStore'
 import type { Message } from '../stores/chatStore'
@@ -138,18 +140,23 @@ export function invalidateCharacterConfigCache(): void {
  * 拼装发给模型的历史。
  * - 丢掉报错气泡：错误文案不是 AI 说过的话，带上去会污染上下文；
  * - 丢掉碰一碰 / 表情 / 红包：这些是本地事件，正文只是占位符；
- * - 系统事件统一按 user 处理（引擎侧也会再兜一次）。
+ * - 系统事件统一按 user 处理（引擎侧也会再兜一次）；
+ * - 有上下文压缩摘要时，摘要条目排在最前（2026-12-12）。
  */
-function buildHistory(list: Message[]): Array<{ role: 'user' | 'assistant'; content: string }> {
-  return list
+function buildHistory(
+  list: Message[],
+  summaryEntry?: { role: 'user'; content: string } | null
+): Array<{ role: 'user' | 'assistant'; content: string }> {
+  const recent = list
     .slice(-20)
     .filter((message) => message.status !== 'error')
     .filter((message) => !message.type || message.type === 'text')
     .filter((message) => (message.content || '').trim().length > 0)
     .map((message) => ({
-      role: message.role === 'assistant' ? 'assistant' : 'user',
+      role: message.role === 'assistant' ? ('assistant' as const) : ('user' as const),
       content: message.role === 'assistant' ? deduplicateText(message.content) : message.content
     }))
+  return summaryEntry ? [summaryEntry, ...recent] : recent
 }
 
 export const useChat = (): {
@@ -268,6 +275,8 @@ export const useChat = (): {
         useChatListStore.getState().updateLastMessage(ownerId, content.length > 20 ? content.slice(0, 20) + '...' : content)
         // 2.0 TTS：收尾路径之一（replace 一次性给全文）
         void maybeAutoRead(id, { role: 'assistant', type: 'text', content, status: 'sent' }, ownerId)
+        // 消息提示音：完整回复到达（设置里可关）
+        playNotifySound()
         return
       }
 
@@ -295,6 +304,8 @@ export const useChat = (): {
         useChatListStore.getState().updateLastMessage(ownerId, newContent.length > 20 ? newContent.slice(0, 20) + '...' : newContent)
         // 2.0 TTS：收尾路径之二（流式最后一个碎片）
         void maybeAutoRead(id, { role: 'assistant', type: 'text', content: newContent, status: 'sent' }, ownerId)
+        // 消息提示音：完整回复到达（设置里可关）
+        playNotifySound()
       }
     }
 
@@ -402,7 +413,8 @@ export const useChat = (): {
     // 先取 history，再 addMessage，避免 history 包含当前用户消息
     const history = buildHistory(
       useChatStore.getState().messagesByCharacter[charId]
-        || useChatStore.getState().messages
+        || useChatStore.getState().messages,
+      summaryAsHistoryEntry(loadCompressed(charId))
     )
 
     // 服务商不回传 usage 时，用（人设 + 历史 + 本条）估算输入 token

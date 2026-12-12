@@ -7,6 +7,7 @@ import { useContactStore } from '../../stores/contactStore'
 import { kvGetSync, kvGet } from '../../ipc/storage'
 import { SearchIcon, MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import { useUIStore } from '../../stores/uiStore'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import './ContactList.css'
 
 export function ContactList(): React.JSX.Element {
@@ -112,6 +113,8 @@ function ContactListItem({ session, selected, onClick }: {
       <div className="contact-list__item-avatar">
         {isImage ? (
           <img src={displayAvatar} alt="avatar" className="contact-list__item-avatar-img" />
+        ) : isPlaceholderAvatar(displayAvatar) ? (
+          <AvatarFallback kind="bot" size={26} />
         ) : (
           <span className="contact-list__item-emoji">{displayAvatar}</span>
         )}

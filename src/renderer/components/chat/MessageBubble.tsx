@@ -15,6 +15,7 @@ import { speak, stopSpeak } from '../../lib/tts'
 import type { QuoteMeta, PatMeta, RedPacketMeta } from '@shared/types'
 import { WarningIcon, ChevronDownIcon, ChevronRightIcon, SpeakerIcon, StopIcon } from '../icons/Icons'
 import { formatTokens, usageFromMetadata } from '../../lib/tokenUsage'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import './MessageBubble.css'
 
 interface MessageBubbleProps {
@@ -67,6 +68,8 @@ function StickerView({ metadata }: { metadata: Record<string, unknown> }): React
       src={dataUrl}
       alt={(metadata.emojiName as string) || '表情'}
       style={{ width: px, height: px }}
+      loading="lazy"
+      decoding="async"
     />
   )
 }
@@ -112,6 +115,7 @@ export function MessageBubble({
 
   const isUser = role === 'user'
   const displayAvatar = isUser ? userAvatar : (avatar || '🤖')
+  // 占位 emoji（👤/🤖/💬/🌸 或空）在 Windows 下是单色黑块，换图标包默认头像
 
   // 检查是否有语音数据
   const voiceAudio = metadata?.voiceAudio as string | undefined
@@ -201,7 +205,9 @@ export function MessageBubble({
         title={isUser ? '点击上传头像' : onAvatarClick ? '查看角色详情（双击碰一碰）' : '双击碰一碰'}
       >
         {displayAvatar.startsWith('data:image') ? (
-          <img src={displayAvatar} alt="avatar" />
+          <img src={displayAvatar} alt="avatar" loading="lazy" decoding="async" />
+        ) : isPlaceholderAvatar(displayAvatar) ? (
+          <AvatarFallback kind={isUser ? 'user' : 'bot'} size={26} />
         ) : (
           <span className="message-avatar__emoji">{displayAvatar}</span>
         )}

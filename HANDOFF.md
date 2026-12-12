@@ -34,6 +34,15 @@
   - ③`tools/context-tester/` 独立图形测试器（PowerShell 5.1 WinForms+UIA，Run.bat 启动）：一行一题（txt/md，自动剥行首编号）逐题剪贴板粘贴+Enter 发送，智能等待（UIA 盯「发送」按钮可用态）/固定等待两模式，导出 Markdown 报告；样例 10 题；PS 5.1 坑：脚本已转 UTF-8 BOM（无 BOM 中文会乱码报语法错）。
   - 门禁：tsc exit 0、**vitest 242/242（41 文件）/ cargo 串行 160**（只增不减：+4 vitest）；同构建四「验收后再发版」，仅出本地包不发 Release。
 
+- **2026-12-12 构建六（版本号不变，用户实测截图反馈 8 项 + 上下文压缩，验收包）**：
+  - ①形变菜单 1:1 重写：`MorphMenu` 按 interface-specimens p14「最简形变菜单」原算法逐字移植（spring(t,k=190,c=15) + 形状 A→M→B 三段 lerpR + rAF 直写 DOM + goo 滤镜 + 内容 blur 渐入），修复加号消失（按钮图标移出 goo 滤镜层——滤镜会糊内容产生伪影）与"动效延迟变形"（CSS 关键帧近似换 rAF 弹簧管线）；出处画心人（simot0etf），许可允许学习/修改/商用、注明出处（文件头注释）。
+  - ②搜索按钮液态玻璃**回退**：p16 无明确开源许可，1:1 复刻与红线冲突，按用户拍板"做不到就回退，少占点代码"还原标准按钮/输入框。
+  - ③默认头像图标包化：`DefaultUser/DefaultBot/DefaultGroup` 三图标（gen-icons.js 生成，35 导出）；占位 emoji（👤🤖💬🌸/空）显示图标包默认头像（`ui/AvatarIcon.tsx`），自选 emoji/图片照常；7 处渲染点统一 flex 居中、点按去阴影；侧栏头像 44→48px。
+  - ④上下文压缩：`lib/contextCompress.ts`（提取式摘要、保留最近 20 条、摘要 ≤8000 字符、kv `ctx-compressed-<角色id>` 持久化）；胶囊口径=压缩后有效占用（未压缩=全量旧口径）；胶囊旁「压缩上下文」按钮 + **达所选窗口上限自动压缩**；`buildHistory` 前置摘要条目随请求携带；不动记忆契约、不加 Rust 命令。
+  - ⑤消息提示音：`assets/notify.mp3`（用户提供）回复到达播放；设置「消息提示音」开关持久化 settings.json（`soundEnabled`）。
+  - ⑥运行内存优化：长会话一次渲染最近 200 条 + 「加载更早」分段加载（搜索跳旧消息自动扩窗）；图片 lazy/async 解码。
+  - 门禁：tsc exit 0、**vitest 272/272（46 文件）/ cargo 串行全绿**（只增不减：+30 vitest）；构建五出包实测已完成（21:31 归档 Moli安装包，latest.json 已还原）；同前「验收后再发版」，仅出本地包不发 Release、不动发布页。
+
 - **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
   - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
   - ②`build-release-page.ps1` 模板 SEO 升级（title 35 字 / description 121 字 / keywords / canonical / OG+Twitter / JSON-LD SoftwareApplication 含 SHA256 / h1 唯一 + section/article / 全图 alt / 首屏图 eager）；`sitemap.xml` + `robots.txt` + `og.jpg`（1280×640）生成并发布 LXI，线上 meta/结构化数据已验证生效；market.html 同步补 meta/OG/JSON-LD。

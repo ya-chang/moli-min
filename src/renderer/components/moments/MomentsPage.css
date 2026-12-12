@@ -319,6 +319,12 @@
   background: var(--bg-hover);
 }
 
+/* 图标包默认头像（替代 Windows 单色 emoji 占位） */
+.moments-avatar--icon {
+  background: var(--bg-hover);
+  color: var(--primary-color);
+}
+
 .moments-card__body {
   flex: 1;
   min-width: 0;

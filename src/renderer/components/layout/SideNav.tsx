@@ -7,6 +7,7 @@ import { useUserStore } from '../../stores/userStore'
 import { SettingsPanel } from '../settings/SettingsPanel'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import { ChatIcon, ContactsIcon, CameraIcon, SettingsIcon, SparklesIcon, PuzzleIcon } from '../icons/Icons'
+import { AvatarFallback, isPlaceholderAvatar } from '../ui/AvatarIcon'
 import './SideNav.css'
 
 interface NavItem {
@@ -86,6 +87,8 @@ export function SideNav({ unreadCount = 0 }: SideNavProps): React.JSX.Element {
           <div className="side-nav__avatar-img">
             {isImage ? (
               <img src={userAvatar} alt="头像" />
+            ) : isPlaceholderAvatar(userAvatar) ? (
+              <AvatarFallback kind="user" size={30} />
             ) : (
               <span className="side-nav__avatar-emoji">{userAvatar}</span>
             )}
@@ -99,6 +102,8 @@ export function SideNav({ unreadCount = 0 }: SideNavProps): React.JSX.Element {
             <div className="side-nav__profile-avatar" onClick={() => fileInputRef.current?.click()}>
               {isImage ? (
                 <img src={userAvatar} alt="头像" />
+              ) : isPlaceholderAvatar(userAvatar) ? (
+                <AvatarFallback kind="user" size={34} />
               ) : (
                 <span className="side-nav__profile-avatar-emoji">{userAvatar}</span>
               )}

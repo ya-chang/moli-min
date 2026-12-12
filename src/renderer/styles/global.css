@@ -297,3 +297,41 @@ select:focus-visible,
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ===== 头像占位统一处理（2026-12-12 反馈：图标不居中 / 点击有阴影） =====
+   1) 默认头像（图标包 SVG）占满容器并绝对居中；
+   2) 各处 emoji 头像容器改 flex 居中——原先靠行高排版，Windows 单色字形不居中；
+   3) 点按/聚焦头像不再出现阴影与描边。 */
+.avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+  color: var(--primary-color, #5b6ce8);
+}
+
+.side-nav__avatar-img,
+.side-nav__profile-avatar,
+.message-avatar,
+.chat-item__avatar-img,
+.contact-list__item-avatar,
+.contact-detail__avatar,
+.titlebar__avatar,
+.moments-avatar,
+.char-selector__avatar,
+.char-selector__avatar-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[class*="avatar"]:focus,
+[class*="avatar"]:active,
+.side-nav__item:focus,
+.side-nav__item:active {
+  outline: none;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}

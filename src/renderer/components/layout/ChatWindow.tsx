@@ -24,6 +24,10 @@ interface QuoteTarget {
   content: string
 }
 
+/** 长会话一次渲染的最大条数（运行内存优化，2026-12-12）：更早的按需加载 */
+const RENDER_WINDOW = 200
+const LOAD_MORE_STEP = 200
+
 export function ChatWindow(): React.JSX.Element {
   const messages = useChatStore((s) => s.messages)
   const isLoading = useChatStore((s) => s.isLoading)
@@ -41,6 +45,25 @@ export function ChatWindow(): React.JSX.Element {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   // 操作失败的一次性提示（删除角色失败原先只进 console，界面上完全没反应）
   const [actionError, setActionError] = useState('')
+  // 运行内存优化（2026-12-12）：长会话只渲染最近 RENDER_WINDOW 条，
+  // 「加载更早」按需补 200 条——DOM 节点与图片解码占用随会话长度不再无限增长
+  const [visibleCount, setVisibleCount] = useState(RENDER_WINDOW)
+
+  // 切角色重置渲染窗口
+  useEffect(() => {
+    setVisibleCount(RENDER_WINDOW)
+  }, [currentSession?.id])
+
+  // 搜索跳转到较早的消息时，自动把渲染窗口扩到包含它
+  useEffect(() => {
+    if (!highlightMessageId) return
+    const index = messages.findIndex((m) => m.id === highlightMessageId)
+    if (index < 0) return
+    const fromEnd = messages.length - index
+    if (fromEnd > visibleCount) {
+      setVisibleCount(fromEnd + 20)
+    }
+  }, [highlightMessageId, messages, visibleCount])
   // 定时器统一登记，切角色 / 卸载时清掉，避免对已卸载组件 setState
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollFrameRef = useRef<number | null>(null)
@@ -419,7 +442,16 @@ export function ChatWindow(): React.JSX.Element {
           </div>
         ) : (
           <>
-            {messages.map((msg) => (
+            {messages.length > visibleCount && (
+              <button
+                type="button"
+                className="chat-window__load-earlier"
+                onClick={() => setVisibleCount((count) => Math.min(messages.length, count + LOAD_MORE_STEP))}
+              >
+                加载更早的 {Math.min(messages.length - visibleCount, LOAD_MORE_STEP)} 条消息
+              </button>
+            )}
+            {messages.slice(-visibleCount).map((msg) => (
               <MessageBubble
                 key={msg.id}
                 id={msg.id}

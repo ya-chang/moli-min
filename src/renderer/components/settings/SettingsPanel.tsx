@@ -22,6 +22,7 @@ interface LoadedSettings {
   fontSize?: number
   providerListUrl?: string
   showThinking?: boolean
+  soundEnabled?: boolean
   tts?: TtsSettings
 }
 
@@ -64,6 +65,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const chatBgStore = useChatBgStore()
   const showThinking = useUIStore((s) => s.showThinking)
   const setShowThinking = useUIStore((s) => s.setShowThinking)
+  const soundEnabled = useUIStore((s) => s.soundEnabled)
+  const setSoundEnabled = useUIStore((s) => s.setSoundEnabled)
   const bgInputRef = useRef<HTMLInputElement>(null)
   const bubbleInputRef = useRef<HTMLInputElement>(null)
   // 字号滑块拖动一次会触发几十次 onChange，每一次都是一次整文件读-改-写 settings.json。
@@ -97,6 +100,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       document.documentElement.style.setProperty('--font-size-base', `${nextFontSize}px`)
       if (typeof settings.showThinking === 'boolean') {
         useUIStore.getState().setShowThinking(settings.showThinking)
+      }
+      if (typeof settings.soundEnabled === 'boolean') {
+        useUIStore.getState().setSoundEnabled(settings.soundEnabled)
       }
       if (typeof settings.providerListUrl === 'string') setProviderUrl(settings.providerListUrl)
       setTts(normalizeTtsSettings(settings.tts))
@@ -173,6 +179,11 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const handleShowThinkingChange = (next: boolean): void => {
     setShowThinking(next)
     saveSettings({ showThinking: next })
+  }
+
+  const handleSoundEnabledChange = (next: boolean): void => {
+    setSoundEnabled(next)
+    saveSettings({ soundEnabled: next })
   }
 
   const updateTts = (patch: Partial<TtsSettings>): void => {
@@ -355,6 +366,19 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
                 checked={showThinking}
                 onChange={(event) => handleShowThinkingChange(event.target.checked)}
                 aria-label="显示思考过程"
+              />
+            </label>
+            <label className="settings-switch-row">
+              <span className="settings-switch-text">
+                <span className="settings-switch-label">消息提示音</span>
+                <span className="settings-hint">对方的完整回复到达时播放一声提示音；关闭后不再播放</span>
+              </span>
+              <input
+                type="checkbox"
+                className="settings-switch"
+                checked={soundEnabled}
+                onChange={(event) => handleSoundEnabledChange(event.target.checked)}
+                aria-label="消息提示音"
               />
             </label>
           </div>
