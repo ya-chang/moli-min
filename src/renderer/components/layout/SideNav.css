@@ -21,9 +21,10 @@
 }
 
 .side-nav__avatar-img {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
+  /* 2026-12-12：头像放大（36→44），54px 导航栏内留 5px 边距不挤 */
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
   -webkit-app-region: no-drag;
@@ -73,18 +74,21 @@
   color: #FFFFFF;
 }
 
-/* 图标 */
+/* 图标（2026-12-12：浅蓝灰导航栏下的图标配色） */
 .side-nav__icon {
   display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
   user-select: none;
-  color: #B8B8B8;
+  color: #7C879E;
   transition: color 0.15s ease;
 }
 
-.side-nav__item:hover .side-nav__icon,
+.side-nav__item:hover .side-nav__icon {
+  color: var(--primary-color);
+}
+
 .side-nav__item--active .side-nav__icon {
   color: #FFFFFF;
 }

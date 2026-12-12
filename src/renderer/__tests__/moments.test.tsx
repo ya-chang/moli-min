@@ -7,6 +7,7 @@ import { canPublishMoment, formatMomentTime } from '../lib/momentTime'
 import { useMomentsStore } from '../stores/momentsStore'
 import { useUserStore } from '../stores/userStore'
 import { MomentsPage } from '../components/moments/MomentsPage'
+import { ConfirmHost } from '../components/ui/ConfirmHost'
 
 describe('朋友圈时间显示', () => {
   const now = new Date(2026, 11, 11, 12, 0, 0).getTime()
@@ -68,9 +69,11 @@ describe('朋友圈页面', () => {
     render(<MomentsPage />)
     await waitFor(() => expect(screen.getByText('还没有动态，发第一条吧')).toBeTruthy())
 
-    // 2026-12-12 UI 改版：发布器默认收起，右上角「+」展开（回归点）
+    // 2026-12-12 UI 改版：发布器默认收起，右上角「+」是形变菜单（回归点）
     expect(screen.queryByPlaceholderText('分享新鲜事…')).toBeNull()
     fireEvent.click(screen.getByLabelText('发布动态'))
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /发动态/ })).toBeTruthy())
+    fireEvent.click(screen.getByRole('menuitem', { name: /发动态/ }))
 
     fireEvent.change(screen.getByPlaceholderText('分享新鲜事…'), {
       target: { value: '今天天气不错' }
@@ -115,12 +118,69 @@ describe('朋友圈页面', () => {
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('user:saveProfile', { signature: '柳絮飞时' }))
   })
 
-  it('右上角加号开合发布器', async () => {
+  it('右上角加号是形变菜单：发动态开发布器、可关闭（原加号行为回归）', async () => {
     render(<MomentsPage />)
     fireEvent.click(screen.getByLabelText('发布动态'))
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /发动态/ })).toBeTruthy())
+    fireEvent.click(screen.getByRole('menuitem', { name: /发动态/ }))
     expect(screen.getByPlaceholderText('分享新鲜事…')).toBeTruthy()
     fireEvent.click(screen.getByLabelText('关闭发布器'))
     expect(screen.queryByPlaceholderText('分享新鲜事…')).toBeNull()
+  })
+
+  it('形变菜单含更换封面背景；有自定义背景时多一项恢复默认封面且可清除', async () => {
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'moments:list') return []
+      if (channel === 'kv:get' && args[0] === 'moments-cover-image') return 'data:image/jpeg;base64,COVER'
+      return null
+    })
+    render(<MomentsPage />)
+    await waitFor(() => expect(document.querySelector('.moments-cover--custom')).toBeTruthy())
+
+    fireEvent.click(screen.getByLabelText('发布动态'))
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /更换封面背景/ })).toBeTruthy())
+    expect(screen.getByRole('menuitem', { name: /恢复默认封面/ })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: /恢复默认封面/ }))
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('kv:set', 'moments-cover-image', null))
+    expect(document.querySelector('.moments-cover--custom')).toBeNull()
+  })
+
+  it('无自定义背景时不出现恢复默认封面项', async () => {
+    render(<MomentsPage />)
+    fireEvent.click(screen.getByLabelText('发布动态'))
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /更换封面背景/ })).toBeTruthy())
+    expect(screen.queryByRole('menuitem', { name: /恢复默认封面/ })).toBeNull()
+  })
+
+  it('删除动态：确认框点取消不删、点确定才删（window.confirm 恒真 bug 回归）', async () => {
+    const existing: Moment = {
+      id: 'm4', authorName: '我', authorAvatar: '👤', content: '待删动态',
+      images: [], createdAt: Math.floor(Date.now() / 1000)
+    }
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'moments:list') return [existing]
+      if (channel === 'moments:delete') return []
+      return null
+    })
+    render(
+      <>
+        <MomentsPage />
+        <ConfirmHost />
+      </>
+    )
+    await waitFor(() => expect(screen.getByText('待删动态')).toBeTruthy())
+
+    fireEvent.click(screen.getByText('删除'))
+    await waitFor(() => expect(screen.getByText('删除这条动态？')).toBeTruthy())
+    fireEvent.click(screen.getByText('取消'))
+    await waitFor(() => expect(screen.queryByText('删除这条动态？')).toBeNull())
+    expect(invoke).not.toHaveBeenCalledWith('moments:delete', { id: 'm4' })
+
+    fireEvent.click(screen.getByText('删除'))
+    await waitFor(() => expect(screen.getByText('删除这条动态？')).toBeTruthy())
+    fireEvent.click(screen.getByText('确定'))
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('moments:delete', { id: 'm4' }))
   })
 
   it('时间线渲染已发动态（emoji 头像 + 相对时间）', async () => {

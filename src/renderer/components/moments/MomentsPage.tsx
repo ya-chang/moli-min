@@ -1,18 +1,25 @@
 // src/renderer/components/moments/MomentsPage.tsx
 // 朋友圈（1.6.0 一期）：微信式时间线。
 // 只有「用户手动发布」——以「我」或任一角色的身份模拟发动态；AI 不自主发，点赞/评论留后续。
+// 2026-12-12：右上角窗口按钮（Windows 惯例）；加号换液态玻璃形变菜单（发动态/更换封面/恢复默认封面）；
+// 封面背景支持自定义图片（kv 键 moments-cover-image，纯本地）。
 
 import { useEffect, useRef, useState } from 'react'
 import type { Character, Moment } from '@shared/types'
 import { useMomentsStore } from '../../stores/momentsStore'
 import { useUserStore } from '../../stores/userStore'
+import { confirmAction } from '../../stores/confirmStore'
 import { canPublishMoment, formatMomentTime, type MomentAuthorOption } from '../../lib/momentTime'
 import { fileToCompressedDataUrl } from '../../lib/image'
-import { CloseIcon, ImageIcon, PlusIcon } from '../icons/Icons'
+import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
+import { CloseIcon, ImageIcon, PlusIcon, CameraIcon } from '../icons/Icons'
+import { WindowControls } from '../layout/WindowControls'
+import { MorphMenu, type MorphMenuItem } from '../ui/MorphMenu'
 import './MomentsPage.css'
 
 const MAX_IMAGES = 9
 const MAX_GIF_BYTES = 2 * 1024 * 1024
+const COVER_KV_KEY = 'moments-cover-image'
 
 function MomentAvatar({ avatar, name }: { avatar: string; name: string }): React.JSX.Element {
   if (avatar.startsWith('data:')) {
@@ -49,7 +56,9 @@ export function MomentsPage(): React.JSX.Element {
   const [images, setImages] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   const [composerOpen, setComposerOpen] = useState(false)
+  const [coverImage, setCoverImage] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const coverInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void load()
@@ -61,6 +70,10 @@ export function MomentsPage(): React.JSX.Element {
       .catch((error) => {
         console.warn('[moments] character list failed:', error)
       })
+    // 自定义封面背景（本地 kv，不上传）
+    void kvGet<string>(COVER_KV_KEY).then((saved) => {
+      if (typeof saved === 'string' && saved) setCoverImage(saved)
+    })
   }, [load])
 
   const authorOptions: MomentAuthorOption[] = [
@@ -95,6 +108,27 @@ export function MomentsPage(): React.JSX.Element {
     if (message) setNotice(message)
   }
 
+  const handlePickCover = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      // 封面比动态配图压得更轻：背景图只是氛围，不需要原图质量
+      const dataUrl = await fileToCompressedDataUrl(file, { size: 1600, square: false, quality: 0.8 })
+      setCoverImage(dataUrl)
+      kvSetSync(COVER_KV_KEY, dataUrl)
+      setNotice('封面背景已更换')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '背景图片读取失败')
+    }
+  }
+
+  const resetCover = (): void => {
+    setCoverImage(null)
+    kvDeleteSync(COVER_KV_KEY)
+    setNotice('已恢复默认封面')
+  }
+
   const handlePublish = async (): Promise<void> => {
     if (!canPublishMoment(content, images)) {
       setNotice('写点什么或配张图再发吧')
@@ -117,7 +151,8 @@ export function MomentsPage(): React.JSX.Element {
   }
 
   const handleDelete = async (moment: Moment): Promise<void> => {
-    if (!window.confirm('删除这条动态？')) return
+    // 应用内确认框：window.confirm 在本应用 webview 里返回值恒为 true，不能用
+    if (!(await confirmAction('删除这条动态？', { danger: true }))) return
     try {
       await remove(moment.id)
     } catch (error) {
@@ -125,21 +160,56 @@ export function MomentsPage(): React.JSX.Element {
     }
   }
 
+  const menuItems: MorphMenuItem[] = [
+    {
+      key: 'publish',
+      label: '发动态',
+      icon: <PlusIcon size={15} />,
+      onClick: () => setComposerOpen(true)
+    },
+    {
+      key: 'cover',
+      label: '更换封面背景',
+      icon: <CameraIcon size={15} />,
+      onClick: () => coverInputRef.current?.click()
+    },
+    ...(coverImage
+      ? [
+          {
+            key: 'cover-reset',
+            label: '恢复默认封面',
+            icon: <CloseIcon size={15} />,
+            onClick: resetCover
+          }
+        ]
+      : [])
+  ]
+
   return (
     <div className="moments-page">
+      {/* 2026-12-12：右上角窗口控制按钮（Windows 惯例），标题栏可拖窗口 */}
+      <div className="moments-page__header" data-tauri-drag-region>
+        <div className="moments-page__title" data-tauri-drag-region>
+          朋友圈
+        </div>
+        <WindowControls />
+      </div>
       <div className="moments-scroll">
-        <div className="moments-cover">
+        <div
+          className={coverImage ? 'moments-cover moments-cover--custom' : 'moments-cover'}
+          style={
+            coverImage
+              ? { backgroundImage: `url(${coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+              : undefined
+          }
+        >
           <div className="moments-cover__slogan">未若柳絮因风起</div>
-          <button
-            type="button"
-            className="moments-cover__plus"
-            aria-label="发布动态"
-            title="发布动态"
-            aria-expanded={composerOpen}
-            onClick={() => setComposerOpen((open) => !open)}
-          >
-            <PlusIcon size={18} />
-          </button>
+          {/* 液态玻璃形变菜单加号：发动态 / 更换封面背景 / 恢复默认封面 */}
+          <MorphMenu
+            triggerLabel="发布动态"
+            triggerIcon={<PlusIcon size={18} />}
+            items={menuItems}
+          />
           <div className="moments-cover__me">
             <div className="moments-cover__id">
               <span className="moments-cover__name">{userName.trim() || '我'}</span>
@@ -237,6 +307,17 @@ export function MomentsPage(): React.JSX.Element {
           </div>
         </div>
         )}
+
+        <input
+          ref={coverInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          aria-label="选择封面背景图"
+          onChange={(event) => {
+            void handlePickCover(event)
+          }}
+        />
 
         <div className="moments-timeline">
           {moments.length === 0 ? (

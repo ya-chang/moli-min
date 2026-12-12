@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { AppLayout } from './components/layout/AppLayout'
 import { UpdateDialog } from './components/update/UpdateDialog'
+import { ConfirmHost } from './components/ui/ConfirmHost'
 import { scheduleStartupUpdateCheck, type UpdateCheckResult } from './services/updater'
 import { useUserStore } from './stores/userStore'
 import { useChatStore } from './stores/chatStore'
@@ -126,6 +127,7 @@ function App(): React.JSX.Element {
         onDismiss={() => setUpdateInfo(null)}
         onSkip={handleSkipVersion}
       />
+      <ConfirmHost />
     </>
   )
 }

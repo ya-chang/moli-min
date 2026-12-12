@@ -12,6 +12,7 @@ import { useChatStore } from '../../stores/chatStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { kvGet, kvSetSync } from '../../ipc/storage'
 import { fileToCompressedDataUrl } from '../../lib/image'
+import { WindowControls } from '../layout/WindowControls'
 import {
   ModelConfigFields,
   resolvedBaseUrlOf,
@@ -244,8 +245,8 @@ export function CharacterSelector(): React.JSX.Element {
 
   return (
     <div className="char-selector">
-      <div className="char-selector__header">
-        <div className="char-selector__title">
+      <div className="char-selector__header" data-tauri-drag-region>
+        <div className="char-selector__title" data-tauri-drag-region>
           <span className="char-selector__title-icon"><SparklesIcon size={18} /></span>
           <div>
             <div className="char-selector__title-text">我的角色</div>
@@ -255,13 +256,21 @@ export function CharacterSelector(): React.JSX.Element {
         <button
           className="char-selector__import"
           onClick={() => void handleImportShare()}
+          onMouseDown={(e) => e.stopPropagation()}
           title="导入角色分享包（.xuyu-share）"
         >
           导入分享包
         </button>
-        <button className="char-selector__add" onClick={() => setShowCreate(true)} title="新建角色">
+        <button
+          className="char-selector__add"
+          onClick={() => setShowCreate(true)}
+          onMouseDown={(e) => e.stopPropagation()}
+          title="新建角色"
+        >
           <span className="char-selector__add-plus"><PlusIcon size={14} /></span> 新建
         </button>
+        {/* 2026-12-12：右上角窗口控制按钮（Windows 惯例） */}
+        <WindowControls />
       </div>
 
       {notice && (

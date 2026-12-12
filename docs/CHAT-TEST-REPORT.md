@@ -222,3 +222,29 @@
 - 签名位内容此前无数据字段，按「放置签名」诉求补充 `userProfile.signature`（纯增量、不传保留、空串清空），封面处点击即改、400ms 合并落盘（复用昵称/头像既有防抖写入）。
 - 覆盖安装保留 WiX 迁移先卸载 MSI 的既有语义（不同产品条目，属迁移而非覆盖）；NSIS 自升级/同版本/降级一律不卸载直接覆盖，用户数据在 `%APPDATA%` 不受影响。
 - 朋友圈发布器由常驻改为「右上角加号」开合，属用户明确要求的交互变更；`moments.test.tsx` 两处断言随行为更正（发布形参更正为契约形状、发布器默认收起后先点加号），测试数量只增不减（+3 例）。
+
+## UI/体验批量升级（2026-12-12 第四轮，验收包待用户实测）
+
+用户实测第三轮包后一次提出 8 点：①侧边栏头像太小；②「我的角色」「朋友圈」页缺最小化/关闭等窗口按钮；③插件安装要有安装进度条；④插件卸载确认框点「取消」也照样卸载（bug）；⑤液态玻璃搜索框风格用到输入工具栏的搜索按钮；⑥液态玻璃形变菜单用到朋友圈加号；⑦整体主题改灰白+浅蓝、同时保留可切换主题；⑧朋友圈封面背景支持自定义图片。已通过交互确认：窗口按钮放右上角（Windows 惯例）、主题「两者都要」、搜索按钮指聊天输入工具栏、收尾「验收后再发版」（本轮只出本地包）。
+
+### 现状 → 改动 → 验证
+
+| # | 问题 | 根因（现状） | 改动 | 验证方式 |
+|---|---|---|---|---|
+| 12 | 插件卸载确认框点「取消」也卸载（含删除消息/删除对象同类隐患） | `window.confirm` 在本应用 WebView2 宿主下返回值恒为 true（ScriptDialogOpening 被无条件接受），确认形同虚设；全仓 5 处（PluginCenter 卸载、MomentsPage 删动态、TitleBar 删角色、ChatWindow 删消息/清空）全中 | 新增 `stores/confirmStore.ts` + `components/ui/ConfirmHost.tsx`（应用内确认框，Promise 返回真实选择，Esc/遮罩=取消，danger 红色确定钮），5 处 `window.confirm` 全部替换；App 根挂载 ConfirmHost | 新增 `confirm-dialog.test.tsx` 3 例（取消 false/确定 true、Esc/遮罩取消、新请求顶掉旧请求）；`plugin-center.test.tsx` 新增「卸载点取消不卸载、点确定才卸载」回归；`moments.test.tsx` 新增删除动态同款回归；全仓 `window.confirm` 零命中 |
+| 13 | 「我的角色」「朋友圈」页缺窗口控制按钮 | 窗口按钮只在 TitleBar/ContactList/ContactDetail/PluginCenter 有；CharacterSelector、MomentsPage 无 | 新增共用 `components/layout/WindowControls.tsx`（最小化/最大化/关闭 + 拖拽区 stopDrag），两页右上角接入（Windows 惯例位置），标题栏可拖窗口 | 新增 `window-controls.test.tsx` 2 例（三键调用 electronAPI 通道、mousedown 不冒泡给拖拽区） |
+| 14 | 侧边栏头像偏小 | `.side-nav__avatar-img` 36×36 | 放大到 44×44（54px 侧栏留 5px 边距）、圆角 6→8 | CSS 单点改动，验收包实测目检 |
+| 15 | 插件安装无进度反馈 | `plugin:install-url` 是单发 invoke，无下载进度事件 | 新增 `FuseProgressBar.tsx/.css`：引信爆燃风格进度条（改编自 xiaxia-motion-library 27-progress-fuse.js，MIT：麻绳引信斜纹/烧蚀余烬渐变/星芒火核+十字闪光/6 颗确定性火星/3 团青烟/右端黄铜雷管帽+击针帽/100% 终爆火环；纯 CSS 确定性动画无随机数）；安装为动画式伪进度（2%→90% 缓进→完成 100% 终爆），覆盖市场安装/更新/全部更新入口 | 新增 `fuse-progress.test.tsx` 2 例（结构/aria 进度/完成态终爆）；`plugin-center.test.tsx` 新增「市场安装显示安装中进度条」 |
+| 16 | 液态玻璃搜索按钮（输入工具栏） | 原为普通 32px 方形图标钮 | `data-slot="history"` 搜索钮改液态玻璃胶囊（融球胶囊/边缘折射高光/内侧模糊/弹簧 hover）；搜索面板输入框同套玻璃语言（胶囊+聚焦光晕）；参考 interface-specimens p16 视觉思路（该包无明确开源许可，仅借鉴未抄代码） | CSS 改动 + 既有搜索用例全绿；`dark-theme-tokens.test.ts` 禁用字面量回归仍绿 |
+| 17 | 朋友圈加号改液态玻璃形变菜单 | 原加号直接开合发布器 | 新增 `components/ui/MorphMenu.tsx/.css`：SVG goo 滤镜融合按钮与液滴、面板从按钮形变展开（overshoot 弹簧感）、内容 blur→清晰渐入（改编自 interface-specimens p14「最简形变菜单」，作者画心人 simot0etf，许可要求注明出处）；菜单项：发动态 / 更换封面背景 / 恢复默认封面（有自定义背景时） | `moments.test.tsx` 新增 3 例（形变菜单发动态开发布器回归、更换封面菜单项+恢复默认清除 kv、无自定义背景无恢复项） |
+| 18 | 默认主题改灰白+浅蓝（保留可切换主题） | 默认 `:root` 为纯白+深灰导航 | `:root` 背景/文字/边框/滚动条/焦点整组改灰白+浅蓝（#F7F8FB / #EFF1F7 / #DCE2EF 导航 / #2A2E38 文字 / #A9B6F2 焦点），`--bg-nav-active` 改絮蓝 #5B6CE8 白图标；`dark`/`pink` 可切换主题不动；侧栏图标配色同步（非激活灰蓝/hover 絮蓝/激活白） | `components-chat.test.tsx` 焦点边框断言随新值更正（仍非绿色）；`dark-theme-tokens.test.ts`、`plugin-params.test.tsx`、`plugin-theme.test.ts`（#5B6CE8 为插件主题覆盖值断言）全部不变绿；验收包目检 |
+| 19 | 朋友圈封面背景自定义 | 封面纯 CSS 渐变不可换 | 加号菜单「更换封面背景」选图 → `fileToCompressedDataUrl({size:1600, quality:0.8})` 压缩后存 `kv:moments-cover-image`（纯本地），封面 `background-image` 应用 + 自定义时叠暗色渐变保证白字可读；「恢复默认封面」删除 kv 回落渐变 | `moments.test.tsx` 新增自定义背景生效/恢复默认清 kv 断言；既有签名/发布用例不变绿 |
+
+### 决策记录（无人值守，选最安全可回滚方案）
+
+- 确认框不改后端、不加新 IPC：纯前端 zustand + Promise，恢复只需把调用点换回 `window.confirm`；选择「取消」结掉旧请求，避免双弹窗 Promise 悬挂。
+- 「多功能的加号」用户原话是「或者是」，按最安全方案只做朋友圈封面加号（形变菜单），聊天输入工具栏暂不改动；若实测后要扩展到别的加号，MorphMenu 已是共用组件可直接接入。
+- 插件安装进度无法取真实下载进度（installUrl 无进度事件），采用「动画式伪进度」并在交付说明写清；不伪造精确百分比语义，完成即 100% 终爆。
+- 液态玻璃搜索按钮/形变菜单的许可取舍：xiaxia-motion-library（MIT）可改编留版权头；interface-specimens p14（许可允许学习修改商用、需注明出处 画心人 simot0etf）改编留出处；p16 无明确开源许可只借鉴思路不抄代码；WCLab（GPL）与 dawnui（PolyForm NC）不取代码（前轮已定）。
+- 主题默认值改动只动 `:root`，`dark`/`pink`/插件主题三套覆盖机制不动；插件主题测试断言的是插件覆盖值（如 `--primary-color` = #5B6CE8 为柔光主题载荷），不受默认值改动影响。
+- 收尾按用户拍板「验收后再发版」：仅出本地安装包/便携包交付实测，不发布页面、不造 GitHub Release、不动仓库根 latest.json（build-release.ps1 写入后已 git checkout 还原）。

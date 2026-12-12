@@ -137,7 +137,8 @@ describe('左侧分隔线与按钮交互样式（源码级断言）', () => {
 
   it('全局输入焦点使用中性边框变量，且聚焦不出现绿色轮廓', () => {
     const globalCss = readSrc('src/renderer/styles/global.css')
-    expect(globalCss).toContain('--focus-border: #B8C4CE')
+    // 2026-12-12 默认主题改灰白+浅蓝后焦点边框同步改浅蓝（仍非绿色）
+    expect(globalCss).toContain('--focus-border: #A9B6F2')
     expect(globalCss).toMatch(/textarea:focus\s*\{[^}]*border-color:\s*var\(--focus-border\)/s)
   })
 

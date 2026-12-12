@@ -1,0 +1,155 @@
+/* 液态玻璃形变菜单（改编自 interface-specimens p14「最简形变菜单」，
+   原作者画心人 simot0etf；玻璃质感借鉴 p16 液态玻璃搜索框思路） */
+
+.morph-menu {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.morph-menu__goo-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* 按钮 + 液滴放在 goo 层里融合；文字内容在 panel 层，避免被滤镜糊掉 */
+.morph-menu__goo {
+  position: relative;
+  filter: url(#morph-goo);
+  z-index: 2;
+}
+
+.morph-menu__trigger {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(10px) saturate(1.5);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  color: var(--primary-color, #5b6ce8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    0 4px 12px rgba(30, 50, 120, 0.22);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.morph-menu__trigger:hover {
+  transform: scale(1.08);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 6px 18px rgba(30, 50, 120, 0.3);
+}
+
+.morph-menu--open .morph-menu__trigger {
+  transform: rotate(45deg);
+}
+
+/* 液滴：从按钮圆点形变到菜单底板（p14 的 A→M→B 用关键帧近似，弹簧感 overshoot） */
+.morph-menu__drop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.62);
+  animation: morph-drop-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes morph-drop-in {
+  0% {
+    top: 2px;
+    right: 2px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    opacity: 0.85;
+  }
+  65% {
+    top: 38px;
+    right: -4px;
+    width: 188px;
+    height: calc(var(--morph-h, 130px) + 8px);
+    border-radius: 18px;
+  }
+  100% {
+    top: 36px;
+    right: -2px;
+    width: 184px;
+    height: var(--morph-h, 130px);
+    border-radius: 14px;
+    opacity: 1;
+  }
+}
+
+.morph-menu__panel {
+  position: absolute;
+  top: 36px;
+  right: -2px;
+  width: 184px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 3;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    0 12px 32px rgba(30, 50, 120, 0.24);
+  animation: morph-menu-content-in 0.3s ease 0.1s both;
+}
+
+@keyframes morph-menu-content-in {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.morph-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  padding: 9px 12px;
+  font-size: var(--font-size-sm, 13px);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+  animation: morph-menu-content-in 0.3s ease both;
+}
+
+.morph-menu__item:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.morph-menu__item-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--primary-color, #5b6ce8);
+}
+
+.morph-menu__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}

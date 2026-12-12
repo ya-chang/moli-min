@@ -6,29 +6,29 @@
   --primary-color: #5B6CE8;
   --primary-hover: #4A5AD4;
 
-  /* 背景色 */
-  --bg-primary: #FFFFFF;
-  --bg-secondary: #EFEFEF;
-  --bg-hover: #F0F0F0;
-  --bg-nav: #2E2E2E;
-  --bg-nav-hover: #3D3D3D;
-  --bg-nav-active: #4A4A4A;
+  /* 背景色（2026-12-12 默认主题改「灰白 + 浅蓝」；dark / pink 可切换主题不变） */
+  --bg-primary: #F7F8FB;
+  --bg-secondary: #EFF1F7;
+  --bg-hover: #E8ECF5;
+  --bg-nav: #DCE2EF;
+  --bg-nav-hover: #CDD5E6;
+  --bg-nav-active: #5B6CE8;
 
   /* 文字色 */
-  --text-primary: #000000;
-  --text-secondary: #999999;
+  --text-primary: #2A2E38;
+  --text-secondary: #6B7488;
   --text-white: #FFFFFF;
   --text-link: #4A6FE3;
 
   /* 边框色 */
-  --border-color: #E6E6E6;
+  --border-color: #D9DEEA;
 
   /* 滚动条 */
-  --scrollbar-thumb: #C8C8C8;
-  --scrollbar-thumb-hover: #A8A8A8;
-  /* 焦点环改中性灰蓝：输入类控件聚焦时不再出现绿色轮廓 */
-  --focus-ring: rgba(184, 196, 206, 0.75);
-  --focus-border: #B8C4CE;
+  --scrollbar-thumb: #C3CBDC;
+  --scrollbar-thumb-hover: #A9B3C8;
+  /* 焦点环改浅蓝：输入类控件聚焦时是淡蓝光晕 */
+  --focus-ring: rgba(122, 139, 230, 0.35);
+  --focus-border: #A9B6F2;
 
   /* 气泡色 */
   --bubble-self: #D8DFFB;

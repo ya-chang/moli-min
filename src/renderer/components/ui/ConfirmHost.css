@@ -1,0 +1,58 @@
+/* 全局确认框（替代 window.confirm） */
+
+.confirm-host__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 24, 33, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.confirm-host__dialog {
+  min-width: 300px;
+  max-width: 420px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px 20px 16px;
+  box-shadow: var(--shadow-medium);
+}
+
+.confirm-host__message {
+  color: var(--text-primary);
+  font-size: var(--font-size-base);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.confirm-host__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.confirm-host__btn {
+  border: none;
+  border-radius: 8px;
+  padding: 7px 20px;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.confirm-host__btn--cancel {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.confirm-host__btn--ok {
+  background: var(--primary-color);
+  color: var(--text-white);
+}
+
+.confirm-host__btn--danger {
+  background: var(--unread-badge);
+}

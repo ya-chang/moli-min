@@ -213,7 +213,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
             <FileIcon size={19} />
           </button>
           <button
-            className="input-area__tool-btn"
+            className="input-area__tool-btn input-area__tool-btn--glass"
             title="搜索聊天记录 (Ctrl+F)"
             aria-label="搜索聊天记录"
             data-slot="history"

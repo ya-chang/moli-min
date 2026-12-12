@@ -3,6 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { MinimizeIcon, MaximizeIcon, CloseIcon, MoreIcon } from '../icons/Icons'
+import { confirmAction } from '../../stores/confirmStore'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import './TitleBar.css'
 
@@ -127,10 +128,12 @@ export function TitleBar({
   const handleDelete = (): void => {
     setShowMenu(false)
     if (!characterId || !onDelete) return
-    const confirmed = window.confirm(`确定要删除「${name}」吗？\n\n所有聊天记录和数据将被永久删除，不可恢复。`)
-    if (confirmed) {
-      onDelete()
-    }
+    // 应用内确认框：window.confirm 在本应用 webview 里返回值恒为 true，不能用
+    void confirmAction(`确定要删除「${name}」吗？\n\n所有聊天记录和数据将被永久删除，不可恢复。`, {
+      danger: true
+    }).then((confirmed) => {
+      if (confirmed) onDelete()
+    })
   }
 
   const handleExport = async (format: 'txt' | 'json'): Promise<void> => {

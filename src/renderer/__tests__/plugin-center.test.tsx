@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PluginCenter, describeInstallError, isValidationError } from '../components/plugins/PluginCenter'
+import { ConfirmHost } from '../components/ui/ConfirmHost'
+import { useConfirmStore } from '../stores/confirmStore'
 import { usePluginStore } from '../stores/pluginStore'
 
 const PROMPT_PLUGIN = {
@@ -35,6 +37,7 @@ const THEME_PLUGIN = {
 }
 
 beforeEach(() => {
+  useConfirmStore.setState({ pending: null })
   usePluginStore.setState({
     plugins: [PROMPT_PLUGIN, THEME_PLUGIN],
     activeTheme: 'plugin:com.you.sakura',
@@ -116,6 +119,36 @@ describe('PluginCenter', () => {
     fireEvent.click(screen.getByText('市场'))
     await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
     expect(screen.getByText('安装')).toBeTruthy()
+  })
+
+  it('市场安装时显示引信爆燃进度条（安装中）', async () => {
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    fireEvent.click(screen.getAllByText('安装')[0])
+    await waitFor(() => expect(screen.getByRole('progressbar', { name: '安装中' })).toBeTruthy())
+    expect(screen.getByText(/安装中 \d+%|安装中 完成/)).toBeTruthy()
+  })
+
+  it('卸载确认框点取消不卸载、点确定才卸载（window.confirm 恒真 bug 回归）', async () => {
+    render(
+      <>
+        <PluginCenter />
+        <ConfirmHost />
+      </>
+    )
+    const invoke = window.electronAPI!.invoke as ReturnType<typeof vi.fn>
+
+    fireEvent.click(screen.getAllByText('卸载')[0])
+    await waitFor(() => expect(screen.getByText(/卸载提示词包「傲娇补丁」/)).toBeTruthy())
+    fireEvent.click(screen.getByText('取消'))
+    await waitFor(() => expect(screen.queryByText(/卸载提示词包「傲娇补丁」/)).toBeNull())
+    expect(invoke).not.toHaveBeenCalledWith('plugin:uninstall', { id: 'com.you.pack' })
+
+    fireEvent.click(screen.getAllByText('卸载')[0])
+    await waitFor(() => expect(screen.getByText(/卸载提示词包「傲娇补丁」/)).toBeTruthy())
+    fireEvent.click(screen.getByText('确定'))
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('plugin:uninstall', { id: 'com.you.pack' }))
   })
 
   it('打开即后台检查更新：已装插件有新版时显示「有新版本」角标与「更新」按钮', async () => {

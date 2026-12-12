@@ -12,6 +12,7 @@ import { useChatBgStore } from '../../stores/chatBgStore'
 import { useChatListStore } from '../../stores/chatListStore'
 import { useContactStore } from '../../stores/contactStore'
 import { useUIStore } from '../../stores/uiStore'
+import { confirmAction } from '../../stores/confirmStore'
 import { invalidateCharacterConfigCache } from '../../hooks/useChat'
 import { kvGet, kvSetSync, kvDeleteSync } from '../../ipc/storage'
 import { pickPatReply } from '../../lib/patEgg'
@@ -310,20 +311,25 @@ export function ChatWindow(): React.JSX.Element {
   const handleDeleteSelected = useCallback((): void => {
     if (selectedIds.size === 0) return
 
-    const confirmed = window.confirm(`确定要删除选中的 ${selectedIds.size} 条消息吗？\n删除后会同步写回本地聊天记录，无法恢复。`)
-    if (!confirmed) return
-
-    useChatStore.getState().deleteMessages(Array.from(selectedIds))
-    setSelectedIds(new Set())
+    // 应用内确认框：window.confirm 在本应用 webview 里返回值恒为 true，不能用
+    void confirmAction(`确定要删除选中的 ${selectedIds.size} 条消息吗？\n删除后会同步写回本地聊天记录，无法恢复。`, {
+      danger: true
+    }).then((confirmed) => {
+      if (!confirmed) return
+      useChatStore.getState().deleteMessages(Array.from(selectedIds))
+      setSelectedIds(new Set())
+    })
   }, [selectedIds])
 
   const handleClearAll = useCallback((): void => {
-    const confirmed = window.confirm('确定要清空当前聊天的所有消息吗？\n清空后会同步写回本地聊天记录，无法恢复。')
-    if (!confirmed) return
-
-    useChatStore.getState().clearMessages()
-    setSelectedIds(new Set())
-    setDeleteMode(false)
+    void confirmAction('确定要清空当前聊天的所有消息吗？\n清空后会同步写回本地聊天记录，无法恢复。', {
+      danger: true
+    }).then((confirmed) => {
+      if (!confirmed) return
+      useChatStore.getState().clearMessages()
+      setSelectedIds(new Set())
+      setDeleteMode(false)
+    })
   }, [])
 
   const displayName = currentSession?.name || '选择一个聊天'

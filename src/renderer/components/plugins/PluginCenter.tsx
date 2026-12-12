@@ -4,9 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePluginStore, type PluginInfo } from '../../stores/pluginStore'
+import { confirmAction } from '../../stores/confirmStore'
 import { applyThemePreview, type ThemePayload } from '../../lib/pluginTheme'
 import { PluginInstallDialog } from './PluginInstallDialog'
 import { PluginParamPanel } from './PluginParamPanel'
+import { FuseProgressBar } from './FuseProgressBar'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
 
@@ -226,6 +228,11 @@ export function PluginCenter(): React.JSX.Element {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
+  // 安装进度条（2026-12-12 引信爆燃风格）：installUrl 无下载进度回调，
+  // 进度是动画式伪进度（起步→逼近 90%→完成瞬时 100%），只做安装中的视觉反馈
+  const [installingId, setInstallingId] = useState('')
+  const [installPercent, setInstallPercent] = useState(0)
+  const fuseTimerRef = useRef<number | null>(null)
   const [registryUrl, setRegistryUrl] = useState(DEFAULT_REGISTRY_URL)
   const [registryEntries, setRegistryEntries] = useState<RegistryEntry[]>([])
   const [marketBusy, setMarketBusy] = useState(false)
@@ -344,7 +351,9 @@ export function PluginCenter(): React.JSX.Element {
     const tip = plugin.type === 'theme'
       ? `卸载美化包「${plugin.name}」？正在使用时会先切回默认主题。`
       : `卸载提示词包「${plugin.name}」？被角色引用时会被拦下。`
-    if (!window.confirm(tip)) return
+    // 修复（2026-12-12）：window.confirm 在本应用 webview 里返回值恒为 true，
+    // 点「取消」也会直接卸载；改用应用内确认框拿真实选择。
+    if (!(await confirmAction(tip, { danger: true }))) return
     setBusyId(plugin.id)
     setError('')
     try {
@@ -381,6 +390,39 @@ export function PluginCenter(): React.JSX.Element {
     }
   }
 
+  // 引信爆燃进度条：安装动画式伪进度的起止控制
+  const startFuseProgress = (id: string): void => {
+    setInstallingId(id)
+    setInstallPercent(2)
+    if (fuseTimerRef.current !== null) window.clearInterval(fuseTimerRef.current)
+    fuseTimerRef.current = window.setInterval(() => {
+      setInstallPercent((prev) => (prev >= 90 ? prev : Math.min(90, prev + 3)))
+    }, 110)
+  }
+
+  const finishFuseProgress = (ok: boolean): void => {
+    if (fuseTimerRef.current !== null) {
+      window.clearInterval(fuseTimerRef.current)
+      fuseTimerRef.current = null
+    }
+    if (ok) {
+      setInstallPercent(100)
+      window.setTimeout(() => {
+        setInstallingId('')
+        setInstallPercent(0)
+      }, 900)
+    } else {
+      setInstallingId('')
+      setInstallPercent(0)
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (fuseTimerRef.current !== null) window.clearInterval(fuseTimerRef.current)
+    }
+  }, [])
+
   // 从市场下载安装/更新到最新版（覆盖安装，配置保留）。
   // 官方源下载失败时按 LXI → raw → Pages 镜像静默换源重试；自定义用户源的下载地址不兜底。
   const installFromMarket = async (entry: RegistryEntry): Promise<PluginInfo> => {
@@ -407,8 +449,11 @@ export function PluginCenter(): React.JSX.Element {
     const wasInstalled = plugins.some((plugin) => plugin.id === entry.id)
     setBusyId(entry.id)
     setError('')
+    startFuseProgress(entry.id)
+    let ok = false
     try {
       const info = await installFromMarket(entry)
+      ok = true
       notify(wasInstalled ? `已更新「${info.name}」到 v${entry.version}` : `已安装「${info.name}」`)
     } catch (err) {
       setMessage('')
@@ -416,6 +461,7 @@ export function PluginCenter(): React.JSX.Element {
       setErrorDetail(rawErrorMessage(err))
       console.warn('[插件市场] 下载失败：', err)
     } finally {
+      finishFuseProgress(ok)
       setBusyId('')
     }
   }
@@ -440,12 +486,16 @@ export function PluginCenter(): React.JSX.Element {
     const failed: string[] = []
     for (const entry of pendingUpdates) {
       setBusyId(entry.id)
+      startFuseProgress(entry.id)
+      let entryOk = false
       try {
         await installFromMarket(entry)
+        entryOk = true
         ok += 1
       } catch {
         failed.push(entry.name)
       }
+      finishFuseProgress(entryOk)
     }
     setBusyId('')
     setBatchRunning(false)
@@ -658,9 +708,13 @@ export function PluginCenter(): React.JSX.Element {
                       )}
                       <div className="plugin-card__spacer" />
                       {hasUpdate && market && (
-                        <button className="plugin-link plugin-link--update" disabled={busyId === plugin.id} onClick={() => void handleUpdate(market)}>
-                          更新
-                        </button>
+                        installingId === plugin.id ? (
+                          <FuseProgressBar percent={installPercent} label="更新中" />
+                        ) : (
+                          <button className="plugin-link plugin-link--update" disabled={busyId === plugin.id} onClick={() => void handleUpdate(market)}>
+                            更新
+                          </button>
+                        )
                       )}
                       {plugin.type === 'prompt' && (
                         <>
@@ -823,13 +877,17 @@ export function PluginCenter(): React.JSX.Element {
                           {previewEntry?.id === entry.id ? '预览中' : '试一试'}
                         </button>
                       )}
-                      <button
-                        className="plugin-btn"
-                        disabled={marketBusy || busyId === entry.id}
-                        onClick={() => void handleMarketInstall(entry)}
-                      >
-                        {installed ? (hasMarketUpdate ? '更新' : '重新安装') : '安装'}
-                      </button>
+                      {installingId === entry.id ? (
+                        <FuseProgressBar percent={installPercent} label="安装中" />
+                      ) : (
+                        <button
+                          className="plugin-btn"
+                          disabled={marketBusy || busyId === entry.id}
+                          onClick={() => void handleMarketInstall(entry)}
+                        >
+                          {installed ? (hasMarketUpdate ? '更新' : '重新安装') : '安装'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 )

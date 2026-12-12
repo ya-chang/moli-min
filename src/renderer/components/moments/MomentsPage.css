@@ -4,8 +4,25 @@
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-direction: column;
   border-left: 1px solid var(--border-color);
   background: var(--bg-secondary);
+}
+
+/* 2026-12-12：右上角窗口控制按钮（Windows 惯例），标题栏可拖窗口 */
+.moments-page__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.moments-page__title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .moments-scroll {
@@ -30,7 +47,22 @@
   justify-content: space-between;
   padding: 16px 20px;
   box-sizing: border-box;
-  overflow: hidden;
+  /* overflow 改 visible：形变菜单面板要伸出封面外；圆角裁剪由背景自身的
+     border-radius 完成（背景不会溢出圆角），自定义背景图同理 */
+}
+
+/* 自定义封面背景：压一层暗色渐变保证白字可读 */
+.moments-cover--custom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(20, 28, 60, 0.10) 0%, rgba(20, 28, 60, 0.34) 100%);
+  pointer-events: none;
+}
+
+.moments-cover--custom .morph-menu {
+  z-index: 2;
 }
 
 .moments-cover__slogan {
@@ -42,27 +74,11 @@
   padding-bottom: 6px;
 }
 
-/* 右上角「+」发布入口 */
-.moments-cover__plus {
+/* 右上角「+」：液态玻璃形变菜单（2026-12-12 起 MorphMenu 接管，原纯圆按钮样式退役） */
+.moments-cover .morph-menu {
   position: absolute;
   top: 12px;
   right: 14px;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.15s ease;
-}
-
-.moments-cover__plus:hover {
-  background: rgba(255, 255, 255, 0.34);
 }
 
 /* 右下角身份区：名字 + 头像一行，签名在下方（头像整体上移留出签名位） */

@@ -23,6 +23,11 @@
   - ③朋友圈封面改版：右上角 `PlusIcon` 加号开合发布器（发布成功自动收起）、右下「名字+头像」上移 + 下方可编辑签名（`userProfile.signature` 纯增量字段，Rust `user_save_profile` 接受、空串清空）、封面背景改絮蓝 #5B6CE8 系柔光渐变；`commands_contract.rs` 新增签名回归用例。
   - 门禁：tsc exit 0、**vitest 226/226（37 文件）/ cargo 串行 160**（只增不减：+3 vitest、+1 rust）；详见 `docs/CHAT-TEST-REPORT.md` 第三轮章节（含决策记录）。
 
+- **2026-12-12 构建四（版本号不变，UI/体验批量升级 8 项，验收包）**：
+  - ①卸载确认框 bug：WebView2 下 `window.confirm` 恒返回 true（点取消也卸载），全仓 5 处替换为应用内 `ConfirmHost`/`confirmStore`（Promise 拿真实选择，Esc/遮罩=取消）；②「我的角色」「朋友圈」右上角补窗口按钮（共用 `WindowControls`）；③侧边栏头像 36→44px；④插件安装引信爆燃进度条（`FuseProgressBar`，改编自 xiaxia-motion-library 27-progress-fuse.js，MIT；installUrl 无进度事件→动画式伪进度）；⑤液态玻璃搜索按钮（输入工具栏搜索钮 + 搜索框胶囊，借鉴 interface-specimens p16 思路自写）；⑥朋友圈加号改液态玻璃形变菜单（`MorphMenu`，goo+弹簧，改编自 p14「最简形变菜单」，出处画心人 simot0etf；菜单含发动态/更换封面/恢复默认封面）；⑦默认主题灰白+浅蓝（`global.css :root`，dark/pink/插件主题不动）；⑧朋友圈封面背景自定义（kv `moments-cover-image`，可恢复默认）。
+  - 门禁：tsc exit 0、**vitest 238/238（40 文件）/ cargo 串行 160**（只增不减：+12 vitest）；详见 `docs/CHAT-TEST-REPORT.md` 第四轮章节（含决策记录）。
+  - 收尾按用户拍板「验收后再发版」：仅出本地安装包/便携包（`C:\Users\admin\Desktop\Moli安装包\` 构建四产物）交付实测，**不发 Release、不动发布页、仓库根 latest.json 已还原**；用户验收通过后再走完整发版链路。
+
 - **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
   - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
   - ②`build-release-page.ps1` 模板 SEO 升级（title 35 字 / description 121 字 / keywords / canonical / OG+Twitter / JSON-LD SoftwareApplication 含 SHA256 / h1 唯一 + section/article / 全图 alt / 首屏图 eager）；`sitemap.xml` + `robots.txt` + `og.jpg`（1280×640）生成并发布 LXI，线上 meta/结构化数据已验证生效；market.html 同步补 meta/OG/JSON-LD。
