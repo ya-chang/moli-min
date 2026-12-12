@@ -28,7 +28,7 @@
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
 - **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）+ 主题预设 4 个（见上）。registry 构建脚本为主题条目内嵌 preview 快照（色板+尺寸+动效）与预览图 image 字段。
 - **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（2026-12-11 已按 1.7.0 同口径复测更新：安装包 11.0MB≈Electron 版 1/8、冷启动 0.73s、运行内存全进程树私有 142MB、数据目录 27.7KB 起步全本地、主题/插件市场能力清单，附复测方法）。
-- 下一步：①完成本批次剩余——15 秒演示视频/动图/截图素材（ffmpeg 已备于 `tmp/ffmpegtool`）、发版链（发布页 -Publish → 敏感扫描 → 推送两仓库 → GitHub Release v2.0.0-rc.1 附 exe+sig+latest.json+便携 zip）；②2.0.0-rc 小圈子内测 3–5 天；③正式版 2.0.0 推广（发布稿 `docs/PRESS-DRAFT.md` 待用户审）。
+- 下一步：**本批次（11/12/13）已收口**：出包+便携 zip+发布页 v2.0.0-rc.1 已上线（https://xuyu.lxi.be/ ）、两仓库已推送、GitHub Release v2.0.0-rc.1 已附 exe+sig+latest.json+便携 zip（演示视频按用户指示取消，截图 2 张+发布稿 `docs/PRESS-DRAFT.md` 已交付）。剩余：①2.0.0-rc 小圈子内测 3–5 天；②正式版 2.0.0 推广（发布稿待用户审）；③用户手动：GitHub Social preview 上传、GSC/Bing 提交 sitemap。Windows-MCP（桌面自动化 MCP，uv 工具安装于 `~/.local/bin`）已装好可复用。
 
 ## 已经做完的（1.1.x）
 
