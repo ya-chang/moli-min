@@ -4,8 +4,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePluginStore, type PluginInfo } from '../../stores/pluginStore'
-import { applyThemePreview } from '../../lib/pluginTheme'
+import { applyThemePreview, type ThemePayload } from '../../lib/pluginTheme'
 import { PluginInstallDialog } from './PluginInstallDialog'
+import { PluginParamPanel } from './PluginParamPanel'
 import { MinimizeIcon, MaximizeIcon, CloseIcon } from '../icons/Icons'
 import './PluginCenter.css'
 
@@ -32,6 +33,7 @@ interface RegistryEntry {
     colors?: Record<string, string>
     metrics?: Record<string, string>
     motion?: Record<string, string>
+    layout?: Record<string, string>
   }
 }
 
@@ -67,7 +69,9 @@ function parseRegistry(value: unknown): RegistryEntry[] {
     const downloadUrl = typeof record.downloadUrl === 'string' ? record.downloadUrl : ''
     if (!type || !downloadUrl) continue
     const previewRaw =
-      (record.preview as { colors?: unknown; metrics?: unknown; motion?: unknown } | undefined) ?? {}
+      (record.preview as
+        | { colors?: unknown; metrics?: unknown; motion?: unknown; layout?: unknown }
+        | undefined) ?? {}
     entries.push({
       id: String(record.id ?? ''),
       name: String(record.name ?? '未命名插件'),
@@ -86,6 +90,10 @@ function parseRegistry(value: unknown): RegistryEntry[] {
               motion:
                 previewRaw.motion && typeof previewRaw.motion === 'object'
                   ? (previewRaw.motion as Record<string, string>)
+                  : undefined,
+              layout:
+                previewRaw.layout && typeof previewRaw.layout === 'object'
+                  ? (previewRaw.layout as Record<string, string>)
                   : undefined
             }
           : undefined
@@ -230,6 +238,7 @@ export function PluginCenter(): React.JSX.Element {
   const [previewEntry, setPreviewEntry] = useState<RegistryEntry | null>(null)
   const previewEntryRef = useRef<RegistryEntry | null>(null)
   previewEntryRef.current = previewEntry
+  const [paramTarget, setParamTarget] = useState<{ id: string; name: string; payload: ThemePayload } | null>(null)
   const [batchRunning, setBatchRunning] = useState(false)
   const applyActiveTheme = usePluginStore((s) => s.applyActiveTheme)
 
@@ -447,20 +456,38 @@ export function PluginCenter(): React.JSX.Element {
     }
   }
 
-  // 装前预览：主题包先把 registry 里的颜色/尺寸快照临时套到界面上，不满意一键恢复
+  // 装前预览：主题包先把 registry 里的颜色/尺寸/布局快照临时套到界面上，不满意一键恢复
   const handlePreview = (entry: RegistryEntry): void => {
     if (!entry.preview?.colors) return
     setPreviewEntry(entry)
     applyThemePreview({
       colors: entry.preview.colors,
       metrics: entry.preview.metrics,
-      motion: entry.preview.motion
+      motion: entry.preview.motion,
+      layout: entry.preview.layout
     })
   }
 
   const handleExitPreview = (): void => {
     setPreviewEntry(null)
     void applyActiveTheme()
+  }
+
+  // 可视化调参（2026-12-12 契约扩展）：只对声明了 params 的主题包开放
+  const handleOpenParams = async (plugin: PluginInfo): Promise<void> => {
+    try {
+      let payload: ThemePayload | null = usePluginStore.getState().themePayload
+      if (usePluginStore.getState().activeTheme !== `plugin:${plugin.id}` || !payload) {
+        payload = (await window.electronAPI?.invoke('plugin:theme', { id: plugin.id })) as ThemePayload
+      }
+      if (!payload?.params?.length) {
+        notify(`「${plugin.name}」没有可调参数`)
+        return
+      }
+      setParamTarget({ id: plugin.id, name: plugin.name, payload })
+    } catch (err) {
+      reportError(err)
+    }
   }
 
   // 市场搜索 + 分类筛选
@@ -619,6 +646,16 @@ export function PluginCenter(): React.JSX.Element {
                         </span>
                       </label>
                       <button className="plugin-link" onClick={() => setDetailEntry(detailFor(plugin))}>详情</button>
+                      {plugin.type === 'theme' && (
+                        <button
+                          className="plugin-link"
+                          disabled={busyId === plugin.id}
+                          title="调整主题参数（圆角/间距/配色等），立即生效并保存"
+                          onClick={() => void handleOpenParams(plugin)}
+                        >
+                          调参
+                        </button>
+                      )}
                       <div className="plugin-card__spacer" />
                       {hasUpdate && market && (
                         <button className="plugin-link plugin-link--update" disabled={busyId === plugin.id} onClick={() => void handleUpdate(market)}>
@@ -922,6 +959,14 @@ export function PluginCenter(): React.JSX.Element {
         <PluginInstallDialog
           onClose={() => setShowInstall(false)}
           onInstalled={(name) => { notify(`已安装「${name}」`); void refresh() }}
+        />
+      )}
+      {paramTarget && (
+        <PluginParamPanel
+          pluginId={paramTarget.id}
+          pluginName={paramTarget.name}
+          payload={paramTarget.payload}
+          onClose={() => setParamTarget(null)}
         />
       )}
     </div>

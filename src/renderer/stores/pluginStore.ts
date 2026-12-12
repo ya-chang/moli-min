@@ -10,6 +10,7 @@ import {
   type BubbleSpec,
   type ThemePayload
 } from '../lib/pluginTheme'
+import { applyParamsToPayload, type PluginParamValues } from '../lib/pluginParams'
 import type { PromptPackLike } from '../lib/promptAssembly'
 
 export interface PluginInfo {
@@ -50,6 +51,8 @@ interface PluginStoreState {
   themePayload: ThemePayload | null
   bubble: BubbleState
   loaded: boolean
+  /** 可调参数自定义值（2026-12-12 契约扩展）：插件 id → 参数值，持久化在 settings.json */
+  paramValues: Record<string, PluginParamValues>
   bootstrap: () => Promise<void>
   refresh: () => Promise<void>
   applyActiveTheme: () => Promise<void>
@@ -62,6 +65,8 @@ interface PluginStoreState {
   saveBubble: (dataUrl: string, slice: number) => Promise<void>
   clearBubble: () => Promise<void>
   loadBubble: () => Promise<void>
+  loadParamValues: () => Promise<void>
+  setParamValues: (id: string, values: PluginParamValues) => Promise<void>
   createLocalPack: (name: string, rules: string, order?: number) => Promise<PluginInfo>
   updateLocalPack: (id: string, name: string, rules: string, order?: number) => Promise<PluginInfo>
   forkPack: (id: string, name?: string) => Promise<PluginInfo>
@@ -93,12 +98,26 @@ function userBubbleSpec(bubble: BubbleState): BubbleSpec | null {
   return { image: bubble.dataUrl, slice: bubble.slice, width: 24 }
 }
 
+/** 把插件参数自定义值合并进主题载荷；无自定义时原样返回。
+ * themePayload 始终保存「包内原始载荷」，合并只发生在应用到 DOM 的一刻。 */
+function mergedPayload(
+  themeId: string,
+  payload: ThemePayload,
+  paramValues: Record<string, PluginParamValues>
+): ThemePayload {
+  if (!themeId.startsWith('plugin:')) return payload
+  const values = paramValues[themeId.slice('plugin:'.length)]
+  if (!values || !payload.params?.length) return payload
+  return applyParamsToPayload(payload, payload.params, values)
+}
+
 export const usePluginStore = create<PluginStoreState>((set, get) => ({
   plugins: [],
   activeTheme: 'default',
   themePayload: null,
   bubble: { exists: false, slice: 8 },
   loaded: false,
+  paramValues: {},
 
   refresh: async () => {
     const result = (await api().invoke('plugin:list')) as PluginListResult | null
@@ -110,15 +129,16 @@ export const usePluginStore = create<PluginStoreState>((set, get) => ({
   },
 
   applyActiveTheme: async () => {
-    const { activeTheme, bubble } = get()
+    const { activeTheme, bubble, paramValues } = get()
     if (activeTheme.startsWith('plugin:')) {
       try {
         const payload = (await api().invoke('plugin:theme', {
           id: activeTheme.slice('plugin:'.length)
         })) as ThemePayload
         set({ themePayload: payload })
-        applyPluginTheme(activeTheme, payload)
-        applyBubbleImages(userBubbleSpec(bubble), payload)
+        const merged = mergedPayload(activeTheme, payload, paramValues)
+        applyPluginTheme(activeTheme, merged)
+        applyBubbleImages(userBubbleSpec(bubble), merged)
         return
       } catch (error) {
         // 主题插件损坏/被删时退回默认，绝不把界面留在半套变量里
@@ -132,7 +152,7 @@ export const usePluginStore = create<PluginStoreState>((set, get) => ({
   },
 
   bootstrap: async () => {
-    await Promise.all([get().refresh(), get().loadBubble()])
+    await Promise.all([get().refresh(), get().loadBubble(), get().loadParamValues()])
     await get().applyActiveTheme()
   },
 
@@ -159,8 +179,9 @@ export const usePluginStore = create<PluginStoreState>((set, get) => ({
     const payload = result?.payload
     set({ activeTheme: nextTheme, themePayload: payload || null })
     if (payload) {
-      applyPluginTheme(nextTheme, payload)
-      applyBubbleImages(userBubbleSpec(get().bubble), payload)
+      const merged = mergedPayload(nextTheme, payload, get().paramValues)
+      applyPluginTheme(nextTheme, merged)
+      applyBubbleImages(userBubbleSpec(get().bubble), merged)
     } else {
       applyBuiltinTheme(nextTheme)
       applyBubbleImages(userBubbleSpec(get().bubble), null)
@@ -174,8 +195,9 @@ export const usePluginStore = create<PluginStoreState>((set, get) => ({
       | null
     if (result?.payload) {
       set({ activeTheme: result.theme, themePayload: result.payload })
-      applyPluginTheme(result.theme, result.payload)
-      applyBubbleImages(userBubbleSpec(get().bubble), result.payload)
+      const merged = mergedPayload(result.theme, result.payload, get().paramValues)
+      applyPluginTheme(result.theme, merged)
+      applyBubbleImages(userBubbleSpec(get().bubble), merged)
     } else if (typeof result?.theme === 'string' && result.theme !== get().activeTheme) {
       set({ activeTheme: result.theme, themePayload: null })
       applyBuiltinTheme(result.theme)
@@ -223,6 +245,35 @@ export const usePluginStore = create<PluginStoreState>((set, get) => ({
     await api().invoke('bubble:clear')
     set({ bubble: { exists: false, dataUrl: undefined, slice: get().bubble.slice } })
     applyBubbleImages(null, get().themePayload)
+  },
+
+  loadParamValues: async () => {
+    try {
+      const settings = (await api().invoke('settings:get')) as Record<string, unknown> | null
+      const raw = settings?.pluginParams
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        set({ paramValues: raw as Record<string, PluginParamValues> })
+      }
+    } catch (error) {
+      console.warn('[plugin] 参数设置读取失败：', errorMessage(error))
+    }
+  },
+
+  setParamValues: async (id, values) => {
+    const paramValues = { ...get().paramValues, [id]: values }
+    set({ paramValues })
+    // 持久化：settings.json 原子写，卸载后残留键无害（安装回来自动生效）
+    try {
+      await api().invoke('settings:update', { pluginParams: paramValues })
+    } catch (error) {
+      console.warn('[plugin] 参数设置保存失败：', errorMessage(error))
+    }
+    const { activeTheme, themePayload } = get()
+    if (themePayload && activeTheme === `plugin:${id}`) {
+      const merged = mergedPayload(activeTheme, themePayload, paramValues)
+      applyPluginTheme(activeTheme, merged)
+      applyBubbleImages(userBubbleSpec(get().bubble), merged)
+    }
   },
 
   createLocalPack: async (name, rules, order = 0) => {

@@ -308,3 +308,65 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* ============================================================ */
+/* 组件槽位（2026-12-12 契约扩展）                                */
+/* 主题包可通过 components.toolbar / components.actionRow 调整    */
+/* 按钮的顺序 / 大小 / 颜色 / 圆角 / 显隐。值只来自白名单数据        */
+/* （--tb-<slot>-*），且仅在 html[data-components-styled] 时生效， */
+/* 无插件时零覆盖，不改变任何现有视觉。                             */
+/* ============================================================ */
+
+[data-components-styled] .input-area [data-slot="emoji"] { order: var(--tb-emoji-order, 0); }
+[data-components-styled] .input-area [data-slot="sticker"] { order: var(--tb-sticker-order, 0); }
+[data-components-styled] .input-area [data-slot="red-packet"] { order: var(--tb-red-packet-order, 0); }
+[data-components-styled] .input-area [data-slot="file"] { order: var(--tb-file-order, 0); }
+[data-components-styled] .input-area [data-slot="history"] { order: var(--tb-history-order, 0); }
+[data-components-styled] .input-area [data-slot="send"] { order: var(--tb-send-order, 0); }
+
+[data-components-styled] .input-area [data-slot="emoji"] > button,
+[data-components-styled] .input-area button[data-slot="emoji"] {
+  color: var(--tb-emoji-color, var(--text-secondary));
+  border-radius: var(--tb-emoji-radius, 6px);
+}
+[data-components-styled] .input-area [data-slot="sticker"] > button,
+[data-components-styled] .input-area button[data-slot="sticker"] {
+  color: var(--tb-sticker-color, var(--text-secondary));
+  border-radius: var(--tb-sticker-radius, 6px);
+}
+[data-components-styled] .input-area [data-slot="red-packet"] > button,
+[data-components-styled] .input-area button[data-slot="red-packet"] {
+  color: var(--tb-red-packet-color, var(--text-secondary));
+  border-radius: var(--tb-red-packet-radius, 6px);
+}
+[data-components-styled] .input-area [data-slot="file"] > button,
+[data-components-styled] .input-area button[data-slot="file"] {
+  color: var(--tb-file-color, var(--text-secondary));
+  border-radius: var(--tb-file-radius, 6px);
+}
+[data-components-styled] .input-area [data-slot="history"] > button,
+[data-components-styled] .input-area button[data-slot="history"] {
+  color: var(--tb-history-color, var(--text-secondary));
+  border-radius: var(--tb-history-radius, 6px);
+}
+[data-components-styled] .input-area [data-slot="send"] > button,
+[data-components-styled] .input-area button[data-slot="send"] {
+  color: var(--tb-send-color, var(--text-secondary));
+  border-radius: var(--tb-send-radius, 4px);
+}
+
+[data-components-styled] .input-area [data-slot="emoji"] svg { width: var(--tb-emoji-size, 19px); height: var(--tb-emoji-size, 19px); }
+[data-components-styled] .input-area [data-slot="sticker"] svg { width: var(--tb-sticker-size, 19px); height: var(--tb-sticker-size, 19px); }
+[data-components-styled] .input-area [data-slot="red-packet"] svg { width: var(--tb-red-packet-size, 19px); height: var(--tb-red-packet-size, 19px); }
+[data-components-styled] .input-area [data-slot="file"] svg { width: var(--tb-file-size, 19px); height: var(--tb-file-size, 19px); }
+[data-components-styled] .input-area [data-slot="history"] svg { width: var(--tb-history-size, 19px); height: var(--tb-history-size, 19px); }
+[data-components-styled] .input-area [data-slot="send"] svg { width: var(--tb-send-size, 19px); height: var(--tb-send-size, 19px); }
+
+[data-components-hidden~="emoji"] [data-slot="emoji"],
+[data-components-hidden~="sticker"] [data-slot="sticker"],
+[data-components-hidden~="red-packet"] [data-slot="red-packet"],
+[data-components-hidden~="file"] [data-slot="file"],
+[data-components-hidden~="history"] [data-slot="history"],
+[data-components-hidden~="send"] [data-slot="send"] {
+  display: none !important;
+}

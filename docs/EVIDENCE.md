@@ -57,7 +57,7 @@ stickers/   贴纸库（内置表情首次运行播种入库）
 
 - **社区仓库** [`ya-chang/xuyu-plugins`](https://github.com/ya-chang/xuyu-plugins)：提交 → PR → CI 校验 → 自动打包发布 → 市场可见，主程序只读 `registry.json`；市场托管在 LXI 站点（`xuyu.lxi.be` 主源，失败自动降级 raw / GitHub Pages）。
 - **格式**：`.xuyu-plugin`（zip），manifest 规范见仓库 `docs/manifest-spec.md`；类型 theme / prompt / sticker-pack。
-- **开发体验**：单插件校验 CLI（`validate-plugin.ps1`，目录/成品包两用含 zip-slip 检查）、开发指南（`docs/DEVELOPING.md`）、官方示例 9 个（主题 ×5 / 提示词 ×2 / 贴纸包 ×1 系列等）。
+- **开发体验**：单插件校验 CLI（`validate-plugin.ps1`，目录/成品包两用含 zip-slip 检查）、开发指南（`docs/DEVELOPING.md`）、官方示例 8 个（主题 ×7 / 贴纸包 ×1；2026-12-12 移除 2 个提示词包、新增可调参美化包「柔光主题」）。
 - **市场体验**：关键词搜索 + 分类筛选、批量更新（串行带进度）、**主题装前实时预览**（registry 内嵌色板快照，「试一试」临时套色，不落缓存一键恢复）。
 - 更新闭环：后台静默检查新版本，三态按钮（安装/更新/重新安装）+ 角标。
 

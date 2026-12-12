@@ -6,16 +6,29 @@ All notable changes to this project are documented in this file.
 
 推广就绪版候选：新增 TTS 语音线（系统语音开箱即用 + 云端可选、每角色音色语速），工程瘦身落地（表情 PNG 量化 −2.3MB、tokio 收敛），发布形态补齐便携绿色版。验证：203 vitest（36 文件）、cargo 153 用例（串行）、typecheck 干净、NSIS 签名构建通过。
 
+> 2026-12-12 构建二（版本号不变）：插件契约扩展（layout / components / params）+ 可视化调参面板 + 官方美化插件包「柔光主题」+ 交付标准全量测试修复。验证：223 vitest（37 文件）、cargo 159 用例（串行）、typecheck 干净。
+
 ### Added
 
 - **TTS 语音线（混合式）**：点按朗读单条消息 + 新消息自动朗读开关 + 每角色音色/语速配置；默认 Windows 系统语音（SAPI）开箱即用，可选云端 TTS（OpenAI 兼容 `/audio/speech`，服务商外置自填 Key，只存本机）。
 - **便携绿色版**：`Xuyu-Portable-<版本>.zip` 解压即用，数据与安装版共用 `%APPDATA%\app.xuyu.desktop`，发布页提供下载与数据位置说明。
+- **插件契约扩展（只增不改）**：`theme.json` 新增 `layout`（侧栏宽度/间距/列表圆角/三档密度）、`components`（工具栏与发送行按钮的显隐/顺序/大小/颜色/圆角，固定槽位宇宙内增删改）、`params`（可调参数声明：默认值/范围/说明，上限 16 条）三段；白名单校验、逃逸写法拒收，theme.rs / build-registry.ps1 / validate-plugin.ps1 / pluginTheme.ts 四处同步，含 Rust 校验用例（接受/越界拒绝/逃逸拒绝/装卸全流程）。
+- **插件中心可视化调参**：主题卡片新增「调参」入口，滑杆/枚举/取色器按包内 `params` 声明渲染，改动即生效并持久化到 `settings.json` 的 `pluginParams`，支持「恢复默认」；卸载后残留参数无害，重装自动生效。
+- **官方美化插件包「柔光主题」（soft-glow-theme）**：絮蓝柔光配色 + 雾蓝渐变背景 + 九宫格气泡 + Sora 字体 + settle/soft/mist 动效 + 可调布局/按钮，内置 10 项可视化参数；含市场预览图、参数自定义说明与许可出处清单。
 
 ### Changed
 
 - **内置表情 PNG 量化**：8 张 512×512 表情经 128 色量化同名覆盖，资源 3.03MB → 0.75MB（−75%），视觉无明显色带。
 - **tokio features 收敛**：`full` → 实际所需 7 项（rt-multi-thread/macros/fs/time/io-util/net/sync），编译与二进制双收益。
 - README「空桩系统」清单修正：`memory`（NMAFC 记忆）与 `emotion`（11 维情感状态机）已是实装系统。
+- 动效白名单只增：`bubble-enter` 增 `settle`、`toggle` 增 `soft`、`background-flow` 增 `mist`（soft 预设参数改编自 xiaxia-motion-library，MIT，注释留出处）；registry `preview` 快照新增 `layout` 段。
+
+### Fixed（2026-12-12 交付标准全量测试）
+
+- **记忆分词碎片污染压缩桶**：`memory/mod.rs` `local_extract` 的正则捕获会把截在词中间的碎片存进 mem 桶；新增 `clean_captured` 清洗（剥标点/停用字、实义字不足丢弃），回归用例 `extraction_drops_tokenization_fragments`。
+- **气泡 width 前端钳位不一致**：`pluginTheme.ts` 前端钳位下限 16 与后端校验 1~600 不一致，窄边框主题被悄悄改宽；对齐为 1~600（默认 24），回归用例见 `plugin-theme.test.ts`。
+- **调参面板关闭按钮误用字符图标**：改用图标包 `CloseIcon`（`icon-pack-audit.test.ts` 拦截后修复）。
+- 文档三处：`manifest-spec.md` 气泡 width 范围改 1~600（slice 1~64）；`EVIDENCE.md` 官方示例数量更正；两处文档的违禁字眼元描述改写为不含该字样的表述。
 
 ## [1.7.0] - 2026-12-11
 

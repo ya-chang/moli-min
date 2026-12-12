@@ -1242,6 +1242,215 @@ mod tests {
         assert!(theme::parse_and_validate(&theme_json(601), &dir).is_err());
     }
 
+    /// 2026-12-12 契约扩展：layout 布局规则——合法接受、越界拒绝、逃逸写法拒绝。
+    #[test]
+    fn theme_layout_accepts_rules_and_rejects_out_of_range_or_escape() {
+        let dir = temp_root("layout");
+        let ok = r##"{ "layout": { "sidebar-width": "280px", "sidebar-gap": "8px", "list-gap": "6px", "list-item-radius": "12px", "density": "cozy" } }"##;
+        let payload = theme::parse_and_validate(ok, &dir).unwrap();
+        assert_eq!(payload.layout.get("sidebar-width").unwrap(), "280px");
+        assert_eq!(payload.layout.get("density").unwrap(), "cozy");
+
+        // 越界拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "layout": { "sidebar-width": "90px" } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "layout": { "list-gap": "64px" } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "layout": { "density": "huge" } }"##,
+            &dir
+        )
+        .is_err());
+        // 未知键 / 非法格式 / 逃逸写法拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "layout": { "custom-css": "1px" } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "layout": { "list-gap": "8em" } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "layout": { "list-gap": "url(evil)" } }"##,
+            &dir
+        )
+        .is_err());
+    }
+
+    /// 2026-12-12 契约扩展：components 组件槽位——固定按钮宇宙内增删改可接受，
+    /// 未知槽位 / 越界样式 / CSS 逃逸写法一律拒绝。
+    #[test]
+    fn theme_components_accepts_slots_and_rejects_unknown() {
+        let dir = temp_root("components");
+        let ok = r##"{ "components": {
+            "toolbar": [
+                { "id": "emoji", "visible": true, "order": 2, "size": "22px", "color": "#5B6CE8", "radius": "10px" },
+                { "id": "red-packet", "visible": false }
+            ],
+            "actionRow": [ { "id": "send", "order": 1, "color": "#FFFFFF" } ]
+        } }"##;
+        let payload = theme::parse_and_validate(ok, &dir).unwrap();
+        assert_eq!(payload.components.toolbar.len(), 2);
+        assert_eq!(payload.components.toolbar[0].id, "emoji");
+        assert_eq!(payload.components.toolbar[0].order, Some(2));
+        assert_eq!(payload.components.toolbar[1].visible, Some(false));
+        assert_eq!(payload.components.action_row[0].id, "send");
+
+        // 未知槽位 / 未知字段拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "components": { "toolbar": [ { "id": "run-script" } ] } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "components": { "toolbar": [ { "id": "emoji", "onclick": "x" } ] } }"##,
+            &dir
+        )
+        .is_err());
+        // 分组不许串（send 不在 toolbar，emoji 不在 actionRow）
+        assert!(theme::parse_and_validate(
+            r##"{ "components": { "toolbar": [ { "id": "send" } ] } }"##,
+            &dir
+        )
+        .is_err());
+        // 越界样式 / 逃逸写法拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "components": { "toolbar": [ { "id": "emoji", "size": "200px" } ] } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "components": { "toolbar": [ { "id": "emoji", "color": "url(x)" } ] } }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "components": { "toolbar": [ { "id": "emoji", "order": 500 } ] } }"##,
+            &dir
+        )
+        .is_err());
+    }
+
+    /// 2026-12-12 契约扩展：params 可调参数声明——默认值/范围/说明合法接受；
+    /// 越界、target 逃逸、类型错配、未知字段拒绝。
+    #[test]
+    fn theme_params_accepts_declaration_and_rejects_bad_target_or_escape() {
+        let dir = temp_root("params");
+        let ok = r##"{ "params": [
+            { "key": "bubble-radius", "label": "气泡圆角", "desc": "聊天气泡的圆角大小",
+              "type": "number", "target": "metrics.bubble-radius",
+              "default": "16px", "min": "0px", "max": "32px", "step": "1px" },
+            { "key": "density", "label": "界面密度", "type": "enum", "target": "layout.density",
+              "options": ["compact", "cozy", "relaxed"], "default": "cozy" },
+            { "key": "accent", "label": "主色", "type": "color", "target": "colors.primary-color",
+              "default": "#5B6CE8" }
+        ] }"##;
+        let payload = theme::parse_and_validate(ok, &dir).unwrap();
+        assert_eq!(payload.params.len(), 3);
+        assert_eq!(payload.params[0].key, "bubble-radius");
+        assert_eq!(payload.params[0].default, "16px");
+        assert_eq!(payload.params[2].param_type, "color");
+
+        // default 越出 min~max 拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "r", "label": "圆角", "type": "number",
+                "target": "metrics.bubble-radius", "default": "64px", "min": "0px", "max": "32px" } ] }"##,
+            &dir
+        )
+        .is_err());
+        // target 指向白名单外 / 格式错误拒绝（逃逸）
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "r", "label": "圆角", "type": "number",
+                "target": "metrics.evil-key", "default": "1px" } ] }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "r", "label": "圆角", "type": "number",
+                "target": "styles[\"body\"]", "default": "1px" } ] }"##,
+            &dir
+        )
+        .is_err());
+        // 类型错配（color 指向 metrics）拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "r", "label": "圆角", "type": "color",
+                "target": "metrics.bubble-radius", "default": "#fff" } ] }"##,
+            &dir
+        )
+        .is_err());
+        // enum default 不在 options 拒绝；选项含逃逸写法拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "d", "label": "密度", "type": "enum", "target": "layout.density",
+                "options": ["compact", "cozy"], "default": "relaxed" } ] }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "d", "label": "密度", "type": "enum", "target": "layout.density",
+                "options": ["compact", "expression(1)"], "default": "compact" } ] }"##,
+            &dir
+        )
+        .is_err());
+        // key 重复 / 未知字段拒绝
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [
+                { "key": "a", "label": "一", "type": "color", "target": "colors.primary-color", "default": "#fff" },
+                { "key": "a", "label": "二", "type": "color", "target": "colors.primary-hover", "default": "#fff" }
+            ] }"##,
+            &dir
+        )
+        .is_err());
+        assert!(theme::parse_and_validate(
+            r##"{ "params": [ { "key": "a", "label": "一", "type": "color", "target": "colors.primary-color",
+                "default": "#fff", "exec": "cmd" } ] }"##,
+            &dir
+        )
+        .is_err());
+    }
+
+    /// 全流程代码级验证：安装 → 启用主题 → 载荷含新契约字段 → 卸载。
+    #[test]
+    fn theme_lifecycle_install_select_payload_uninstall() {
+        let root = temp_root("lifecycle");
+        let settings = root.join("global").join("settings.json");
+        let theme_json = r##"{
+            "name": "柔光", "colors": { "primary-color": "#5B6CE8" },
+            "metrics": { "bubble-radius": "16px" },
+            "motion": { "toggle": "soft", "background-flow": "mist", "bubble-enter": "settle" },
+            "layout": { "sidebar-width": "280px", "density": "relaxed" },
+            "components": { "toolbar": [ { "id": "sticker", "order": 1, "size": "20px" } ] },
+            "params": [ { "key": "bubble-radius", "label": "气泡圆角", "type": "number",
+                "target": "metrics.bubble-radius", "default": "16px", "min": "0px", "max": "32px" } ]
+        }"##;
+        let bytes = plugin_zip(&[
+            (
+                "plugin.json",
+                r#"{"id":"com.xuyu.soft","name":"柔光","version":"1.0.0","type":"theme","entry":{"theme":"theme.json"}}"#,
+            ),
+            ("theme.json", theme_json),
+        ]);
+        let info = install_zip_in(&root, &bytes).unwrap();
+        assert_eq!(info.kind, "theme");
+
+        select_theme_in(&root, &settings, "plugin:com.xuyu.soft").unwrap();
+        let payload = plugin_theme_payload_in(&root, "com.xuyu.soft").unwrap();
+        assert_eq!(payload.layout.get("density").unwrap(), "relaxed");
+        assert_eq!(payload.components.toolbar[0].id, "sticker");
+        assert_eq!(payload.params[0].target, "metrics.bubble-radius");
+        assert_eq!(payload.motion.get("toggle").unwrap(), "soft");
+
+        assert!(uninstall_in(&root, "com.xuyu.soft", &[]).unwrap());
+        assert!(plugin_theme_payload_in(&root, "com.xuyu.soft").is_err());
+    }
+
     #[test]
     fn theme_pack_with_root_assets_installs() {
         // 回归用例：主题包的背景/气泡/字体放根目录必须能装（此前误只放行 assets/ 导致拒装）

@@ -762,6 +762,39 @@ const RULES: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// 捕获片段首尾可能出现的标点（与 STOP_CHARS 一起用于清理规则抽取的碎片）。
+const CAPTURE_EDGE_PUNCT: &str =
+    "，。！？；：、“”‘’「」『』【】《》〈〉（）()〔〕…—-·,.!?;:()[]{}\"'`~ ";
+
+/// 清理规则抽取的捕获片段：丢掉「的颜色」「的，对吧。」这类分词碎片。
+/// 规则：首尾剥掉标点与停用字；剩余实义字（非停用中文 / 英文数字）少于 2 个丢弃；
+/// 原片段以标点或停用字开头（截在词中间的碎片）时，要求实义字不少于 3 个。
+fn clean_captured(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let starts_junk = trimmed
+        .chars()
+        .next()
+        .map(|c| is_stop(c) || CAPTURE_EDGE_PUNCT.contains(c))
+        .unwrap_or(true);
+    let cleaned: String = trimmed
+        .trim_matches(|c: char| is_stop(c) || CAPTURE_EDGE_PUNCT.contains(c))
+        .to_string();
+    if cleaned.chars().count() < 2 {
+        return None;
+    }
+    let meaningful = cleaned
+        .chars()
+        .filter(|c| (is_cjk(*c) && !is_stop(*c)) || c.is_ascii_alphanumeric())
+        .count();
+    if meaningful < 2 || (starts_junk && meaningful < 3) {
+        return None;
+    }
+    Some(cleaned)
+}
+
 pub fn local_extract(texts: &[String]) -> Vec<(String, String, i32)> {
     let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for text in texts {
@@ -770,12 +803,12 @@ pub fn local_extract(texts: &[String]) -> Vec<(String, String, i32)> {
                 if let Ok(re) = Regex::new(pattern) {
                     for captures in re.captures_iter(text) {
                         for part in captures.iter().skip(1).flatten() {
-                            let value = part.as_str().trim();
-                            if value.chars().count() >= 2 {
+                            // 回归修复：分词碎片（如「的颜色」「的，对吧。」）不再进压缩记忆桶
+                            if let Some(value) = clean_captured(part.as_str()) {
                                 found
                                     .entry((*category).to_string())
                                     .or_default()
-                                    .insert(value.to_string());
+                                    .insert(value);
                             }
                         }
                     }
@@ -1759,5 +1792,36 @@ mod tests {
         assert!(categories.contains("承诺"));
         assert!(categories.contains("喜好"));
         assert!(categories.contains("时间"));
+    }
+
+    /// 回归用例：分词碎片「的颜色」「的，对吧。」不得进压缩记忆桶（2026-12-12 交付审计发现）；
+    /// 正常短捕获（如「日出」）必须保留。
+    #[test]
+    fn extraction_drops_tokenization_fragments() {
+        let texts = vec![
+            "她很开心的颜色。".to_string(),
+            "别生气的，对吧。".to_string(),
+        ];
+        let extracted = local_extract(&texts);
+        for (category, content, _) in &extracted {
+            assert!(
+                !content.contains("的颜色") && !content.contains("对吧"),
+                "碎片混入 {} 桶：{}",
+                category,
+                content
+            );
+        }
+        assert!(
+            extracted.iter().all(|(_, content, _)| content != "的颜色" && content != "的，对吧。"),
+            "碎片原文不得直接入库：{:?}",
+            extracted
+        );
+
+        let keep = local_extract(&["我很喜欢日出".to_string()]);
+        assert!(
+            keep.iter().any(|(category, content, _)| category == "喜好" && content == "日出"),
+            "正常短捕获应保留：{:?}",
+            keep
+        );
     }
 }

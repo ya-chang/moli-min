@@ -1,0 +1,183 @@
+/* src/renderer/components/plugins/PluginParamPanel.css */
+/* 可视化调参面板：柔和圆角、轻量层级，沿用应用主题变量 */
+
+.param-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.param-card {
+  width: 420px;
+  max-width: 92vw;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--bg-primary);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+
+.param-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.param-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.param-card__close {
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.param-card__close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.param-card__hint {
+  margin: 0 0 12px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.param-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.param-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.param-row__label {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.param-row__desc {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.param-row__control {
+  display: flex;
+  align-items: center;
+}
+
+.param-row__range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.param-row__range input[type='range'] {
+  flex: 1;
+  accent-color: var(--primary-color);
+}
+
+.param-row__value {
+  min-width: 52px;
+  text-align: right;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.param-row__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.param-chip {
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.param-chip:hover {
+  border-color: var(--primary-color);
+  color: var(--text-primary);
+}
+
+.param-chip--active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+.param-row__color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.param-row__color input[type='color'] {
+  width: 40px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.param-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.param-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 6px 16px;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.param-btn:hover {
+  background: var(--bg-hover);
+}
+
+.param-btn--primary {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+.param-btn--primary:hover {
+  background: var(--primary-hover);
+}

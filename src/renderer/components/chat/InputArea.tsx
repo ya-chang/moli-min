@@ -155,7 +155,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
       {/* 工具栏（输入框上方） */}
       <div className="input-area__toolbar">
         <div className="input-area__toolbar-left">
-          <div className="input-area__emoji-wrapper">
+          <div className="input-area__emoji-wrapper" data-slot="emoji">
             <button
               className={`input-area__tool-btn ${emojiOpen ? 'input-area__tool-btn--active' : ''}`}
               title="表情"
@@ -169,7 +169,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
               <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
             )}
           </div>
-          <div className="input-area__emoji-wrapper">
+          <div className="input-area__emoji-wrapper" data-slot="sticker">
             <button
               className={`input-area__tool-btn ${stickerOpen ? 'input-area__tool-btn--active' : ''}`}
               title="表情包"
@@ -186,7 +186,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
               />
             )}
           </div>
-          <div className="input-area__emoji-wrapper">
+          <div className="input-area__emoji-wrapper" data-slot="red-packet">
             <button
               className={`input-area__tool-btn ${redPacketOpen ? 'input-area__tool-btn--active' : ''}`}
               title="红包/转账"
@@ -207,6 +207,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
             className="input-area__tool-btn input-area__tool-btn--disabled"
             title="文件发送暂未开放"
             aria-label="文件发送暂未开放"
+            data-slot="file"
             disabled
           >
             <FileIcon size={19} />
@@ -215,6 +216,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
             className="input-area__tool-btn"
             title="搜索聊天记录 (Ctrl+F)"
             aria-label="搜索聊天记录"
+            data-slot="history"
             onClick={onOpenHistory}
             disabled={!onOpenHistory}
           >
@@ -298,6 +300,7 @@ export function InputArea({ quoteMessage, onClearQuote, disabled, busy, characte
         <button
           className={`input-area__send-btn ${inputValue.trim() && !disabled && !busy ? 'input-area__send-btn--active' : ''}`}
           onClick={handleSend}
+          data-slot="send"
           disabled={!inputValue.trim() || disabled || busy}
         >
           发送

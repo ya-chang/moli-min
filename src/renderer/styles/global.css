@@ -38,6 +38,12 @@
   --message-gap: 8px;
   --bubble-radius: 6px;
   --bubble-padding: 8px 12px;
+  /* 主题包可调的布局项（2026-12-12 契约扩展）；默认值 = 现状，不装插件零变化 */
+  --sidebar-width: 260px;
+  --sidebar-gap: 8px;
+  --list-gap: 0px;
+  --list-item-radius: 0px;
+  --density-space: 12px;
   /* 主题包聊天背景；内置主题为 none */
   --chat-bg-image: none;
 

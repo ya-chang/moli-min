@@ -30,6 +30,12 @@
   animation: xuyu-pop-in calc(400ms * var(--motion-speed)) cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+/* 纸卡落位：先斜一点再轻轻摆正落座（2026-12-12 契约扩展）
+   气质参考夏夏动效库 note-08「纸卡堆栈」（MIT），纯 CSS 重新演绎 */
+[data-motion-bubble-enter='settle'] .message-content {
+  animation: xuyu-settle-in calc(520ms * var(--motion-speed)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* 极简纸感：安静地上浮一点，像纸片落位 */
 @keyframes xuyu-fade-rise {
   from {
@@ -87,6 +93,22 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+/* 纸卡落位：微旋转 + 微下沉的落座感 */
+@keyframes xuyu-settle-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) rotate(-1.2deg) scale(0.98);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(0.4deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
   }
 }
 
@@ -332,6 +354,54 @@
   }
 }
 
+/* —— 柔光新拟物：轻按沉一下再滑动落位 ——
+   2026-12-12 契约扩展。按压-沉降节奏与新拟物明暗双影参数
+   改编自夏夏动效库 source/19-neumorph-switch.js（MIT）© 夏夏的AI灵感，保留版权与许可声明：
+   双影配方 feDropShadow(-5.25,-5.25,3.5,#fff,0.94) + feDropShadow(5.25,5.25,3.85,#a7afa5,0.49)，
+   平滑缓动 ease(n)=n²(3-2n)。此为纯 CSS 数据化重写，不含其源码。 */
+[data-motion-toggle='soft'] .settings-toggle-slider,
+[data-motion-toggle='soft'] .contact-detail__toggle-slider,
+[data-motion-toggle='soft'] .notification-settings-toggle-slider {
+  background: color-mix(in srgb, var(--bg-secondary) 82%, #d8dcd5);
+  box-shadow: inset -2px -2px 5px rgba(167, 175, 165, 0.35), inset 2px 2px 5px rgba(255, 255, 255, 0.85);
+  transition: background 0.3s ease;
+}
+
+[data-motion-toggle='soft'] .settings-toggle input:checked + .settings-toggle-slider,
+[data-motion-toggle='soft'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider,
+[data-motion-toggle='soft'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider {
+  background: color-mix(in srgb, var(--primary-color) 26%, var(--bg-secondary));
+}
+
+[data-motion-toggle='soft'] .settings-toggle-slider::before,
+[data-motion-toggle='soft'] .contact-detail__toggle-slider::before,
+[data-motion-toggle='soft'] .notification-settings-toggle-slider::before {
+  box-shadow: -3.5px -3.5px 5px rgba(255, 255, 255, 0.94), 3.5px 3.5px 5.5px rgba(167, 175, 165, 0.49);
+  transition: transform 0.32s cubic-bezier(0.45, 0, 0.15, 1);
+}
+
+[data-motion-toggle='soft'] .settings-toggle input:checked + .settings-toggle-slider::before,
+[data-motion-toggle='soft'] .contact-detail__toggle input:checked + .contact-detail__toggle-slider::before,
+[data-motion-toggle='soft'] .notification-settings-toggle input:checked + .notification-settings-toggle-slider::before {
+  animation: xuyu-knob-soft calc(380ms * var(--motion-speed)) cubic-bezier(0.45, 0, 0.15, 1) both;
+}
+
+/* 按压先沉 3px（对应原稿 press() 的下沉量），再滑动落位 */
+@keyframes xuyu-knob-soft {
+  0% {
+    transform: translateX(0) translateY(0);
+  }
+  30% {
+    transform: translateX(7px) translateY(3px);
+  }
+  70% {
+    transform: translateX(16px) translateY(1px);
+  }
+  100% {
+    transform: translateX(18px) translateY(0);
+  }
+}
+
 /* ============================================================
    三、背景流光（background-flow）
    叠在 .chat-window 的背景图之上、内容之下，纯装饰不拦截指针。
@@ -340,7 +410,8 @@
 [data-motion-background-flow='aurora'] .chat-window::after,
 [data-motion-background-flow='sheen'] .chat-window::after,
 [data-motion-background-flow='scan'] .chat-window::after,
-[data-motion-background-flow='drift'] .chat-window::after {
+[data-motion-background-flow='drift'] .chat-window::after,
+[data-motion-background-flow='mist'] .chat-window::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -429,6 +500,27 @@
   }
   to {
     background-position: 90% 70%;
+  }
+}
+
+/* 晨雾弥散：超大柔光团极慢呼吸漂移（2026-12-12 契约扩展）
+   气质参考夏夏动效库 note-21「弥散光 UI 组件」，纯 CSS 重新演绎 */
+[data-motion-background-flow='mist'] .chat-window::after {
+  background:
+    radial-gradient(65% 75% at 30% 25%, rgba(91, 108, 232, 0.16), transparent 72%),
+    radial-gradient(70% 80% at 75% 70%, rgba(126, 200, 255, 0.13), transparent 74%),
+    radial-gradient(60% 70% at 55% 105%, rgba(160, 120, 255, 0.1), transparent 76%);
+  background-size: 130% 130%;
+  filter: blur(2px);
+  animation: xuyu-mist-flow calc(40s * var(--motion-speed)) ease-in-out infinite alternate;
+}
+
+@keyframes xuyu-mist-flow {
+  from {
+    background-position: 0% 10%;
+  }
+  to {
+    background-position: 100% 90%;
   }
 }
 

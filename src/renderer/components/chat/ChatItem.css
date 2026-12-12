@@ -4,11 +4,13 @@
 .chat-item {
   display: flex;
   align-items: center;
-  padding: 12px;
+  padding: var(--density-space, 12px);
   cursor: pointer;
   transition: background-color 0.15s ease;
   border-left: 3px solid transparent;
   position: relative;
+  /* 主题包可调列表项圆角（2026-12-12 契约扩展），默认 0 = 现状 */
+  border-radius: var(--list-item-radius, 0px);
 }
 
 .chat-item:hover {

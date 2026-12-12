@@ -91,6 +91,18 @@ describe('气泡图优先级', () => {
     expect(root().classList.contains('has-bubble-self')).toBe(false)
     expect(root().style.getPropertyValue('--bubble-self-image')).toBe('')
   })
+
+  it('气泡 width 钳位与后端校验一致（1~600，默认 24）', () => {
+    // 回归：前端此前把下限钳到 16，后端允许 1~600，主题包写窄边框会被悄悄改宽
+    applyBubbleImages({ image: 'data:image/png;base64,USER', slice: 8, width: 4 }, null)
+    expect(root().style.getPropertyValue('--bubble-self-width')).toBe('4px')
+    applyBubbleImages({ image: 'data:image/png;base64,USER', slice: 8, width: 0 }, null)
+    expect(root().style.getPropertyValue('--bubble-self-width')).toBe('1px')
+    applyBubbleImages({ image: 'data:image/png;base64,USER', slice: 8, width: 9999 }, null)
+    expect(root().style.getPropertyValue('--bubble-self-width')).toBe('600px')
+    applyBubbleImages({ image: 'data:image/png;base64,USER', slice: 8 }, null)
+    expect(root().style.getPropertyValue('--bubble-self-width')).toBe('24px')
+  })
 })
 
 describe('首屏预应用', () => {
