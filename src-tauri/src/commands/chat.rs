@@ -56,18 +56,29 @@ pub async fn chat_history(params: Value) -> Result<Value, String> {
     }
 }
 
+/// 打字节奏三档（设置「打字速度」，前端以 typingPace 传入）：
+/// standard=拟人节奏 100–300ms/段（默认），fast=30–80ms/段，instant=不等待整段直出。
+/// 未知值一律按 standard 处理：前端传参出错时不改变默认手感。
+fn pace_delay_range(pace: &str) -> Option<(u64, u64)> {
+    match pace {
+        "instant" => None,
+        "fast" => Some((30, 80)),
+        _ => Some((100, 300)),
+    }
+}
+
 /// 把引擎发来的 StreamEvent 按真人打字节奏投递给前端。
 ///
 /// 关键顺序约束（P0 修复）：`is_last` 事件必须是 emitted 序列的最后一个。
 /// 收到它之前要先冲刷 buffer 残留，否则残留会以 `is_last=false` 落在 END 之后，
 /// 前端会把消息状态从 `sent` 回退成 `sending`，且 replace 模式下内容重复一遍。
 ///
-/// `with_delay=false` 供回归测试关闭打字节奏，逻辑与生产完全一致。
+/// `delay_range=None` 供即时模式与回归测试关闭打字节奏，逻辑与生产完全一致。
 async fn deliver_stream<F>(
     mut rx: mpsc::UnboundedReceiver<StreamEvent>,
     emit_id: String,
     mut emit: F,
-    with_delay: bool,
+    delay_range: Option<(u64, u64)>,
 ) where
     F: FnMut(StreamEvent),
 {
@@ -125,8 +136,8 @@ async fn deliver_stream<F>(
             };
             index += 1;
             emit(chunk);
-            if with_delay {
-                let delay = 100.0 + rng.next_f64() * 200.0;
+            if let Some((lo, hi)) = delay_range {
+                let delay = lo as f64 + rng.next_f64() * (hi.saturating_sub(lo)) as f64;
                 tokio::time::sleep(Duration::from_millis(delay as u64)).await;
             }
         }
@@ -152,6 +163,14 @@ pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
     let emit_window = window.clone();
     let emit_id = id.clone();
 
+    // 打字速度三档由前端设置传入（typingPace），缺省保持拟人节奏
+    let delay_range = pace_delay_range(
+        params
+            .get("typingPace")
+            .and_then(Value::as_str)
+            .unwrap_or("standard"),
+    );
+
     let engine_future = engine.send_stream(send_params, tx);
     let deliver_future = deliver_stream(
         rx,
@@ -159,7 +178,7 @@ pub async fn chat_send(window: Window, params: Value) -> Result<Value, String> {
         move |chunk| {
             let _ = emit_window.emit("chat:chunk", &chunk);
         },
-        true,
+        delay_range,
     );
 
     let (result, ()) = tokio::join!(engine_future, deliver_future);
@@ -302,7 +321,7 @@ mod tests {
             move |chunk| {
                 sink.lock().unwrap().push(chunk);
             },
-            false,
+            None,
         )
         .await;
         let result = captured.lock().unwrap().clone();
@@ -419,5 +438,49 @@ mod tests {
         assert!(!is_exportable_text(&serde_json::json!({
             "role": "assistant", "content": "", "type": "red_packet"
         })));
+    }
+
+    /// 打字速度三档映射：标准 100–300ms/段、快 30–80ms/段、即时不等待，未知值按标准兜底。
+    #[test]
+    fn pace_delay_range_maps_three_modes() {
+        assert_eq!(pace_delay_range("standard"), Some((100, 300)));
+        assert_eq!(pace_delay_range("fast"), Some((30, 80)));
+        assert_eq!(pace_delay_range("instant"), None);
+        assert_eq!(
+            pace_delay_range("whatever"),
+            Some((100, 300)),
+            "未知档位按 standard 兜底"
+        );
+    }
+
+    /// 打字节奏分支（delay_range=Some）不得改变投递顺序与完整性。
+    /// 用 (0,0) 让 sleep 立即返回，覆盖此前测试全走 None 时触不到的延迟分支。
+    #[tokio::test]
+    async fn paced_delivery_preserves_order_and_completeness() {
+        let events = vec![
+            ev("A。", false, None),
+            ev("B。", false, None),
+            ev("C。", true, Some(false)),
+        ];
+        let (tx, rx) = mpsc::unbounded_channel();
+        for event in events {
+            let _ = tx.send(event);
+        }
+        drop(tx);
+        let captured = Arc::new(Mutex::new(Vec::new()));
+        let sink = captured.clone();
+        deliver_stream(
+            rx,
+            "e2e".to_string(),
+            move |chunk| {
+                sink.lock().unwrap().push(chunk);
+            },
+            Some((0, 0)),
+        )
+        .await;
+        let out = captured.lock().unwrap().clone();
+        let rendered: String = out.iter().map(|event| event.content.as_str()).collect();
+        assert_eq!(rendered, "A。B。C。", "分片顺序与内容不得受打字节奏影响");
+        assert_eq!(out.last().unwrap().is_last, true);
     }
 }

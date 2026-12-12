@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useChatSessionStore } from '../../stores/chatSessionStore'
 import { useChatBgStore } from '../../stores/chatBgStore'
 import { usePluginStore } from '../../stores/pluginStore'
-import { useUIStore } from '../../stores/uiStore'
+import { useUIStore, type TypingPace } from '../../stores/uiStore'
 import { APP_VERSION, applyProviderOverrides } from '@shared/constants'
 import { fileToCompressedDataUrl } from '../../lib/image'
 import { DEFAULT_TTS_SETTINGS, normalizeTtsSettings, type TtsSettings } from '../../lib/tts'
@@ -23,6 +23,7 @@ interface LoadedSettings {
   providerListUrl?: string
   showThinking?: boolean
   soundEnabled?: boolean
+  typingPace?: TypingPace
   tts?: TtsSettings
 }
 
@@ -67,6 +68,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const setShowThinking = useUIStore((s) => s.setShowThinking)
   const soundEnabled = useUIStore((s) => s.soundEnabled)
   const setSoundEnabled = useUIStore((s) => s.setSoundEnabled)
+  const typingPace = useUIStore((s) => s.typingPace)
+  const setTypingPace = useUIStore((s) => s.setTypingPace)
   const bgInputRef = useRef<HTMLInputElement>(null)
   const bubbleInputRef = useRef<HTMLInputElement>(null)
   // 字号滑块拖动一次会触发几十次 onChange，每一次都是一次整文件读-改-写 settings.json。
@@ -103,6 +106,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
       }
       if (typeof settings.soundEnabled === 'boolean') {
         useUIStore.getState().setSoundEnabled(settings.soundEnabled)
+      }
+      if (settings.typingPace === 'standard' || settings.typingPace === 'fast' || settings.typingPace === 'instant') {
+        useUIStore.getState().setTypingPace(settings.typingPace)
       }
       if (typeof settings.providerListUrl === 'string') setProviderUrl(settings.providerListUrl)
       setTts(normalizeTtsSettings(settings.tts))
@@ -184,6 +190,11 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
   const handleSoundEnabledChange = (next: boolean): void => {
     setSoundEnabled(next)
     saveSettings({ soundEnabled: next })
+  }
+
+  const handleTypingPaceChange = (next: TypingPace): void => {
+    setTypingPace(next)
+    saveSettings({ typingPace: next })
   }
 
   const updateTts = (patch: Partial<TtsSettings>): void => {
@@ -381,6 +392,20 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): React.JSX.Elemen
                 aria-label="消息提示音"
               />
             </label>
+            <label className="settings-tts-field">
+              <span className="settings-tts-label">打字速度</span>
+              <select
+                className="settings-tts-select"
+                value={typingPace}
+                onChange={(event) => handleTypingPaceChange(event.target.value as TypingPace)}
+                aria-label="打字速度"
+              >
+                <option value="fast">快（推荐，保留打字节奏）</option>
+                <option value="standard">标准（拟人慢速）</option>
+                <option value="instant">即时（整段直接显示）</option>
+              </select>
+            </label>
+            <p className="settings-hint">控制回复逐段显示的节奏；回复的实际生成速度取决于所选模型与网络</p>
           </div>
 
           <div className="settings-section">

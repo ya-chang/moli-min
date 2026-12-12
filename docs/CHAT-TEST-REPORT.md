@@ -320,3 +320,27 @@
 - 新增测试 30 个（avatar-default 8 + context-compress 10 + context-compress-ui 4 + notify-sound 5 + render-window 3），只增不减。
 - 门禁：tsc exit 0；**vitest 272/272（46 文件）**；cargo 串行全绿（`tmp/cargo-test-round6.log`）。
 - 出包：`build-release.ps1` 归档 `C:\Users\admin\Desktop\Moli安装包\`（版本号不变，不造 Release、仓库根 latest.json 还原、不发布页）；敏感扫描两仓库零命中。
+
+---
+
+## 第七轮（2026-12-12）：回复速度优化 + 测试器输入定位修复
+
+用户反馈两件：①"ai 回答的怎么这么慢"；②上下文自动测试器"他会自动输入到搜索框里"。
+
+### 现状 → 改动 → 验证
+
+| # | 问题（用户反馈） | 根因/改动 | 验证方式 |
+|---|---|---|---|
+| 1 | AI 回复很慢 | 真实生成速度取决于模型与网络；但应用侧还有一个**人为拖慢环节**：`commands/chat.rs` `deliver_stream` 把流式正文按 100–300ms/段的"拟人打字节奏"逐段投递（长回复叠加可达数秒）。**改为三档可调**：设置「聊天显示 → 打字速度」快（30–80ms/段，默认）/标准（100–300ms/段）/即时（整段直出），`chat:send` 随请求传 `typingPace`，后端 `pace_delay_range` 映射（未知值按标准兜底）；持久化 `settings.json` | `typing-pace.test.tsx` 4 例（三档持久化/非法档位不覆盖/store 默认/发送链路传参）；Rust `pace_delay_range_maps_three_modes` + `paced_delivery_preserves_order_and_completeness`（补测此前走不到的延迟分支） |
+| 2 | 测试器把题目打进顶部搜索框 | `ContextTester.ps1` `Find-EditBox` 用 FindFirst 取 UIA 树第一个 Edit，命中顶部「搜索联系人」搜索框；改为遍历全部编辑框、跳过名字/帮助文本含「搜索」的、取 BoundingRectangle 最靠下的（聊天输入框固定底部），多框时写日志、全跳过时回退第一个 | 对运行中的絮语窗口实测：2 个编辑框（搜索框 y=12 跳过、聊天输入框 y=689 命中）；PSParser 0 错；GUI 冒烟正常 |
+
+### 决策记录（无人值守）
+
+- 打字节奏默认档由「标准」改为「快」：用户直接抱怨慢，快档保留逐段打字手感又显著提速；要原手感回「标准」，要最快切「即时」。回复实际生成速度（模型/网络）不在应用侧可控范围，设置项旁已注明。
+- 测试器选框逻辑不加控件 ID 硬编码（WebView2 控件无稳定 AutomationId），用"跳过搜索 + 取最下方"的启发式，聊天输入框固定底部这一布局事实不变即稳定。
+- 不加 Rust 新命令、不动插件契约，仅 `chat:send` 增可选参数（缺省标准档，旧调用形状不受影响）。
+
+### 回归与门禁（第七轮）
+
+- 新增测试 6 个（typing-pace 4 + Rust 2），只增不减。
+- 门禁：tsc exit 0；**vitest 276/276（47 文件）**；cargo 串行全绿（162 用例，`tmp/cargo-test-round7.log`）。

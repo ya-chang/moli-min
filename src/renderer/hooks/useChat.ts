@@ -6,6 +6,7 @@ import { useChatStore } from '../stores/chatStore'
 import { useChatListStore } from '../stores/chatListStore'
 import { useChatSessionStore } from '../stores/chatSessionStore'
 import { useUserStore } from '../stores/userStore'
+import { useUIStore } from '../stores/uiStore'
 import { resolvePromptPacks } from '../stores/pluginStore'
 import { assemblePersona } from '../lib/promptAssembly'
 import { estimateMessagesTokens, estimateTokens, type TokenUsage } from '../lib/tokenUsage'
@@ -455,7 +456,9 @@ export const useChat = (): {
         history,
         persona,
         quoteContent: quoteMeta?.quotedContent as string | undefined,
-        userName: useUserStore.getState().name || undefined
+        userName: useUserStore.getState().name || undefined,
+        // 打字速度三档（standard/fast/instant），由后端控制逐段投递节奏
+        typingPace: useUIStore.getState().typingPace
       })
 
       const response = result as {
