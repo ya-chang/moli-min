@@ -58,7 +58,21 @@ function Parse-Questions {
 
 # ------------------------- 窗口与 UIA -------------------------
 function Get-XuyuWindow {
-    $proc = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -match '絮语|Xuyu' } | Select-Object -First 1
+    # 2026-12-12 修复：标题宽松匹配会抢错窗口——豆包对话窗标题里恰好含「絮语Xuyu」，
+    # 测试器自己的窗标题也是「絮语 Xuyu 上下文自动测试器」，都可能被当成目标，
+    # 题目就会打进豆包/测试器自己，絮语这边看起来就是"没有自动跑"。
+    # 现在：优先按进程名 xuyu 精确找，兜底匹配才用标题并排除豆包/Doubao/测试器/PowerShell。
+    $proc = Get-Process -Name 'xuyu' -ErrorAction SilentlyContinue |
+        Where-Object { $_.MainWindowHandle -ne 0 } |
+        Select-Object -First 1
+    if ($proc) { return $proc.MainWindowHandle }
+    $proc = Get-Process |
+        Where-Object {
+            $_.MainWindowHandle -ne 0 -and
+            $_.ProcessName -notmatch '^(powershell|pwsh)$' -and
+            $_.MainWindowTitle -match '^\s*絮语' -and
+            $_.MainWindowTitle -notmatch '豆包|Doubao|自动测试器'
+        } | Select-Object -First 1
     if ($proc) { return $proc.MainWindowHandle }
     return [IntPtr]::Zero
 }
@@ -458,6 +472,9 @@ $btnStart.Add_Click({
         [void][System.Windows.Forms.MessageBox]::Show('没找到絮语 Xuyu 窗口，请先打开应用再开始。', '提示')
         return
     }
+    # 把目标窗口标题打进日志，方便一眼确认没找错窗口
+    $targetProc = Get-Process | Where-Object { $_.MainWindowHandle -eq $script:Hwnd } | Select-Object -First 1
+    Add-Log ("目标窗口：{0}（进程 {1}）" -f $targetProc.MainWindowTitle, $targetProc.ProcessName)
 
     $script:Running = $true
     $script:StopRequested = $false
