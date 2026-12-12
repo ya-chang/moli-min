@@ -10,7 +10,8 @@
 |---|---|---|
 | 1.4.2 | 7,523,409 B（7.17 MiB） | 内置表情入包前 |
 | 1.5.0 起 | ≈11,557,163 B（11.02 MiB） | **+4.0 MB**：8 张内置表情 PNG `include_bytes!` 进 exe |
-| **1.7.0（当前）** | **11,554,064 B（11.02 MiB）** | NSIS + updater 签名，`SetCompressor /SOLID lzma` 已是最高压缩 |
+| **1.7.0** | **11,554,064 B（11.02 MiB）** | NSIS + updater 签名，`SetCompressor /SOLID lzma` 已是最高压缩 |
+| **2.0.0-rc.1（当前）** | **9,281,553 B（8.85 MiB）** | P0 表情 PNG 量化（−2.28 MB）+ P1 tokio 收敛落地后实测；便携 zip 13,380,375 B（12.76 MiB） |
 
 产物路径：`%CARGO_TARGET_DIR%\x86_64-pc-windows-gnu\release\bundle\nsis\`；归档 `C:\Users\admin\Desktop\Moli安装包\Xuyu-Setup-<版本>.exe`。
 

@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/ya-chang/xuyu?color=5B6CE8&label=Release)](https://github.com/ya-chang/xuyu/releases)
 [![Downloads](https://img.shields.io/github/downloads/ya-chang/xuyu/total?color=5B6CE8&label=Downloads)](https://github.com/ya-chang/xuyu/releases)
 [![License](https://img.shields.io/badge/license-MIT-5B6CE8)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-193%20vitest%20%C2%B7%20134%20cargo-22C55E)](./TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-203%20vitest%20%C2%B7%20153%20cargo-22C55E)](./TEST_REPORT.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-8B5CF6)](https://xuyu.lxi.be/)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB)](https://tauri.app/)
 
@@ -18,7 +18,7 @@
 ## 目录
 
 - [核心特性（四支柱）](#核心特性四支柱)
-- [截图 / 动图](#截图--动图)
+- [截图](#截图)
 - [快速开始](#快速开始)
 - [架构总览](#架构总览)
 - [插件系统](#插件系统112-起)
@@ -36,19 +36,17 @@
 | 支柱 | 说明 | 实测数据 |
 |---|---|---|
 | 🎨 **高度自定义** | 主题美化包（16 色 + 3 尺寸 + 气泡九宫格 + 背景 + 字体 + 动效）、提示词能力包（人格补丁按角色生效）、角色分享包 `.xuyu-share`；装前可「试一试」实时预览 | 一个主题包 = 16 色 + 3 尺寸 + 气泡 + 背景 + 字体 |
-| ⚡ **轻量化** | Tauri 2（Rust + WebView2）原生实现，无 Electron 运行时；启动快、体积小 | 安装包 **11.0 MB**，约 Electron 同类 1/8；冷启动 0.73 s |
+| ⚡ **轻量化** | Tauri 2（Rust + WebView2）原生实现，无 Electron 运行时；启动快、体积小 | 安装包 **8.9 MB**，约 Electron 同类 1/10；冷启动 0.73 s |
 | 🔒 **本地数据** | 零账户、零上传：角色、聊天记录、记忆、配置全部落在 `%APPDATA%\app.xuyu.desktop`，卸载重装数据不丢 | 数据目录 **27.7 KB** 起步，全部用户数据 |
 | 🧩 **插件市场** | 开放 registry 清单 + 社区仓库 PR/CI 全自动发布；主题 / 提示词 / 表情包三类插件，应用内市场一键安装、后台静默检查更新 | 官方示例 9 个，含规范、校验 CLI、开发指南三件套 |
 
 > 实测口径与复测方法见 [`docs/EVIDENCE.md`](./docs/EVIDENCE.md)（四支柱对比数据页），宣传引用请以该页为准。
 
-## 截图 / 动图
+## 截图
 
-> 📸 **截图占位**（待补真实截图 / 动图，建议 1280×800 窗口截图 + 2 倍图）
-
-| 聊天主界面 | 插件市场 | 朋友圈 | 表情包 |
-|---|---|---|---|
-| *（截图占位：聊天 + 思考过程折叠块）* | *（截图占位：market 卡片 + 详情弹窗）* | *（截图占位：微信式时间线）* | *（截图占位：贴纸检索面板）* |
+| 聊天主界面（消息小喇叭 = 点按朗读） | 朋友圈发动态 |
+|---|---|
+| ![絮语 Xuyu 聊天主界面：左侧联系人列表，右侧与角色絮絮的对话，消息下方带朗读小喇叭](./docs/assets/screenshots/01-chat.png) | ![絮语 Xuyu 朋友圈：以我的身份发布动态，顶部「未若柳絮因风起」标语横幅](./docs/assets/screenshots/02-moments.png) |
 
 ## 快速开始
 
@@ -94,7 +92,7 @@ cargo test -- --test-threads=1  # 全量测试（契约测试共享临时目录�
 
 ### 测试基线
 
-**193 vitest（35 文件）/ 134 cargo（串行）/ `tsc --noEmit` exit 0**（1.7.0）。明细与历史基线以 [`TEST_REPORT.md`](./TEST_REPORT.md) 实测为准。
+**203 vitest（36 文件）/ 153 cargo（串行）/ `tsc --noEmit` exit 0**（2.0.0-rc.1）。明细与历史基线以 [`TEST_REPORT.md`](./TEST_REPORT.md) 实测为准。
 
 ## 架构总览
 
@@ -181,7 +179,7 @@ plugins/    已安装插件（.xuyu-plugin 解包）
 
 | 指标 | 絮语 Xuyu（Tauri 2） | Moli（Electron 33） |
 |---|---|---|
-| 安装包 | **11.0 MB**（1.7.0） | 88.8 MB |
+| 安装包 | **8.9 MB**（2.0.0-rc.1） | 88.8 MB |
 | 冷启动 | **0.73 s**（3 次取代表值） | 1.6 s |
 | 运行内存（全进程树私有） | ≈142 MB（7 进程） | ≈151.5 MB（4 进程） |
 | 数据目录 | 27.7 KB 起步（全本地） | — |

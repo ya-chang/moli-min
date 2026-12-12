@@ -5,7 +5,13 @@
 
 ## 当前状态
 
-- 版本：**1.7.0**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）。
+- 版本：**2.0.0-rc.1**（`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` + `Cargo.lock` 四处一致）。
+- **2026-12-12 2.0.0-rc.1 批次（TTS 语音线 + 瘦身 + 发版形态 + 推广素材）**：
+  - 2.0 共识（grill 访谈锁定）：2.0.0 = 推广就绪 + TTS 语音线（默认 SAPI 开箱即用 + 可选云端外置自填 Key；点按朗读 + 自动朗读开关 + 每角色音色/语速）；NSIS + 便携 zip（数据共用 `%APPDATA%`）；流程 = 红线门禁 → 2.0.0-rc 小圈子内测 3–5 天 → 正式版；渠道国内垂直社区 + GitHub 同步；SmartScreen 文案引导不买证书。
+  - 已落地：P0 内置表情 PNG 128 色量化（3,035,034→754,923 B，−75%）、P1 tokio features 收敛（bdf0971）；TTS 后端 `src-tauri/src/tts.rs` + `commands/tts.rs`（0172d3d）、前端 `lib/tts.ts` + TtsConfigFields 等（f67687c）；版本 bump 2.0.0-rc.1 + CHANGELOG/TEST_REPORT/INSTALL_AND_DATA/README/EVIDENCE/SIZE-AUDIT/PRESS-DRAFT 同步。
+  - 出包实测（2026-12-12）：`Xuyu-Setup-2.0.0-rc.1.exe` **8.85 MiB（9,281,553 B）**、`Xuyu-Portable-2.0.0-rc.1.zip` 12.76 MiB，latest.json 已生成，归档于 `C:\Users\admin\Desktop\Moli安装包\`；构建后已按截断法清 cargo 缓存（释放 7.56 GB）。
+  - 测试基线：**vitest 203（36 文件）/ cargo 串行 153**，tsc 干净；门禁全绿后出包。
+
 - **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
   - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
   - ②`build-release-page.ps1` 模板 SEO 升级（title 35 字 / description 121 字 / keywords / canonical / OG+Twitter / JSON-LD SoftwareApplication 含 SHA256 / h1 唯一 + section/article / 全图 alt / 首屏图 eager）；`sitemap.xml` + `robots.txt` + `og.jpg`（1280×640）生成并发布 LXI，线上 meta/结构化数据已验证生效；market.html 同步补 meta/OG/JSON-LD。
@@ -22,7 +28,7 @@
 - **v1.2.0 = 「絮语 Xuyu」一次性品牌迁移已完成**：productName「絮语 Xuyu」、identifier `app.xuyu.desktop`（含 NSIS 数据移交 + `paths::migrate_from_legacy` 双保险）、仓库已改名 `ya-chang/xuyu`（旧链接 301）、插件包扩展名 `.xuyu-plugin`、上游 `ya-chang/Moli` 已归档。计划与风险表见 `docs/MIGRATION-PLAN.md`。
 - **插件开发体验已完成**（xuyu-plugins 仓库）：`scripts/validate-plugin.ps1` 单插件校验 CLI（目录/成品包两用，含 zip-slip 检查）、`docs/DEVELOPING.md` 开发指南、官方示例插件 4 个（sunrise-theme / starry-night-theme / slow-warm-prompt / pep-talk-prompt）+ 主题预设 4 个（见上）。registry 构建脚本为主题条目内嵌 preview 快照（色板+尺寸+动效）与预览图 image 字段。
 - **证据资产已完成**：`docs/EVIDENCE.md` 四支柱实测对比数据页（2026-12-11 已按 1.7.0 同口径复测更新：安装包 11.0MB≈Electron 版 1/8、冷启动 0.73s、运行内存全进程树私有 142MB、数据目录 27.7KB 起步全本地、主题/插件市场能力清单，附复测方法）。
-- 下一步：待用户指定（候选：演示动线素材、更多社区插件、朋友圈二期（AI 自主/点赞评论）、跨平台技术验证继续）。
+- 下一步：①完成本批次剩余——15 秒演示视频/动图/截图素材（ffmpeg 已备于 `tmp/ffmpegtool`）、发版链（发布页 -Publish → 敏感扫描 → 推送两仓库 → GitHub Release v2.0.0-rc.1 附 exe+sig+latest.json+便携 zip）；②2.0.0-rc 小圈子内测 3–5 天；③正式版 2.0.0 推广（发布稿 `docs/PRESS-DRAFT.md` 待用户审）。
 
 ## 已经做完的（1.1.x）
 

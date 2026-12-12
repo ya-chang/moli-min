@@ -29,6 +29,10 @@ if (-not (Test-Path -LiteralPath $exePath)) {
 $exe = Get-Item -LiteralPath $exePath
 $sha256 = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash
 $sizeMb = [Math]::Round($exe.Length / 1MB, 1)
+# 2.0 便携绿色版：与安装版同一发布资产，数据共用 %APPDATA%\app.xuyu.desktop
+$zipName = "Xuyu-Portable-$version.zip"
+$zipPath = Join-Path $ArchiveDir $zipName
+$portableMb = if (Test-Path -LiteralPath $zipPath) { [Math]::Round((Get-Item -LiteralPath $zipPath).Length / 1MB, 1) } else { 0 }
 $releaseBase = "https://github.com/ya-chang/xuyu/releases/download/v$version"
 
 # ---- CHANGELOG 摘要：取最近 N 个版本段落，转义后做最小 markdown 转换 ----
@@ -43,7 +47,7 @@ function Convert-MiniMarkdown([string]$text) {
 }
 # [regex]::Split 会把标题前的前言（# Changelog…）留作第 0 段，先滤掉再取最近 N 个版本
 $sections = [regex]::Split($changelog, '(?m)^## \[') |
-    Where-Object { $_.Trim() -and ($_ -match '^\d[\d.]*\]\s*-') } |
+    Where-Object { $_.Trim() -and ($_ -match '^\d[\w.\-]*\]\s*-\s*\d{4}') } |
     Select-Object -First $ChangelogVersions
 function Convert-Section([string]$sectionText) {
     # 更新日志只展示「大概内容」：版本芯片 + 日期 + 首段摘要一句话，
@@ -504,9 +508,10 @@ $template = @'
           下载 __EXE_NAME__
         </a>
         <a class="dl-btn alt" href="__RELEASE_BASE__/__EXE_NAME__.sig">下载签名 .sig</a>
+        <a class="dl-btn alt" href="__RELEASE_BASE__/__ZIP_NAME__">便携版 __ZIP_NAME__（__PORTABLE_MB__ MB）</a>
         <a class="dl-btn alt" href="https://github.com/ya-chang/xuyu/blob/main/INSTALL_AND_DATA.md" target="_blank" rel="noopener">安装与数据说明</a>
       </div>
-      <div class="ver-line" style="margin-top:14px;font-size:13px">双击 exe 覆盖安装即可，聊天记录与角色数据本地保留；首次安装需已装 WebView2 运行时（Win10/11 通常自带）。</div>
+      <div class="ver-line" style="margin-top:14px;font-size:13px">双击 exe 覆盖安装即可，聊天记录与角色数据本地保留；首次安装需已装 WebView2 运行时（Win10/11 通常自带）。便携版解压 xuyu.exe 即可运行，与安装版共用数据目录 <code>%APPDATA%\app.xuyu.desktop</code>。</div>
     </div>
     <div class="hash-box">
       <div class="label">
@@ -576,6 +581,8 @@ $html = $template.
     Replace('__SIZE_MB__', "$sizeMb").
     Replace('__RELEASE_BASE__', $releaseBase).
     Replace('__EXE_NAME__', $exeName).
+    Replace('__ZIP_NAME__', $zipName).
+    Replace('__PORTABLE_MB__', "$portableMb").
     Replace('__SHA256__', $sha256).
     Replace('__CHANGELOG_HTML__', $changelogHtml)
 

@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.0.0-rc.1] - 2026-12-12
+
+推广就绪版候选：新增 TTS 语音线（系统语音开箱即用 + 云端可选、每角色音色语速），工程瘦身落地（表情 PNG 量化 −2.3MB、tokio 收敛），发布形态补齐便携绿色版。验证：203 vitest（36 文件）、cargo 153 用例（串行）、typecheck 干净、NSIS 签名构建通过。
+
+### Added
+
+- **TTS 语音线（混合式）**：点按朗读单条消息 + 新消息自动朗读开关 + 每角色音色/语速配置；默认 Windows 系统语音（SAPI）开箱即用，可选云端 TTS（OpenAI 兼容 `/audio/speech`，服务商外置自填 Key，只存本机）。
+- **便携绿色版**：`Xuyu-Portable-<版本>.zip` 解压即用，数据与安装版共用 `%APPDATA%\app.xuyu.desktop`，发布页提供下载与数据位置说明。
+
+### Changed
+
+- **内置表情 PNG 量化**：8 张 512×512 表情经 128 色量化同名覆盖，资源 3.03MB → 0.75MB（−75%），视觉无明显色带。
+- **tokio features 收敛**：`full` → 实际所需 7 项（rt-multi-thread/macros/fs/time/io-util/net/sync），编译与二进制双收益。
+- README「空桩系统」清单修正：`memory`（NMAFC 记忆）与 `emotion`（11 维情感状态机）已是实装系统。
+
 ## [1.7.0] - 2026-12-11
 
 界面图标全面换成图标包 + 思考过程显示开关 + 头像点开角色详情页。功能图标统一取自 lucide-static v1.88.0（2506 个 SVG 的图标包），由 `tmp/icon-pack-backup/gen-icons.js` 一键生成 `Icons.tsx`（29 个组件，currentColor 描边跟随主题），清掉界面上遗留的 × / ··· / 🖼️ / ↻ / ▾ 等字符图标。思考过程可在设置里开关显示；聊天页点头像直达角色详情页，双击仍是碰一碰。验证：193 vitest（35 文件，含 8 个新增用例）、cargo 132 用例（串行）、typecheck 干净、NSIS 签名构建通过。

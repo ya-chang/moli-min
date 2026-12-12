@@ -1,7 +1,7 @@
 # 絮语 Xuyu 覆盖安装与数据继承说明
 
 > 本文实测日期：2026-12-08（实测版本 1.0.1，安装包 `Moli-Setup-1.0.1.exe`），结论对后续版本持续有效。
-> **当前版本 1.7.0**（安装包 `Xuyu-Setup-1.7.0.exe`）；1.2.0 品牌迁移后产品名为「絮语 Xuyu」、identifier 为 `app.xuyu.desktop`，下文历史记录中的 `com.moli.min` / `Moli Min` 路径现对应 `%APPDATA%\app.xuyu.desktop` 与安装目录 `Local\絮语 Xuyu`（迁移带幂等标记自动移交）。
+> **当前版本 2.0.0-rc.1**（安装包 `Xuyu-Setup-2.0.0-rc.1.exe`；另有便携绿色版 `Xuyu-Portable-2.0.0-rc.1.zip`，解压 xuyu.exe 即用，数据与安装版共用 `%APPDATA%\app.xuyu.desktop`，便携版不携带数据、换机器请自行拷贝该目录）；1.2.0 品牌迁移后产品名为「絮语 Xuyu」、identifier 为 `app.xuyu.desktop`，下文历史记录中的 `com.moli.min` / `Moli Min` 路径现对应 `%APPDATA%\app.xuyu.desktop` 与安装目录 `Local\絮语 Xuyu`（迁移带幂等标记自动移交）。
 
 ## 结论速览
 

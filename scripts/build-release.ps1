@@ -59,6 +59,32 @@ $archived = Get-Item -LiteralPath $archiveExe
 Write-Output ("归档：{0}（{1:N1} MB，SHA256 {2}）" -f $archived.FullName, ($archived.Length / 1MB),
     (Get-FileHash -LiteralPath $archived.FullName -Algorithm SHA256).Hash)
 
+# 2.0 便携绿色版：解压即用，数据与安装版共用 %APPDATA%\app.xuyu.desktop（不做便携重定向）。
+# zip 内只放 xuyu.exe + 一页说明，避免把 WebView2 安装器等塞进便携包。
+$releaseBin = Join-Path $TargetDir 'x86_64-pc-windows-gnu\release\xuyu.exe'
+if (-not (Test-Path -LiteralPath $releaseBin)) {
+    Write-Output "找不到 release 二进制：$releaseBin"
+    exit 1
+}
+$stageDir = Join-Path $repo "tmp\portable-stage-$version"
+if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+New-Item -ItemType Directory -Path $stageDir | Out-Null
+Copy-Item -LiteralPath $releaseBin -Destination (Join-Path $stageDir 'xuyu.exe') -Force
+@'
+絮语 Xuyu 便携版（绿色版）
+
+1. 把 xuyu.exe 解压到任意目录，双击即用，无需安装。
+2. 聊天记录 / 角色 / 设置等数据保存在数据目录 %APPDATA%\app.xuyu.desktop，
+   与安装版共用同一份数据；便携版本身不携带数据，换机器请自行拷贝该目录。
+3. 首次运行需要系统已装 WebView2 运行时（Windows 10/11 通常自带）。
+4. 项目主页：https://xuyu.lxi.be/    源码：https://github.com/ya-chang/xuyu
+'@ | Set-Content -LiteralPath (Join-Path $stageDir '便携版说明.txt') -Encoding UTF8
+$archiveZip = Join-Path $ArchiveDir "Xuyu-Portable-$version.zip"
+Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $archiveZip -Force
+$archivedZip = Get-Item -LiteralPath $archiveZip
+Write-Output ("便携版：{0}（{1:N1} MB，SHA256 {2}）" -f $archivedZip.FullName, ($archivedZip.Length / 1MB),
+    (Get-FileHash -LiteralPath $archivedZip.FullName -Algorithm SHA256).Hash)
+
 # latest.json 的 url 指向 GitHub Release 资产，BaseURL 必须带版本号
 $releaseBaseUrl = "https://github.com/ya-chang/xuyu/releases/download/v$version"
 & node scripts/make-latest-json.js src-tauri/tauri.conf.json $ArchiveDir $version $releaseBaseUrl
