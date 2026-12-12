@@ -61,9 +61,8 @@
 
 ## 配图素材（随稿用，演示视频已取消）
 
-- `docs/assets/screenshots/01-chat.png` —— 聊天主界面（消息小喇叭 = 点按朗读入口）
-- `docs/assets/screenshots/02-moments.png` —— 朋友圈发动态
 - `docs/social-preview-1280x640.jpg` —— 品牌图（slogan「未若柳絮因风起」+ 四支柱）
+- 应用截图后续手动补充（聊天主界面 / 朋友圈 / 插件市场 / 表情包）；
 - 投稿时按平台要求裁剪/压缩即可。
 
 ## 投稿注意事项
