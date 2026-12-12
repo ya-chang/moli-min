@@ -178,7 +178,7 @@
 | 6 | 导出三件套 | ✅ | TXT 过滤本地事件占位（`is_exportable_text`）、JSON 为全量档案（含 usage/时间戳，保留事件消息属有意设计）、分享包白名单零泄漏，均有用例 |
 | 7 | 分享包导入回环 | ✅ | `share_pack.rs` zip 往返/字段白名单/zip-slip/超限/非法 mime 全覆盖；导入后 provider 回退为默认、需手动配模型（产品设计，导入提示已含引导） |
 | 8 | 插件装卸与市场链路 | ✅ | registry 三级兜底（LXI→raw→Pages）、下载换镜像且校验失败不换源、安装 staging 回滚、卸载引用拦截、主题单选，均有用例（上一轮 BUG A/B/C 修复保持有效） |
-| 9 | 更新通道 | ✅ | `tauri.conf.json` updater endpoint 指向仓库根 `latest.json`，`requireSignedVersion`+minisign 公钥内嵌；根 `latest.json` 2.0.0-rc.1 与线上一致，版本不变不重造 |
+| 9 | 更新通道 | ⚠️→✅ 已修复 | `tauri.conf.json` updater endpoint 指向仓库根 `latest.json`，`requireSignedVersion`+minisign 公钥内嵌；根 `latest.json` 2.0.0-rc.1 与线上一致，版本不变不重造；但发布页 SHA256 公示与 Release 实际资产不一致（见 Bug 7），已按实际资产重新生成发布页 |
 | 10 | 主题切换 | ⚠️→✅ 已修复 | 插件主题/内置主题单选与清场正确；但气泡 `width` 前端钳位下限 16 与后端校验 1~600 不一致（见 Bug 2） |
 | 11 | 强杀恢复 | ✅ | `json_store.rs` 原子写（临时文件+rename）+ 损坏留 `.corrupt` 快照 + 进程级互斥，任意时点强杀不产生半截 JSON |
 | 12 | 文档与行为一致性 | ⚠️→✅ 已修复 | `manifest-spec.md` 气泡 width 范围、`EVIDENCE.md` 插件示例数量过期（见 Bug 3/4） |
@@ -194,9 +194,11 @@
 | 4 | 文档 | `docs/EVIDENCE.md` | 「官方示例 9 个（主题 ×5 / 提示词 ×2…）」未跟上 2026-12-12 提示词包移除 | 更正为 7 个（主题 ×6 / 贴纸包 ×1）；后续美化插件包「柔光主题」入库后更新为 8 个（主题 ×7 / 贴纸包 ×1） | 人工核对 registry.json |
 | 5 | 红线 | `docs/PRESS-DRAFT.md` / 本报告 | 违禁字眼出现在「禁止使用该字眼」的元描述里，字面扫描仍会命中 | 改写元描述，不再出现该字样 | 全仓字面扫描零命中 |
 | 6 | 红线 | `components/plugins/PluginParamPanel.tsx` | 新调参面板关闭按钮误用字符图标 ×（红线：UI 图标只用图标包） | 换用 `CloseIcon`（Icons.tsx） | `icon-pack-audit.test.ts` 拦截并复绿 3/3 |
+| 7 | 发布链路 | 发布页 SHA256 公示 | 发布页公示的 SHA256（70569A…）与 GitHub Release 实际资产（AD4747…）不一致——上批次出包与发布页生成之间存在二次构建，页面取了旧归档哈希；updater 链路本身健康（latest.json 签名与 Release 资产 .sig 逐字节一致） | 以 Release 实际下载资产为基准重新生成并发布发布页，公示哈希与下载文件严格一致；本轮 build-release.ps1 重建后的归档 exe 哈希按红线不回写 latest.json/Release | 实际下载 Release 资产 `Get-FileHash` 对比页面公示值一致；.sig 与 latest.json 签名字段比对一致 |
 
 ### 验证方式
 
 - `npx tsc --noEmit` exit 0；`npx vitest run` **223/223（37 文件）**（新增：宽度钳位 1 例 + 插件参数/调参面板/装卸全流程 13 例）；`cargo test -- --test-threads=1` **159 用例**（新增：分词碎片 1 例 + 插件契约布局/组件/参数/主题全流程 4 例），测试只增不减。
 - 定向复跑：`cargo test --lib memory` 16/16、`vitest plugin-theme` 14/14。
 - 全仓检索 `断网可用` 零命中；`latest.json` 与 updater endpoint / 版本号三方一致目检。
+- 发布链路复核：Release 资产实际下载后 `Get-FileHash` 与发布页公示 SHA256 逐字对比；Release `.sig` 与仓库根 `latest.json` 的 signature 字段逐字对比（updater 校验链路健康）。

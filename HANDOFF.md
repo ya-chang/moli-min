@@ -11,6 +11,11 @@
   - 已落地：P0 内置表情 PNG 128 色量化（3,035,034→754,923 B，−75%）、P1 tokio features 收敛（bdf0971）；TTS 后端 `src-tauri/src/tts.rs` + `commands/tts.rs`（0172d3d）、前端 `lib/tts.ts` + TtsConfigFields 等（f67687c）；版本 bump 2.0.0-rc.1 + CHANGELOG/TEST_REPORT/INSTALL_AND_DATA/README/EVIDENCE/SIZE-AUDIT/PRESS-DRAFT 同步。
   - 出包实测（2026-12-12）：`Xuyu-Setup-2.0.0-rc.1.exe` **8.85 MiB（9,281,553 B）**、`Xuyu-Portable-2.0.0-rc.1.zip` 12.76 MiB，latest.json 已生成，归档于 `C:\Users\admin\Desktop\Moli安装包\`；构建后已按截断法清 cargo 缓存（释放 7.56 GB）。
   - 测试基线：**vitest 203（36 文件）/ cargo 串行 153**，tsc 干净；门禁全绿后出包。
+- **2026-12-12 构建二（版本号不变，交付标准全量测试 + 插件契约扩展 + 美化插件包）**：
+  - 任务A 全量测试 7 个 bug 全修复：①记忆分词碎片污染 mem 桶（`clean_captured`）②气泡 width 前端钳位 1~600 对齐 ③manifest-spec width 文档 ④EVIDENCE 插件数 ⑤违禁字眼元描述 ⑥调参面板字符图标红线（icon-pack-audit 拦截）⑦发布页 SHA256 公示与 Release 资产不一致（以实际资产重新生成发布页；updater 链路核验健康：latest.json 签名 == Release .sig）。详见 `docs/CHAT-TEST-REPORT.md` 第二轮章节。
+  - 任务B 契约扩展（只增不改，四处同步）：`theme.json` 新增 `layout`（侧栏/间距/圆角/三档密度）、`components`（toolbar 5 槽 + actionRow 1 槽的显隐/顺序/大小/颜色/圆角）、`params`（≤16 条可调参数声明）；theme.rs 校验 + 4 个 Rust 回归、build-registry.ps1 / validate-plugin.ps1 同步、前端 pluginTheme.ts + pluginParams.ts + PluginParamPanel（滑杆/枚举/取色，settings.json `pluginParams` 持久化）。
+  - 美化插件包「柔光主题」soft-glow-theme 1.0.0 入库并发布市场（https://xuyu.lxi.be/registry.json 8 个插件）：絮蓝柔光配色/雾蓝背景/九宫格气泡/Sora 字体/settle+soft+mist 动效/可调布局与按钮 + 10 项可视化参数；含 previews 图、market 卡片（registry 驱动）、参数自定义说明（包内 README）、许可出处清单（xiaxia-motion-library MIT 改编留注释；WCLab GPL 不取；dawnui PolyForm NC 只借鉴思路）。
+  - 门禁：tsc exit 0、**vitest 223/223（37 文件）/ cargo 串行 159**（只增不减：+14 vitest、+5 rust）；build-release.ps1 出包归档（8.9MB exe + 便携 zip，缓存截断清理 8.05GB）；敏感扫描两仓库零命中；版本 2.0.0-rc.1 不变 → 不造 Release、仓库根 latest.json 不动（构建脚本会重写，已 git 还原）。
 
 - **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
   - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
