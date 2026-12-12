@@ -237,6 +237,8 @@
 .plugin-card__actions {
   display: flex;
   align-items: center;
+  /* 修复：提示词包操作项多（详情/导出/复制/卸载），不换行会把链接挤成竖排单字 */
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
 }
@@ -252,6 +254,7 @@
   cursor: pointer;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .plugin-switch input {
@@ -301,6 +304,8 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
   padding: 2px 4px;
+  /* 链接文字保持整行，不允许被 flex 压缩成竖排单字 */
+  white-space: nowrap;
 }
 
 .plugin-link:hover {

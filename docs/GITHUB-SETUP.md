@@ -71,7 +71,7 @@ v1.7.0 Release（https://github.com/ya-chang/xuyu/releases/tag/v1.7.0 ）已按�
 - 双击 exe 覆盖安装即可，聊天记录与角色数据本地保留；覆盖安装 / 数据继承说明：[INSTALL_AND_DATA](https://github.com/ya-chang/xuyu/blob/main/INSTALL_AND_DATA.md)
 - 官网发布页（SHA256 一键复制 / 更新日志 / 插件市场）：https://xuyu.lxi.be/
 
-> 絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用，也是一款开源 AI 桌面软件：数据本地化、轻量 AI 聊天 Windows 客户端，插件市场提供主题美化包与提示词能力包，支持 AI 角色扮演对话。
+> 絮语 Xuyu —— 本地优先的开源 AI 陪伴桌面应用，也是一款开源 AI 桌面软件：数据本地化、轻量 AI 聊天 Windows 客户端，插件市场提供主题美化包与表情包，支持 AI 角色扮演对话。
 ````
 
 结构说明：`Release 名 = 絮语 Xuyu vX.Y.Z`（标题）→ 一行定位 → Added / Changed / Fixed 亮点分节 → ✅ 验证数据（tsc / vitest / cargo 基线）→ 📦 安装与校验（exe + SHA256 + 校验命令 + 安装说明链接）→ 结尾自然句带关键词。

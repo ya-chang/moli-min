@@ -347,12 +347,14 @@ fn parse_bubble(
         return Ok(None);
     }
     let slice = file.slice.unwrap_or(8);
+    // width 是气泡图的 border-image-width（像素宽），默认 24（与 MessageBubble.css 一致），
+    // 校验范围按该语义放宽到 1~600（2026-12-12 修 Bug：原 40~600 与默认值 24 自相矛盾，导致全部主题包必装失败）
     let width = file.width.unwrap_or(24);
     if !(1..=64).contains(&slice) {
         return Err(format!("bubble.{}.slice 必须在 1~64 之间", side));
     }
-    if !(40..=600).contains(&width) {
-        return Err(format!("bubble.{}.width 必须在 40~600 之间", side));
+    if !(1..=600).contains(&width) {
+        return Err(format!("bubble.{}.width 必须在 1~600 之间", side));
     }
     Ok(Some(BubblePayload {
         image: asset_to_data_url(

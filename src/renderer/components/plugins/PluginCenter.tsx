@@ -147,6 +147,36 @@ function rawErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
+// 安装/下载失败的用户文案：区分「包校验失败」「下载中断」「连接不上」「文件损坏」。
+// 修复：此前不管什么原因都报「所有下载镜像都不可达」，弱网中断/包校验失败都被误导（2026-12-12）。
+const CJK_PATTERN = /[一-龥]/
+const VALIDATION_PATTERN = /必须|不合法|不是合法|缺少|不允许|不正确|为空|超过|未知|重复|太大|太小|拒收|不存在/
+const NETWORK_INTERRUPT_PATTERN = /decoding|unexpected eof|broken|reset|partial|stream|timed?\s*out|timeout|incomplete/i
+const CONNECT_PATTERN = /error sending|connection|dns|unreachable|refused|resolve|socket/i
+const CORRUPT_PATTERN = /zip|archive|invalid|corrupt|signature/i
+
+/** Rust 侧的插件包校验信息是中文且含校验措辞，网络库错误是英文——据此区分两类失败 */
+export function isValidationError(err: unknown): boolean {
+  const raw = rawErrorMessage(err)
+  return CJK_PATTERN.test(raw) && VALIDATION_PATTERN.test(raw)
+}
+
+/** 生成安装/下载失败的用户可读文案（含插件名，不甩锅镜像） */
+export function describeInstallError(err: unknown, name: string): string {
+  const raw = rawErrorMessage(err)
+  if (isValidationError(err)) return `安装「${name}」失败：${raw}`
+  if (NETWORK_INTERRUPT_PATTERN.test(raw)) {
+    return `下载「${name}」失败：下载过程中网络中断（文件较大时容易发生），请稍后重试。`
+  }
+  if (CONNECT_PATTERN.test(raw)) {
+    return `下载「${name}」失败：所有下载源都连接失败，请检查网络后重试。`
+  }
+  if (CORRUPT_PATTERN.test(raw)) {
+    return `安装「${name}」失败：插件包文件损坏或格式不正确，请联系插件作者。`
+  }
+  return `安装「${name}」失败：请展开「技术详情」查看原因。`
+}
+
 // registry 里的图片/预览图地址同样按 LXI → raw → Pages 镜像换源，失败即隐藏占位
 function previewImageChain(url: string): string[] {
   return [...new Set(marketMirrorUrls(url))]
@@ -354,6 +384,8 @@ export function PluginCenter(): React.JSX.Element {
         return await installUrl(urls[index])
       } catch (err) {
         lastError = err
+        // 包本身校验不过（中文错误信息）时换镜像没有意义，直接报错
+        if (isValidationError(err)) break
         if (index + 1 < urls.length) {
           console.warn(`[插件市场] 下载失败，静默换镜像 ${urls[index]} → ${urls[index + 1]}：`, err)
         }
@@ -371,7 +403,7 @@ export function PluginCenter(): React.JSX.Element {
       notify(wasInstalled ? `已更新「${info.name}」到 v${entry.version}` : `已安装「${info.name}」`)
     } catch (err) {
       setMessage('')
-      setError(`下载「${entry.name}」失败：所有下载镜像都不可达，请稍后重试。`)
+      setError(describeInstallError(err, entry.name))
       setErrorDetail(rawErrorMessage(err))
       console.warn('[插件市场] 下载失败：', err)
     } finally {

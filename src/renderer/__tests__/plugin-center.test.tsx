@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { PluginCenter } from '../components/plugins/PluginCenter'
+import { PluginCenter, describeInstallError, isValidationError } from '../components/plugins/PluginCenter'
 import { usePluginStore } from '../stores/pluginStore'
 
 const PROMPT_PLUGIN = {
@@ -289,5 +289,59 @@ describe('PluginCenter 市场源兜底', () => {
       'https://xuyu.lxi.be/dist/market-pack-2.0.0.xuyu-plugin',
       'https://raw.githubusercontent.com/ya-chang/xuyu-plugins/main/dist/market-pack-2.0.0.xuyu-plugin'
     ])
+  })
+
+  it('包校验失败不换镜像：直接报出校验原因，不再说「镜像不可达」', async () => {
+    // 回归用例（2026-12-12 Bug A/B）：校验失败曾被统一误报为「所有下载镜像都不可达」，且换镜像白耗时间
+    const installCalls: string[] = []
+    const invoke = vi.fn(async (channel: string, args?: { url?: string }) => {
+      if (channel === 'settings:get') return {}
+      if (channel === 'plugin:registry') return registryPayload
+      if (channel === 'plugin:install-url') {
+        installCalls.push(args?.url ?? '')
+        throw new Error('bubble.self.width 必须在 1~600 之间')
+      }
+      return null
+    })
+    window.electronAPI = { ...window.electronAPI!, invoke } as unknown as typeof window.electronAPI
+
+    render(<PluginCenter />)
+    fireEvent.click(screen.getByText('市场'))
+    await waitFor(() => expect(screen.getByText('市场补丁')).toBeTruthy())
+    fireEvent.click(screen.getByText('安装'))
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toContain('安装「市场补丁」失败：bubble.self.width 必须在 1~600 之间')
+    )
+    expect(screen.getByRole('status').textContent).not.toContain('镜像')
+    expect(installCalls).toEqual(['https://xuyu.lxi.be/dist/market-pack-2.0.0.xuyu-plugin'])
+  })
+})
+
+// 安装/下载失败文案分类（2026-12-12 修复「所有下载镜像都不可达」误导文案）
+describe('插件安装错误文案分类', () => {
+  it('Rust 校验错误：识别为校验失败并原样带给用户', () => {
+    const err = new Error('bubble.self.width 必须在 1~600 之间')
+    expect(isValidationError(err)).toBe(true)
+    expect(describeInstallError(err, '果冻主题')).toBe('安装「果冻主题」失败：bubble.self.width 必须在 1~600 之间')
+  })
+
+  it('下载中途断流：提示网络中断，不甩锅镜像', () => {
+    const err = new Error('error decoding response body')
+    expect(isValidationError(err)).toBe(false)
+    expect(describeInstallError(err, '云朵精灵·日常篇')).toContain('下载过程中网络中断')
+  })
+
+  it('连接失败：提示下载源连接失败', () => {
+    const err = new Error('error sending request for url (https://xuyu.lxi.be/dist/x.xuyu-plugin)')
+    expect(describeInstallError(err, '星空主题')).toContain('所有下载源都连接失败')
+  })
+
+  it('压缩包损坏：提示文件损坏', () => {
+    const err = new Error('invalid Zip archive')
+    expect(describeInstallError(err, '晨光主题')).toContain('插件包文件损坏')
+  })
+
+  it('未知错误：兜底提示查看技术详情', () => {
+    expect(describeInstallError(new Error('???'), '某插件')).toContain('技术详情')
   })
 })

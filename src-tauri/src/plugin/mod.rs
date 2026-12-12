@@ -1218,6 +1218,31 @@ mod tests {
     }
 
     #[test]
+    fn theme_bubble_width_accepts_default_24_and_rejects_out_of_range() {
+        // 回归用例：width 是气泡图 border-image-width（像素宽），默认 24；
+        // 原 40~600 校验把默认值 24 都拒掉，导致全部主题包必装失败（2026-12-12 修复）
+        let dir = temp_root("bubblewidth");
+        for name in ["bubble-self.png", "bubble-other.png"] {
+            fs::write(dir.join(name), b"fake-png").unwrap();
+        }
+        let theme_json = |width: u32| {
+            format!(r##"{{"colors":{{}},"bubble":{{"self":{{"image":"bubble-self.png","width":{width}}}}}}}"##)
+        };
+        let ok = theme::parse_and_validate(&theme_json(24), &dir).unwrap();
+        assert_eq!(ok.bubble_self.unwrap().width, 24);
+        // 不写 width 时按默认 24 放行
+        let default_ok = theme::parse_and_validate(
+            r##"{"colors":{},"bubble":{"self":{"image":"bubble-self.png"}}}"##,
+            &dir,
+        )
+        .unwrap();
+        assert_eq!(default_ok.bubble_self.unwrap().width, 24);
+        // 越界仍然拒绝
+        assert!(theme::parse_and_validate(&theme_json(0), &dir).is_err());
+        assert!(theme::parse_and_validate(&theme_json(601), &dir).is_err());
+    }
+
+    #[test]
     fn theme_pack_with_root_assets_installs() {
         // 回归用例：主题包的背景/气泡/字体放根目录必须能装（此前误只放行 assets/ 导致拒装）
         let root = temp_root("rootassets");
