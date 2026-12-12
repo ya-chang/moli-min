@@ -54,6 +54,10 @@ pub async fn user_save_profile(params: Value) -> Result<Value, String> {
             if let Some(name) = params.get("name").and_then(Value::as_str) {
                 map.insert("name".to_string(), json!(name));
             }
+            // 朋友圈封面签名（纯增量）：可选字符串，空串表示清空
+            if let Some(signature) = params.get("signature").and_then(Value::as_str) {
+                map.insert("signature".to_string(), json!(signature));
+            }
         }
     })?;
     Ok(saved)

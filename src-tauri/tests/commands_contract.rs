@@ -253,6 +253,28 @@ async fn settings_load_save_roundtrip_and_missing_field_defaults() {
     );
 }
 
+/// 朋友圈封面签名（2026-12-12）：纯增量字段——不传保留、空串清空、往返一致。
+#[tokio::test]
+async fn user_profile_signature_is_additive_and_clearable() {
+    init_test_paths();
+    let _ = user_save_profile(json!({ "name": "小絮", "avatar": "🌸", "signature": "未若柳絮因风起" }))
+        .await
+        .expect("save profile with signature");
+    let profile = user_load_profile().await.expect("load profile");
+    assert_eq!(profile["signature"], "未若柳絮因风起");
+
+    // 只改昵称（不传 signature）时签名必须保留
+    let _ = user_save_profile(json!({ "name": "絮" })).await.expect("save name only");
+    let profile = user_load_profile().await.expect("load profile");
+    assert_eq!(profile["name"], "絮");
+    assert_eq!(profile["signature"], "未若柳絮因风起");
+
+    // 空串表示清空签名
+    let _ = user_save_profile(json!({ "signature": "" })).await.expect("clear signature");
+    let profile = user_load_profile().await.expect("load profile");
+    assert_eq!(profile["signature"], "");
+}
+
 #[tokio::test]
 async fn corrupt_json_falls_back_without_panic() {
     init_test_paths();

@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file.
 
 > 2026-12-12 构建二（版本号不变）：插件契约扩展（layout / components / params）+ 可视化调参面板 + 官方美化插件包「柔光主题」+ 交付标准全量测试修复。验证：223 vitest（37 文件）、cargo 159 用例（串行）、typecheck 干净。
 
+> 2026-12-12 构建三（版本号不变）：用户实测反馈修复——应用程序覆盖安装（免先卸载）、朋友圈发布修复、朋友圈封面改版（右上角加号发布 / 头像上移签名位 / 絮蓝柔光渐变）。验证：226 vitest（37 文件）、cargo 160 用例（串行）、typecheck 干净。
+
 ### Added
 
 - **TTS 语音线（混合式）**：点按朗读单条消息 + 新消息自动朗读开关 + 每角色音色/语速配置；默认 Windows 系统语音（SAPI）开箱即用，可选云端 TTS（OpenAI 兼容 `/audio/speech`，服务商外置自填 Key，只存本机）。
@@ -29,6 +31,15 @@ All notable changes to this project are documented in this file.
 - **气泡 width 前端钳位不一致**：`pluginTheme.ts` 前端钳位下限 16 与后端校验 1~600 不一致，窄边框主题被悄悄改宽；对齐为 1~600（默认 24），回归用例见 `plugin-theme.test.ts`。
 - **调参面板关闭按钮误用字符图标**：改用图标包 `CloseIcon`（`icon-pack-audit.test.ts` 拦截后修复）。
 - 文档三处：`manifest-spec.md` 气泡 width 范围改 1~600（slice 1~64）；`EVIDENCE.md` 官方示例数量更正；两处文档的违禁字眼元描述改写为不含该字样的表述。
+
+### Fixed（2026-12-12 用户实测反馈）
+
+- **应用程序覆盖安装**：双击安装包安装同版本时会先弹旧版卸载向导（`reinstall-overlay.nsh` 的同版本分支把「页面已跳过、选择为空」误判为用户选了卸载）；现在同版本/升级/降级一律不卸载直接覆盖，用户数据不受影响（仅 WiX 迁移与 `/UPDATE` 保留原语义）。
+- **朋友圈发布报「缺少参数 authorName」**：`momentsStore` 调桥接层时参数被双重包裹（`{ params: { params: … } }`），Rust 取不到字段；改为与其余通道一致的扁平传参，发布/删除恢复可用，回归断言按契约更正并补删除通道用例。
+
+### Changed（2026-12-12 用户实测反馈）
+
+- **朋友圈封面改版**：发布器默认收起、封面右上角「+」为发布入口（发布成功自动收起）；右下身份区改为「名字 + 头像」上移、下方新增可编辑签名（持久化到 `userProfile.signature`，纯增量字段，空串清空）；封面背景改为絮蓝 #5B6CE8 系柔光渐变。
 
 ## [1.7.0] - 2026-12-11
 

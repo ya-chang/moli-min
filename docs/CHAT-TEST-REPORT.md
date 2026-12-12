@@ -203,3 +203,22 @@
 - 定向复跑：`cargo test --lib memory` 16/16、`vitest plugin-theme` 14/14。
 - 全仓检索违禁四字表述零命中（含本报告不再字面复现该原句）；`latest.json` 与 updater endpoint / 版本号三方一致目检。
 - 发布链路复核：Release 资产实际下载后 `Get-FileHash` 与发布页公示 SHA256 逐字对比；Release `.sig` 与仓库根 `latest.json` 的 signature 字段逐字对比（updater 校验链路健康）。
+
+## 用户实测反馈修复（2026-12-12 第三轮）
+
+用户安装包实测后反馈：①安装要先卸载旧版、要求覆盖安装；②朋友圈发布报「缺少参数 authorName」；③朋友圈封面需调整（右上角加号发布入口、头像上移下方放签名、封面背景修改）。
+
+### 现状 → 改动 → 验证
+
+| # | 问题 | 根因（现状） | 改动 | 验证方式 |
+|---|---|---|---|---|
+| 9 | 安装时先弹「卸载旧版」，不能直接覆盖安装 | `nsis/reinstall-overlay.nsh` 早已跳过选择页并直接 `Call PageLeaveReinstall`（$ReinstallSelection 恒为空/0），但 `PageLeaveReinstall` 的**同版本分支**把 0 当作「用户选了卸载」误入 `reinst_uninstall`——同版本重装会先跑旧卸载向导再装新包；升级/降级分支 0 走覆盖不受影响 | 同版本分支改为一律 `Goto reinst_done` 直接覆盖（含升级/降级分支现状已正确）；仅 WiX 迁移与 `/UPDATE` 保留原语义；注释注明若重开选择页需恢复按选项分支 | 门禁全绿；安装包重出后双击同版本安装不再出现卸载向导（源码分支穷举：NSIS 自装一律 reinst_done）；见「决策记录」 |
+| 10 | 朋友圈发布报「缺少参数 authorName」 | `stores/momentsStore.ts` `fetchList` 调 `invoke(channel, { params })`，经 `ipc-bridge.buildArgs`（ARG_NAMES 首参映射为顶层 `params`）后形成 `{ params: { params: … } }` 双重包裹，Rust `moments_publish` 取不到 `authorName`；`moments:delete` 同样双包 | `fetchList` 改为直接传参数对象（与 `chat:send` 等其余通道调用形状一致）；`moments.test.tsx` 原断言恰是错误双包形状，按契约更正为扁平参数并补 `moments:delete` 扁平断言 | `moments.test.tsx` 8 例全绿（含新增删除断言）；`ipc-bridge.test.ts` 回归不变 |
+| 11 | 朋友圈封面三项 UI 调整 | 封面为常驻内联发布器 + 青紫渐变背景，头像贴底无签名位；用户要求：右上角「+」为发布入口、头像上移下方放签名、背景修改 | 发布器默认收起，封面右上角 `PlusIcon` 圆钮开合（发布成功自动收起，含关闭钮）；右下身份区改为「名字+头像」行 + 下方签名输入（持久化到 `userProfile.signature`，Rust `user_save_profile` 纯增量接受该字段，空串清空；userStore 补 `signature` 状态与合并写）；封面背景改为絮蓝 #5B6CE8 系柔光渐变（双层高光 + 115° 渐变），图标全部取自图标包 | `moments.test.tsx` 新增签名持久化与加号开合 2 例；`commands_contract.rs` 新增 `user_profile_signature_is_additive_and_clearable`（不传保留/空串清空/往返一致） |
+
+### 决策记录（无人值守，选最安全可回滚方案）
+
+- 「背景要修改」未指定具体样式，取产品既定气质（絮蓝 #5B6CE8 主色、柔和圆角、轻量）重绘封面渐变，仅 CSS 改动可随时回滚；若用户另有指定背景图/样式，替换 `.moments-cover` 背景声明即可。
+- 签名位内容此前无数据字段，按「放置签名」诉求补充 `userProfile.signature`（纯增量、不传保留、空串清空），封面处点击即改、400ms 合并落盘（复用昵称/头像既有防抖写入）。
+- 覆盖安装保留 WiX 迁移先卸载 MSI 的既有语义（不同产品条目，属迁移而非覆盖）；NSIS 自升级/同版本/降级一律不卸载直接覆盖，用户数据在 `%APPDATA%` 不受影响。
+- 朋友圈发布器由常驻改为「右上角加号」开合，属用户明确要求的交互变更；`moments.test.tsx` 两处断言随行为更正（发布形参更正为契约形状、发布器默认收起后先点加号），测试数量只增不减（+3 例）。

@@ -10,7 +10,7 @@ import { create } from 'zustand'
  */
 const PROFILE_SAVE_DELAY = 400
 let profileTimer: ReturnType<typeof setTimeout> | null = null
-const pendingProfile: { avatar?: string; name?: string } = {}
+const pendingProfile: { avatar?: string; name?: string; signature?: string } = {}
 
 const flushProfileSave = (): void => {
   if (profileTimer) {
@@ -18,17 +18,19 @@ const flushProfileSave = (): void => {
     profileTimer = null
   }
   const patch = { ...pendingProfile }
-  if (patch.avatar === undefined && patch.name === undefined) return
+  if (patch.avatar === undefined && patch.name === undefined && patch.signature === undefined) return
   delete pendingProfile.avatar
   delete pendingProfile.name
+  delete pendingProfile.signature
   window.electronAPI?.invoke('user:saveProfile', patch).catch((error) => {
     console.warn('[user] saveProfile failed:', error)
   })
 }
 
-const queueProfileSave = (patch: { avatar?: string; name?: string }): void => {
+const queueProfileSave = (patch: { avatar?: string; name?: string; signature?: string }): void => {
   if (patch.avatar !== undefined) pendingProfile.avatar = patch.avatar
   if (patch.name !== undefined) pendingProfile.name = patch.name
+  if (patch.signature !== undefined) pendingProfile.signature = patch.signature
   if (profileTimer) clearTimeout(profileTimer)
   profileTimer = setTimeout(flushProfileSave, PROFILE_SAVE_DELAY)
 }
@@ -40,8 +42,10 @@ if (typeof window !== 'undefined') {
 interface UserState {
   avatar: string
   name: string
+  signature: string
   setAvatar: (avatar: string) => void
   setName: (name: string) => void
+  setSignature: (signature: string) => void
   loadAvatar: () => void
   loadAll: () => void
 }
@@ -49,6 +53,7 @@ interface UserState {
 export const useUserStore = create<UserState>((set) => ({
   avatar: '👤',
   name: '',
+  signature: '',
 
   setAvatar: (avatar) => {
     set({ avatar })
@@ -58,6 +63,11 @@ export const useUserStore = create<UserState>((set) => ({
   setName: (name) => {
     set({ name })
     queueProfileSave({ name })
+  },
+
+  setSignature: (signature) => {
+    set({ signature })
+    queueProfileSave({ signature })
   },
 
   loadAvatar: () => {
@@ -71,11 +81,12 @@ export const useUserStore = create<UserState>((set) => ({
 
   loadAll: () => {
     window.electronAPI?.invoke('user:loadProfile').then((result) => {
-      const profile = result as { avatar?: string; name?: string } | null
+      const profile = result as { avatar?: string; name?: string; signature?: string } | null
       if (profile) {
         set({
           avatar: profile.avatar || '👤',
-          name: profile.name || ''
+          name: profile.name || '',
+          signature: profile.signature || ''
         })
       }
     }).catch((error) => {

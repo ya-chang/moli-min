@@ -20,8 +20,11 @@ interface MomentsState {
 }
 
 async function fetchList(channel: string, params?: unknown): Promise<Moment[]> {
+  // 修复（2026-12-12）：此前传 { params } 会被 ipc-bridge.buildArgs 再包一层
+  // 变成 { params: { params: … } }，Rust 取不到 authorName 报「缺少参数 authorName」。
+  // 桥接层按 ARG_NAMES 把首参映射为顶层 params，这里必须直接传参数对象本身。
   const result = params
-    ? await window.electronAPI?.invoke(channel, { params })
+    ? await window.electronAPI?.invoke(channel, params)
     : await window.electronAPI?.invoke(channel)
   return Array.isArray(result) ? (result as Moment[]) : []
 }

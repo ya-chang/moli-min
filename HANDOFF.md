@@ -17,6 +17,12 @@
   - 美化插件包「柔光主题」soft-glow-theme 1.0.0 入库并发布市场（https://xuyu.lxi.be/registry.json 8 个插件）：絮蓝柔光配色/雾蓝背景/九宫格气泡/Sora 字体/settle+soft+mist 动效/可调布局与按钮 + 10 项可视化参数；含 previews 图、market 卡片（registry 驱动）、参数自定义说明（包内 README）、许可出处清单（xiaxia-motion-library MIT 改编留注释；WCLab GPL 不取；dawnui PolyForm NC 只借鉴思路）。
   - 门禁：tsc exit 0、**vitest 223/223（37 文件）/ cargo 串行 159**（只增不减：+14 vitest、+5 rust）；build-release.ps1 出包归档（8.9MB exe + 便携 zip，缓存截断清理 8.05GB）；敏感扫描两仓库零命中；版本 2.0.0-rc.1 不变 → 不造 Release、仓库根 latest.json 不动（构建脚本会重写，已 git 还原）。
 
+- **2026-12-12 构建三（版本号不变，用户实测反馈修复）**：
+  - ①应用程序覆盖安装：`src-tauri/nsis/reinstall-overlay.nsh` 同版本分支把「选择页已跳过、$ReinstallSelection 为空/0」误判为用户选卸载，先跑旧卸载向导；改为同版本/升级/降级一律直接覆盖（仅 WiX 迁移与 `/UPDATE` 保留原语义）。
+  - ②朋友圈发布「缺少参数 authorName」：`momentsStore.fetchList` 经 ipc-bridge 双重包裹 `{ params: { params: … } }`；改扁平传参，`moments.test.tsx` 断言按契约更正 + 补 `moments:delete` 用例。
+  - ③朋友圈封面改版：右上角 `PlusIcon` 加号开合发布器（发布成功自动收起）、右下「名字+头像」上移 + 下方可编辑签名（`userProfile.signature` 纯增量字段，Rust `user_save_profile` 接受、空串清空）、封面背景改絮蓝 #5B6CE8 系柔光渐变；`commands_contract.rs` 新增签名回归用例。
+  - 门禁：tsc exit 0、**vitest 226/226（37 文件）/ cargo 串行 160**（只增不减：+3 vitest、+1 rust）；详见 `docs/CHAT-TEST-REPORT.md` 第三轮章节（含决策记录）。
+
 - **2026-12-11 交付项目优化 / 发布页更新 / 仓库美化 / SEO 提权四件套已完成（无版本变更，仅文档与站点）**：
   - ①README 重写（一句话定位 + 六徽章 + 四支柱表 + TOC + Mermaid 架构图 + 截图占位 + 快速开始 + 插件系统 + 数据目录 + FAQ + 英文段落 + Star History）；门面文件补齐（`CONTRIBUTING.md`、`.github/ISSUE_TEMPLATE/` bug/feature/config、PR 模板、`docs/GITHUB-SETUP.md`）；`docs/SIZE-AUDIT.md` 瘦身清单（P0 压缩内置表情 PNG 预计省 2MB+、P1 tokio feature 收敛、P2 主包代码分割、P3 仓库资产，不动主题/插件契约）；文档一致性（EVIDENCE 按 1.7.0 全进程树同口径复测：安装包 11.0MB≈Electron 1/8、冷启动 0.73s、私有内存 142MB、数据目录 27.7KB 起步；INSTALL_AND_DATA 路径改 `app.xuyu.desktop`；基线统一 193/35 + 134）。
   - ②`build-release-page.ps1` 模板 SEO 升级（title 35 字 / description 121 字 / keywords / canonical / OG+Twitter / JSON-LD SoftwareApplication 含 SHA256 / h1 唯一 + section/article / 全图 alt / 首屏图 eager）；`sitemap.xml` + `robots.txt` + `og.jpg`（1280×640）生成并发布 LXI，线上 meta/结构化数据已验证生效；market.html 同步补 meta/OG/JSON-LD。

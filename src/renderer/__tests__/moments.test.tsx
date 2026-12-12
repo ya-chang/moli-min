@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { Moment } from '@shared/types'
 import { canPublishMoment, formatMomentTime } from '../lib/momentTime'
 import { useMomentsStore } from '../stores/momentsStore'
+import { useUserStore } from '../stores/userStore'
 import { MomentsPage } from '../components/moments/MomentsPage'
 
 describe('朋友圈时间显示', () => {
@@ -48,6 +49,7 @@ beforeEach(() => {
     minimize: vi.fn(), maximize: vi.fn(), close: vi.fn()
   } as never
   useMomentsStore.setState({ moments: [], loaded: false })
+  useUserStore.setState({ avatar: '👤', name: '', signature: '' })
 })
 
 describe('朋友圈页面', () => {
@@ -66,20 +68,59 @@ describe('朋友圈页面', () => {
     render(<MomentsPage />)
     await waitFor(() => expect(screen.getByText('还没有动态，发第一条吧')).toBeTruthy())
 
+    // 2026-12-12 UI 改版：发布器默认收起，右上角「+」展开（回归点）
+    expect(screen.queryByPlaceholderText('分享新鲜事…')).toBeNull()
+    fireEvent.click(screen.getByLabelText('发布动态'))
+
     fireEvent.change(screen.getByPlaceholderText('分享新鲜事…'), {
       target: { value: '今天天气不错' }
     })
     fireEvent.click(screen.getByText('发布'))
 
+    // 回归修正（2026-12-12）：调用形参必须是扁平参数对象——ipc-bridge.buildArgs
+    // 会把首参映射为 Rust 的顶层 params；此前断言的 { params: { … } } 双重包裹
+    // 正是「缺少参数 authorName」的根因形状，已改为与契约一致。
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('moments:publish', {
-      params: {
-        authorName: '我',
-        authorAvatar: '👤',
-        content: '今天天气不错',
-        images: []
-      }
+      authorName: '我',
+      authorAvatar: '👤',
+      content: '今天天气不错',
+      images: []
     }))
     await waitFor(() => expect(screen.getByText('今天天气不错')).toBeTruthy())
+  })
+
+  it('删除动态走 moments:delete 且传扁平 { id }（无双重包裹）', async () => {
+    const existing: Moment = {
+      id: 'm3', authorName: '我', authorAvatar: '👤', content: '待删除',
+      images: [], createdAt: Math.floor(Date.now() / 1000)
+    }
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'moments:list') return [existing]
+      if (channel === 'moments:delete') return []
+      return null
+    })
+
+    useMomentsStore.getState().load()
+    await waitFor(() => expect(useMomentsStore.getState().moments).toHaveLength(1))
+    await useMomentsStore.getState().remove('m3')
+    expect(invoke).toHaveBeenCalledWith('moments:delete', { id: 'm3' })
+  })
+
+  it('头像下方签名可编辑并持久化（user:saveProfile 传扁平参数）', async () => {
+    useUserStore.setState({ name: '我', avatar: '👤', signature: '未若柳絮因风起' })
+    render(<MomentsPage />)
+    const input = screen.getByLabelText('个人签名') as HTMLInputElement
+    expect(input.value).toBe('未若柳絮因风起')
+    fireEvent.change(input, { target: { value: '柳絮飞时' } })
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('user:saveProfile', { signature: '柳絮飞时' }))
+  })
+
+  it('右上角加号开合发布器', async () => {
+    render(<MomentsPage />)
+    fireEvent.click(screen.getByLabelText('发布动态'))
+    expect(screen.getByPlaceholderText('分享新鲜事…')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('关闭发布器'))
+    expect(screen.queryByPlaceholderText('分享新鲜事…')).toBeNull()
   })
 
   it('时间线渲染已发动态（emoji 头像 + 相对时间）', async () => {

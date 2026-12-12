@@ -153,7 +153,8 @@ Function PageReinstall
   ; related to current installed version if detected and whether
   ; we are downgrading or not.
   ; 审计 1.0.6：手动双击安装包也直接覆盖，不弹安装前先卸载询问。
-  ; $ReinstallSelection 保持未初始化（0），PageLeaveReinstall 的升级分支会走不卸载直接完成覆盖。
+  ; $ReinstallSelection 保持未初始化（空/0），PageLeaveReinstall 对同版本/升级/降级
+  ; 均不卸载直接完成覆盖（2026-12-12 修正同版本分支误入卸载的问题）。
   Call PageLeaveReinstall
   Return
   ${If} 0 = 1
@@ -213,11 +214,11 @@ Function PageLeaveReinstall
   ${EndIf}
 
   ${If} $VersionCompareResult = 0  ; Same version, proceed
-    ${If} $ReinstallSelection = 1  ; User chose to add/reinstall
-      Goto reinst_done
-    ${Else}                        ; User chose to uninstall
-      Goto reinst_uninstall
-    ${EndIf}
+    ; 覆盖安装（2026-12-12 修正）：安装页已跳过、无人选择，$ReinstallSelection 恒为空/0。
+    ; 旧逻辑把 0 当作「用户选了卸载」误入 reinst_uninstall（先弹旧卸载向导），
+    ; 与「免先卸载、直接覆盖安装」意图相反。同版本重装一律直接覆盖。
+    ; 若将来重新启用上方选择页（${If} 0 = 1），需恢复按选项区分卸载/覆盖的分支。
+    Goto reinst_done
   ${ElseIf} $VersionCompareResult = 1 ; Upgrading
     ${If} $ReinstallSelection = 1  ; User chose to uninstall
       Goto reinst_uninstall

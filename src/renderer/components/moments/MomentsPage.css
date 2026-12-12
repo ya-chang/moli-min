@@ -14,28 +14,67 @@
   padding: 0 0 32px;
 }
 
-/* 封面横幅 */
+/* 封面横幅（2026-12-12 改版：絮蓝柔光渐变 + 右上角加号发布 + 头像上移、下方签名） */
 .moments-cover {
-  height: 148px;
+  height: 176px;
   margin: 16px auto 0;
   max-width: 640px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #8fd3d8 0%, #7aa5e8 55%, #9b8fe8 100%);
+  position: relative;
+  background:
+    radial-gradient(120% 150% at 88% -25%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 46%),
+    radial-gradient(90% 120% at 6% 112%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(115deg, #5b6ce8 0%, #7c8aee 46%, #a3adf3 100%);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   padding: 16px 20px;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .moments-cover__slogan {
   color: #fff;
-  font-size: 20px;
+  font-size: 19px;
   letter-spacing: 4px;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  font-weight: 500;
+  text-shadow: 0 1px 6px rgba(35, 44, 110, 0.22);
+  padding-bottom: 6px;
 }
 
+/* 右上角「+」发布入口 */
+.moments-cover__plus {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease;
+}
+
+.moments-cover__plus:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+/* 右下角身份区：名字 + 头像一行，签名在下方（头像整体上移留出签名位） */
 .moments-cover__me {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  padding-bottom: 2px;
+}
+
+.moments-cover__id {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -45,6 +84,34 @@
   color: #fff;
   font-size: var(--font-size-lg);
   font-weight: 600;
+}
+
+.moments-cover__me .moments-avatar {
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 10px;
+}
+
+.moments-cover__me .moments-avatar--emoji {
+  font-size: 26px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.moments-cover__signature {
+  width: 180px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: var(--font-size-xs);
+  text-align: right;
+  outline: none;
+  padding: 0;
+  text-shadow: 0 1px 4px rgba(35, 44, 110, 0.22);
+}
+
+.moments-cover__signature::placeholder {
+  color: rgba(255, 255, 255, 0.62);
 }
 
 /* 发布器 */
@@ -64,6 +131,25 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.composer-close {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.composer-close:hover {
+  color: var(--text-primary);
 }
 
 .composer-identity {

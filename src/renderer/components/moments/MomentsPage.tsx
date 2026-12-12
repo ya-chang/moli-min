@@ -8,7 +8,7 @@ import { useMomentsStore } from '../../stores/momentsStore'
 import { useUserStore } from '../../stores/userStore'
 import { canPublishMoment, formatMomentTime, type MomentAuthorOption } from '../../lib/momentTime'
 import { fileToCompressedDataUrl } from '../../lib/image'
-import { CloseIcon, ImageIcon } from '../icons/Icons'
+import { CloseIcon, ImageIcon, PlusIcon } from '../icons/Icons'
 import './MomentsPage.css'
 
 const MAX_IMAGES = 9
@@ -40,12 +40,15 @@ export function MomentsPage(): React.JSX.Element {
 
   const userName = useUserStore((state) => state.name)
   const userAvatar = useUserStore((state) => state.avatar)
+  const userSignature = useUserStore((state) => state.signature)
+  const setSignature = useUserStore((state) => state.setSignature)
 
   const [characters, setCharacters] = useState<Character[]>([])
   const [authorId, setAuthorId] = useState('me')
   const [content, setContent] = useState('')
   const [images, setImages] = useState<string[]>([])
   const [notice, setNotice] = useState('')
+  const [composerOpen, setComposerOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -107,6 +110,7 @@ export function MomentsPage(): React.JSX.Element {
       setContent('')
       setImages([])
       setNotice('')
+      setComposerOpen(false)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error))
     }
@@ -126,12 +130,33 @@ export function MomentsPage(): React.JSX.Element {
       <div className="moments-scroll">
         <div className="moments-cover">
           <div className="moments-cover__slogan">未若柳絮因风起</div>
+          <button
+            type="button"
+            className="moments-cover__plus"
+            aria-label="发布动态"
+            title="发布动态"
+            aria-expanded={composerOpen}
+            onClick={() => setComposerOpen((open) => !open)}
+          >
+            <PlusIcon size={18} />
+          </button>
           <div className="moments-cover__me">
-            <span className="moments-cover__name">{userName.trim() || '我'}</span>
-            <MomentAvatar avatar={userAvatar} name={userName || '我'} />
+            <div className="moments-cover__id">
+              <span className="moments-cover__name">{userName.trim() || '我'}</span>
+              <MomentAvatar avatar={userAvatar} name={userName || '我'} />
+            </div>
+            <input
+              className="moments-cover__signature"
+              value={userSignature}
+              maxLength={40}
+              placeholder="添加签名…"
+              aria-label="个人签名"
+              onChange={(event) => setSignature(event.target.value)}
+            />
           </div>
         </div>
 
+        {composerOpen && (
         <div className="moments-composer">
           <div className="composer-row">
             <select
@@ -146,6 +171,15 @@ export function MomentsPage(): React.JSX.Element {
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              className="composer-close"
+              aria-label="关闭发布器"
+              title="关闭"
+              onClick={() => setComposerOpen(false)}
+            >
+              <CloseIcon size={12} />
+            </button>
           </div>
           <textarea
             className="composer-text"
@@ -202,6 +236,7 @@ export function MomentsPage(): React.JSX.Element {
             </button>
           </div>
         </div>
+        )}
 
         <div className="moments-timeline">
           {moments.length === 0 ? (
